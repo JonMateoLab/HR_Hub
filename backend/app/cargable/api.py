@@ -1,8 +1,17 @@
-"""Read-only FastAPI app of the chargeability monitor. Bind 127.0.0.1 only (confidential data, spec A4).
+"""FastAPI app of the chargeability monitor. Bind 127.0.0.1 only (confidential data, spec A4).
 
 Run: ``uv run uvicorn app.cargable.api:app --host 127.0.0.1 --port 8100``
-The API never ingests: loads are created by the CLI (``python -m app.cargable.ingest --save``).
 Every endpoint serves the most recent cut unless ``as_of=YYYY-MM-DD`` (or ``load_id``) picks another one.
+
+Reading is the bulk of it, but the API is no longer read-only. Three groups write, each in its own place and none of
+them touching the figures:
+
+* ``/panel`` — Mi panel: saved view DEFINITIONS (never a figure), per owner.
+* ``/loads/staged`` — uploading a cut leaves it in a SEPARATE staging area that the portal does not read. **Subir no es
+  publicar**: a cut only becomes visible through ``/loads/staged/{id}/publish``, and never if its quality checks fail.
+* the CLI (``python -m app.cargable.ingest --save``) still works and is unchanged.
+
+Nothing here ever computes a figure: every number comes from ``views`` / ``focus`` / ``alerts``.
 """
 
 from __future__ import annotations
@@ -12,11 +21,11 @@ import os
 import threading
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app.cargable import alerts, ask, focus, panel, quality, report, views
+from app.cargable import alerts, ask, focus, panel, quality, report, upload, views
 from app.cargable.panel_store import CardNotFound, CargablePanelStore, PanelError
 from app.cargable.repo import CargableRepository, RepositoryError, StoredLoad
 
@@ -101,10 +110,16 @@ def _warm_alerts(repo: CargableRepository) -> None:
         logging.getLogger(__name__).warning("alerts warm-up failed", exc_info=True)
 
 
-def create_app(repo: CargableRepository | None = None, panel_store: CargablePanelStore | None = None) -> FastAPI:
-    app = FastAPI(title="Chargeability Monitor API", version="0.2.0")
+def create_app(
+    repo: CargableRepository | None = None,
+    panel_store: CargablePanelStore | None = None,
+    staging: CargableRepository | None = None,
+) -> FastAPI:
+    app = FastAPI(title="Chargeability Monitor API", version="0.3.0")
     app.state.repo = repo or CargableRepository()
     app.state.panel = panel_store or CargablePanelStore()
+    # área de preparación: un repositorio aparte que NINGUNA vista del portal lee
+    app.state.staging = staging or upload.staging_repo()
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -273,6 +288,44 @@ def create_app(repo: CargableRepository | None = None, panel_store: CargablePane
             context=body.context.model_dump() if body.context else None,
             previous=body.previous.model_dump() if body.previous else None,
         )
+
+    # ------------------------------------------------------------------------------------ Cargar un corte
+    # Subir NO es publicar: el fichero entra en un área de preparación aparte y solo se ve en el portal cuando
+    # alguien lo publica mirando el cuadre. Un corte con fallos de calidad no se puede publicar.
+    @app.post("/api/cargable/loads/staged", status_code=201)
+    async def stage_load(request: Request, file: Annotated[UploadFile, File()]) -> dict:
+        """Lee y valida un `Detalle_Cargable_*.xlsx` y devuelve su cuadre. No cambia nada de lo que ve el portal."""
+        data = await file.read()
+        try:
+            return upload.stage(data, file.filename or "", request.app.state.repo, request.app.state.staging)
+        except upload.UploadError as e:
+            raise HTTPException(e.status, e.message) from e
+
+    @app.get("/api/cargable/loads/staged")
+    def staged_list(request: Request) -> dict:
+        return upload.list_staged(request.app.state.staging, request.app.state.repo)
+
+    @app.get("/api/cargable/loads/staged/{staged_id}")
+    def staged_one(request: Request, staged_id: str) -> dict:
+        try:
+            return upload.get_staged(request.app.state.staging, staged_id, request.app.state.repo)
+        except upload.UploadError as e:
+            raise HTTPException(e.status, e.message) from e
+
+    @app.post("/api/cargable/loads/staged/{staged_id}/publish")
+    def staged_publish(request: Request, staged_id: str) -> dict:
+        """El único punto donde un corte pasa a verse en el portal. Deliberadamente, un paso aparte."""
+        try:
+            return upload.publish(staged_id, request.app.state.staging, request.app.state.repo)
+        except upload.UploadError as e:
+            raise HTTPException(e.status, e.message) from e
+
+    @app.delete("/api/cargable/loads/staged/{staged_id}", status_code=204)
+    def staged_discard(request: Request, staged_id: str) -> None:
+        try:
+            upload.discard(staged_id, request.app.state.staging)
+        except upload.UploadError as e:
+            raise HTTPException(e.status, e.message) from e
 
     # ---------------------------------------------------------------------------------------------- Mi panel
     @app.get("/api/cargable/panel")

@@ -198,14 +198,13 @@ Ordenadas por valor y dependencia. Las cifras ya cuadran, así que la prioridad 
 - **Cambio.** Ver §7.
 - **Verificación.** 27 tests nuevos, 1 contra el corte real; ciclo completo probado en navegador.
 
-### 5. Subida del extracto desde el portal, con cuadre antes de publicar
+### 5. Subida del extracto desde el portal, con cuadre antes de publicar — **HECHA en esta sesión**
 
-- **Problema.** La carga es por consola. Mientras siga así, la quincena depende de una persona concreta.
-- **Qué se aprovecha.** `ingest.py` ya valida cabecera, calcula DQ y es idempotente; `quality.py` ya pinta el resultado.
-- **Cambio.** Un `POST` de subida que ingesta a un área de preparación, enseña el DQ y el cuadre contra el informe, y
-  solo publica si el usuario acepta. Aquí es donde se mide de verdad el objetivo de los 60 s.
-- **Verificación.** Cronometrar fichero → portal con alertas. Hoy, con el portal arrancado, la ingesta de los 5 cortes y
-  el cálculo de alertas (~7 s por periodo) son el grueso del tiempo.
+- **Problema.** La carga era por consola. Mientras siguiera así, la quincena dependía de una persona con terminal.
+- **Qué se aprovecha.** `ingest.py` ya validaba la cabecera, calculaba la calidad y era idempotente por sha256.
+- **Cambio.** Ver §8. La regla: **subir no es publicar**.
+- **Verificación.** 25 tests nuevos, 1 contra los ficheros reales; ciclo completo probado en navegador. Y por fin el
+  objetivo de los 60 s **medido**: 32,6 s de punta a punta sobre un corte nunca visto.
 
 **Importante al medir eficiencia:** separar el **tiempo técnico** (lo que tarda el Excel en procesarse, segundos) de las
 **horas-persona de HR** (preparar y rehacer el análisis, el verdadero ahorro). Y no atribuir a HR ahorros del asset de
@@ -385,7 +384,55 @@ a nivel de módulo.
 
 ---
 
-## 8. Qué está comprobado y qué sigue siendo hipótesis
+## 8. Cargar un corte (cuarta mejora de la sesión)
+
+La regla que gobierna la pantalla cabe en tres palabras: **subir no es publicar.**
+
+Un fichero subido entra en un **área de preparación** (`<CARGABLE_DATA_DIR>/staging`) que ninguna vista del portal lee.
+Se lee, se valida y se compara; y solo pasa a verse cuando alguien lo publica a propósito, mirando el cuadre. Un corte
+con una comprobación de calidad **fallida no se puede publicar**, exactamente como la CLI se niega a guardarlo.
+
+**El cuadre que se enseña antes de que una cifra llegue a nadie:**
+
+- las comprobaciones de la ingesta, separadas en **fallos que impiden publicar** y **avisos que no**;
+- las cifras de portada PTD y QTD, para reconocer el corte de un vistazo;
+- **el movimiento frente al corte publicado anterior**: FTE y puntos, y qué unidades aparecen o desaparecen. Es lo que
+  delata un fichero equivocado antes de que cause daño;
+- si **reemplaza** a un corte ya publicado con la misma fecha;
+- **cuánto ha tardado cada paso**.
+
+**El objetivo de los 60 segundos, por fin medido.** Mientras la carga fuese por consola no se podía ni cronometrar.
+Sobre el corte del 15/11 (6,0 MB, 15.938 filas), con los cuatro cortes anteriores ya publicados, de punta a punta y
+**sobre un corte que el motor no había visto nunca**:
+
+| Paso | Tiempo |
+|---|---|
+| Leer el Excel | 14,4 s |
+| Validar y calcular | 0,7 s |
+| Guardar y publicar | 0,1 s |
+| Calcular las alertas de los dos periodos | 17,3 s |
+| **Del extracto al portal con alertas** | **32,6 s** |
+
+**Cumple el objetivo, con la mitad del margen.** Y deja claro dónde están las dos únicas palancas: leer el Excel
+(openpyxl) y calcular las alertas. Un matiz honesto: si se vuelve a publicar un corte que el motor ya tenía en caché,
+baja a ~18 s, pero ese no es el caso real de una quincena nueva. **La cifra que vale es 32,6 s.**
+
+El cálculo de alertas se hace **al publicar**, no al abrir la pestaña: si no, el cronómetro mentiría y el coste lo
+pagaría el primero que entrase.
+
+**Lo que se rechaza, siempre diciendo por qué:** lo que no es un `.xlsx` (por extensión y por contenido: se comprueba
+la firma del zip), lo vacío, lo que pasa de 64 MB, y un Excel que no sea el extracto —«*el fichero no tiene la
+estructura de un Detalle_Cargable: expected 87 columns, found 2*»—. No se adivina nada.
+
+**Ficheros:** `backend/app/cargable/upload.py` (nuevo), cinco rutas bajo `/api/cargable/loads/staged`; en el portal,
+`UploadPage.tsx` y la ruta `/cargar`. Tests: `test_cargable_upload.py` y `test_cargable_upload_api.py`.
+
+La cabecera de `api.py` decía «read-only» y «the API never ingests». Ya no es cierto, así que está reescrita: tres
+grupos escriben (el panel, la preparación de cortes y la CLI de siempre) y ninguno toca las cifras.
+
+---
+
+## 9. Qué está comprobado y qué sigue siendo hipótesis
 
 **Comprobado con datos:**
 
@@ -396,31 +443,37 @@ a nivel de módulo.
 - El recorrido completo funciona en navegador, sin errores, y no rompe las seis pestañas anteriores.
 - La Consulta ya mantiene el hilo tres turnos y, sin contexto, se niega en vez de responder otra cosa (§6).
 - Una vista guardada da cifras distintas según el corte que siga, y la tarjeta lo dice (§7).
+- **Los 60 segundos se cumplen: 32,6 s** de punta a punta sobre un corte nunca visto, alertas incluidas (§8).
 - Los datos no contienen persona, cliente, proyecto ni asignación.
 
 **Sigue siendo hipótesis:**
 
-- Los **60 s** del extracto al portal. No se ha medido de punta a punta, porque hoy la carga es por consola y no hay
-  subida desde el portal. Lo que sí está medido: las alertas tardan ~7 s por periodo y se cachean por corte.
-- El **ahorro de horas-persona de HR**. Hace falta una medición antes/después sobre una quincena real.
+- El **ahorro de horas-persona de HR**. Esto es importante no confundirlo: los 32,6 s son **tiempo técnico**, lo que
+  tarda la máquina. El ahorro real está en las horas que HR dedica a preparar y rehacer el análisis, y eso sigue sin
+  medir. Hace falta una comparación antes/después sobre una quincena real.
 - Que un lead **resuelva solo** su consulta. Hace falta ponerlo delante de dos o tres leads.
 - Que la **capa semántica de cargabilidad** sea asumible. La de `platform` son 57 KB de YAML de ventas más ~150 KB de
   léxico y reconocedores: apuntar v4 a cargabilidad son semanas, no días.
 
-## 9. Qué desarrollaría a continuación
+## 10. Qué desarrollaría a continuación
 
-Con Foco, la Consulta con hilo y Mi panel, el recorrido de una reunión está completo de punta a punta: total → unidad →
-nivel → detalle → evidencia → preguntar → guardar. Las dos recomendaciones que quedan son de naturaleza distinta.
+De las cinco recomendaciones quedan cuatro hechas (1, 2a, 4 y 5). El recorrido de una quincena está completo de punta a
+punta: **cargar → cuadrar → publicar → explorar → bajar al detalle → comprobar la cifra → preguntar → guardar.**
 
-**La recomendación 5: subida del extracto desde el portal.** Es la que de verdad quita a HR de la dependencia de una
-consola, y la única forma de medir el objetivo de los 60 segundos: hoy la carga es por CLI, así que ese objetivo no se
-puede ni cronometrar. `ingest.py` ya valida la cabecera, calcula la calidad y es idempotente por sha256; lo que falta es
-una subida a un área de preparación que enseñe el cuadre **antes** de publicar.
+**La recomendación 3, vistas por perfil, es la única que queda** — y depende de una decisión que no es técnica: si la
+selección de perfil es solo una vista o un permiso real. Mientras no haya identidad, lo honesto es dejarla como vista y
+decirlo, igual que se ha hecho con el dueño de las tarjetas. El patrón de `config/lenses.yaml` + `LensPage.tsx` del
+asset original sirve de guía, y el endpoint de Foco ya da el perímetro.
 
-**La recomendación 3: vistas por perfil.** Depende de una decisión que no es técnica —si la selección de perfil es solo
-una vista o un permiso real— y, mientras no haya identidad, lo honesto es dejarla como vista y decirlo, igual que se ha
-hecho con el dueño de las tarjetas.
+**Lo que haría antes que eso**, por orden de valor:
 
-Y antes que cualquiera de las dos, una decisión que no es técnica en absoluto: **conseguir el extracto de
-asignaciones**. Sin él, dos de las tres vías del producto (Automatización y Predicción) no se pueden construir, por
-muchos desarrollos que se hagan.
+1. **Medir el ahorro real de HR.** Los 32,6 s son tiempo de máquina. Lo que justifica el asset son las horas-persona de
+   preparar y rehacer el análisis, y eso no se ha medido. Una quincena cronometrada antes/después vale más que
+   cualquier desarrollo nuevo.
+2. **Poner Foco delante de dos o tres leads** y ver si resuelven su consulta sin pedir ayuda. Es la otra hipótesis
+   abierta y se comprueba en media hora.
+3. **Conseguir el extracto de asignaciones.** Sin él, dos de las tres vías del producto (Automatización y Predicción)
+   no se pueden construir, por muchos desarrollos que se hagan. Esta no es una tarea de desarrollo: es una conversación.
+
+Y una mejora técnica pequeña con efecto visible: **leer el Excel tarda 14,4 s de los 32,6**. `openpyxl` en modo
+`read_only` o un paso previo a Parquet bajaría el total a la mitad, si en algún momento importa.

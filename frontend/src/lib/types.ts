@@ -174,6 +174,72 @@ export interface PanelList {
   cards: RenderedCard[];
 }
 
+/* --- Cargar un corte: subir NO es publicar --- */
+
+export interface DqCheck {
+  id: string;
+  status: "ok" | "warn" | "fail";
+  detail: string;
+}
+
+export interface Headline {
+  period: Period;
+  chg: number | null;
+  goal: number | null;
+  goal_source: GoalSource;
+  var_pp: number | null;
+  fte: number | null;
+  std_hrs: number | null;
+  chg_hrs: number | null;
+  mon_var_kusd: number | null;
+}
+
+/** What moved against the previously published cut: the thing that gives away a wrong file. */
+export interface VsPrevious {
+  as_of: string | null;
+  periods: Record<
+    string,
+    {
+      fte_before: number | null;
+      fte_after: number | null;
+      fte_delta: number | null;
+      chg_before: number | null;
+      chg_after: number | null;
+      chg_delta_pp: number | null;
+    }
+  >;
+  units_appeared: string[];
+  units_gone: string[];
+}
+
+export interface StagedCut {
+  staged_id: string;
+  source_file: string | null;
+  sha256: string | null;
+  as_of: string | null;
+  rows_source: number | null;
+  rows_fact: number | null;
+  leaf_nodes: number | null;
+  engine_version: string | null;
+  dq: { summary: Record<string, number>; checks: DqCheck[] };
+  blocking: DqCheck[];
+  warnings: DqCheck[];
+  /** False when a quality check failed: then the cut cannot be published at all. */
+  can_publish: boolean;
+  headline: Record<string, Headline>;
+  vs_previous: VsPrevious | null;
+  replaces: { load_id: string; as_of: string | null; source_file: string | null } | null;
+  timings_s: Record<string, number>;
+}
+
+export interface PublishResult {
+  published: string;
+  as_of: string | null;
+  current: string | null;
+  alerts: number | null;
+  timings_s: Record<string, number>;
+}
+
 export interface BridgeView extends Meta {
   total_kusd: number;
   rows: { label: string; mon_var_kusd: number | null; fte: number | null; share_of_total: number | null }[];

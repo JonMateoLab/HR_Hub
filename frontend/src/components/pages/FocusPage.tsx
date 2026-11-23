@@ -235,11 +235,20 @@ export function FocusPage() {
                     </Link>
                   ))
                 )}
-                {active.length > 0 ? (
-                  <Link href={cut.href("/foco")} className="ml-auto text-caption text-muted underline decoration-hairline underline-offset-4 hover:text-ink">
-                    Volver al total
+                <span className="ml-auto flex items-center gap-3">
+                  {/* the perimeter travels to Consulta, so a question asked there does not have to repeat the filters */}
+                  <Link
+                    href={cut.href("/ask", { path: path || null, ...details })}
+                    className="text-caption font-medium text-accent underline decoration-hairline underline-offset-4 hover:decoration-current"
+                  >
+                    Preguntar sobre esto
                   </Link>
-                ) : null}
+                  {active.length > 0 ? (
+                    <Link href={cut.href("/foco")} className="text-caption text-muted underline decoration-hairline underline-offset-4 hover:text-ink">
+                      Volver al total
+                    </Link>
+                  ) : null}
+                </span>
               </div>
               <p className="mt-2 text-caption text-muted">
                 Corte del {longDate(v.as_of)} · {PERIOD_LABEL[cut.period]} ·{" "}

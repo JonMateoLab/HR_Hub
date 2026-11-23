@@ -58,6 +58,20 @@ export interface ToolCall {
   args?: Record<string, unknown>;
 }
 
+/**
+ * The perimeter that travels WITH a question: the screen's filters, or the scope the previous answer used.
+ * Consulta stays stateless — the server remembers nothing, the context goes back and forth.
+ */
+export interface AskScope {
+  path?: string | null;
+  country?: string | null;
+  industry?: string | null;
+  level?: string | null;
+  mgmt_level?: string | null;
+  job_family?: string | null;
+  dim?: string | null;
+}
+
 /** What an answer shows, whether it came from POST /api/ask or from a reloaded conversation. */
 export interface Answer {
   turn_id: string;
@@ -71,6 +85,8 @@ export interface Answer {
   alternatives?: Alternative[] | null;
   components: AnswerComponent[];
   tool_calls: ToolCall[];
+  /** The scope this answer actually used. Send it back as `previous` so the next question continues the thread. */
+  context_used?: AskScope | null;
   error?: string | null;
 }
 

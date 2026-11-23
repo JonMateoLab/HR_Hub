@@ -34,10 +34,29 @@ By = Annotated[
 Filter = Annotated[str | None, Query(max_length=120)]
 
 
+class AskScope(BaseModel):
+    """Un perímetro que viaja con la pregunta: los filtros de la pantalla, o el ámbito que usó la respuesta anterior.
+
+    Mantiene la Consulta sin estado: el servidor no recuerda nada entre preguntas, el contexto va y viene.
+    """
+
+    path: str | None = Field(default=None, max_length=200)
+    country: str | None = Field(default=None, max_length=80)
+    industry: str | None = Field(default=None, max_length=120)
+    level: str | None = Field(default=None, max_length=80)
+    mgmt_level: str | None = Field(default=None, max_length=80)
+    job_family: str | None = Field(default=None, max_length=120)
+    dim: str | None = Field(default=None, pattern="^(org|level|country|mgmt_level|job_family|industry)$")
+
+
 class AskBody(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     period: str = Field(default="PTD", pattern="^(PTD|QTD)$")
     as_of: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    # el perímetro que el usuario tiene en pantalla (Foco)
+    context: AskScope | None = None
+    # el ámbito que usó la respuesta anterior: lo devuelve esta misma API en `context_used`
+    previous: AskScope | None = None
 
 
 def _warm_alerts(repo: CargableRepository) -> None:
@@ -209,9 +228,20 @@ def create_app(repo: CargableRepository | None = None) -> FastAPI:
 
     @app.post("/api/cargable/ask")
     def ask_(request: Request, body: AskBody) -> dict:
-        """Consulta: a question in Spanish answered from the views (deterministic, stateless, no LLM)."""
+        """Consulta: a question in Spanish answered from the views (deterministic, stateless, no LLM).
+
+        ``context`` (the screen's perimeter) and ``previous`` (the scope the last answer used) let a follow-up be
+        resolved. Without them a follow-up is refused by name instead of being answered about something else.
+        """
         load = load_of(request, None, body.as_of)
-        return ask.answer(body.question, load, body.period, request.app.state.repo)
+        return ask.answer(
+            body.question,
+            load,
+            body.period,
+            request.app.state.repo,
+            context=body.context.model_dump() if body.context else None,
+            previous=body.previous.model_dump() if body.previous else None,
+        )
 
     @app.get("/api/cargable/quality")
     def quality_report(request: Request, load_id: str | None = None, as_of: AsOf = None) -> dict:

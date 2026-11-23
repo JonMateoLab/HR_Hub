@@ -32,18 +32,26 @@ def _sub(fact_: pd.DataFrame, scope: Scope) -> pd.DataFrame:
     f = fact_
     if scope.path:
         f = f[(f["node_path"] == scope.path) | f["node_path"].str.startswith(scope.path + SEP)]
-    if scope.country:
-        f = f[f["country"] == scope.country]
-    if scope.industry:
-        f = f[f["industry"] == scope.industry]
-    if scope.level:
-        f = f[f["level"] == scope.level]
+    for col in ("country", "industry", "level", "mgmt_level", "job_family"):
+        value = getattr(scope, col)
+        if value:
+            f = f[f[col] == value]
     return f
 
 
+def _cuts(scope: Scope) -> bool:
+    """True when the scope cuts by anything other than the organisation node."""
+    return bool(scope.country or scope.industry or scope.level or scope.mgmt_level or scope.job_family)
+
+
 def _kind(scope: Scope) -> str:
-    """Where an official target may apply: only to a whole service with no other cut (anything else has the dynamic goal)."""
-    only_path = scope.path and not (scope.country or scope.industry or scope.level)
+    """Where an official target may apply: the root with no cut at all, or a whole service with no other cut.
+
+    Anything else gets the dynamic goal (spec §2.3): a filtered slice never inherits the official target.
+    """
+    if not scope.filtered:
+        return "total"
+    only_path = scope.path and not _cuts(scope)
     return "l3" if only_path and SEP not in scope.path else "none"
 
 
@@ -55,7 +63,7 @@ def _head(sub: pd.DataFrame, goals: pd.DataFrame, period: str, scope: Scope) -> 
 def _children(sub: pd.DataFrame, goals: pd.DataFrame, period: str, scope: Scope, node_fte: float) -> list[dict[str, Any]]:
     """The units one level below the scope's node (every service when there is no node). People of the node itself: «(directos)»."""
     prefix = scope.path
-    if not prefix and not (scope.country or scope.industry or scope.level):
+    if not prefix and not _cuts(scope):
         return report._table(sub, goals, period, "l3", node_fte, official=True)
 
     def child(p: str) -> str:
@@ -88,10 +96,9 @@ def _ref(scope: Scope) -> str:
         parts.append(f"{segs[-1]} de {segs[-2]}" if len(segs) > 1 else segs[0])
     if scope.industry:
         parts.append(f"{scope.industry} como industria")
-    if scope.country:
-        parts.append(scope.country)
-    if scope.level:
-        parts.append(scope.level)
+    for value in (scope.country, scope.level, scope.mgmt_level, scope.job_family):
+        if value:
+            parts.append(value)
     return " en ".join(parts) or "Iberia"
 
 
@@ -134,7 +141,7 @@ def _problems(ctx: dict[str, Any]) -> dict[str, Any]:
         body = f" Ninguna de las filas de {what} con {MIN_FTE} FTE o más está por debajo de su objetivo."
     lead = ("Sí. " if bad else "No. ") if plan.yes_no else ""
     extra = ""
-    if ctx["repo"] is not None and scope.path and not (scope.country or scope.industry or scope.level):
+    if ctx["repo"] is not None and scope.path and not _cuts(scope):
         al = alerts_mod.evaluate_for(ctx["repo"], ctx["load"], period)["alerts"]
         inside = [a for a in al if a.get("kind") != "level" and (a["path"] == scope.path or a["path"].startswith(scope.path + SEP))]
         if inside:
@@ -282,7 +289,10 @@ def _breakdown(ctx: dict[str, Any]) -> dict[str, Any]:
     head, rows, what, scope, period = (ctx[k] for k in ("head", "rows", "what", "scope", "period"))
     ranked = [r for r in _real(rows) if r["var_pp_exact"] is not None]
     md = f"{head['label']} por {what} ({period}): chargeability total {pct(head['chg'])}, {pp(head['var_pp'])} frente al objetivo ({pct(head['goal'])}{_estimate(head)})."
-    if ranked:
+    if len(ranked) == 1:  # con una sola fila, «la más baja y la más alta» serían la misma: se dice que no hay con qué comparar
+        only = ranked[0]
+        md += f" Solo hay una fila con objetivo, {only['label']} ({pp(only['var_pp'])}): no hay con qué compararla dentro de este recorte."
+    elif ranked:
         lo, hi = min(ranked, key=lambda r: r["var_pp_exact"]), max(ranked, key=lambda r: r["var_pp_exact"])
         md += f" La más baja frente a su objetivo es {lo['label']} ({pp(lo['var_pp'])}); la más alta, {hi['label']} ({pp(hi['var_pp'])})."
     ordered = sorted(rows, key=lambda r: -(r["fte"] or 0))

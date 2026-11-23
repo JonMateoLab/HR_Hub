@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useCut } from "@/lib/cut";
@@ -7,6 +8,7 @@ import type {
   Answer,
   AnswerComponent,
   AskResponse,
+  AskScope,
   ChartComponent,
   KpiComponent,
   TableComponent,
@@ -185,6 +187,14 @@ function AnswerView({ turn, busy, onAsk }: { turn: TurnView; busy: boolean; onAs
   return (
     <div className="space-y-3">
       {a.understood ? <p className="text-caption text-muted">He entendido: {strip(a.understood)}.</p> : null}
+      {/* what the answer inherited instead of being told: never silent, or it is the same sin as answering something else */}
+      {a.assumptions?.length ? (
+        <ul className="space-y-1 rounded-xl border border-hairline bg-sunken px-3 py-2 text-caption text-muted">
+          {a.assumptions.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ul>
+      ) : null}
       {a.answer_md ? <Markdown text={a.answer_md} /> : a.error ? <p className="text-body text-negative">{a.error}</p> : null}
       {a.components.length ? (
         <div className="space-y-4">
@@ -210,13 +220,47 @@ function AnswerView({ turn, busy, onAsk }: { turn: TurnView; busy: boolean; onAs
   );
 }
 
+/** The filters Foco can hand over in the URL, so a question asked from there keeps the perimeter on screen. */
+const SCREEN_KEYS = ["path", "country", "industry", "level", "mgmt_level", "job_family"] as const;
+
+function screenScope(search: URLSearchParams): AskScope | null {
+  const scope: AskScope = {};
+  let any = false;
+  for (const k of SCREEN_KEYS) {
+    const v = search.get(k);
+    if (v) {
+      scope[k] = v;
+      any = true;
+    }
+  }
+  return any ? scope : null;
+}
+
+const SCOPE_LABEL: Record<string, string> = {
+  path: "Unidad",
+  country: "País",
+  industry: "Industria",
+  level: "Nivel de gestión",
+  mgmt_level: "Management Level",
+  job_family: "Job Family Group",
+};
+
+function describeScope(scope: AskScope): string {
+  return SCREEN_KEYS.filter((k) => scope[k]).map((k) => `${SCOPE_LABEL[k]}: ${scope[k]}`).join(" · ");
+}
+
 export function AskPage() {
   const cut = useCut();
+  const search = useSearchParams();
   const [turns, setTurns] = useState<TurnView[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
+  /** The scope the LAST answer used. It is what makes a follow-up possible while the server stays stateless. */
+  const thread = useRef<AskScope | null>(null);
+  const screen = screenScope(search);
+  const [keepScreen, setKeepScreen] = useState(true);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -233,8 +277,17 @@ export function AskPage() {
       try {
         const r = await apiFetch<AskResponse>("/api/cargable/ask", {
           method: "POST",
-          body: { question: q, period: cut.period, ...(cut.asOf ? { as_of: cut.asOf } : {}) },
+          body: {
+            question: q,
+            period: cut.period,
+            ...(cut.asOf ? { as_of: cut.asOf } : {}),
+            // the screen's perimeter, and the scope the previous answer used: the thread wins over the screen
+            ...(keepScreen && screen ? { context: screen } : {}),
+            ...(thread.current ? { previous: thread.current } : {}),
+          },
         });
+        // keep the scope ONLY when the engine reported one: after "I have no context" the thread stays empty
+        thread.current = r.context_used ?? thread.current;
         setTurns((t) => t.map((x) => (x.key === key ? { ...x, pending: false, answer: r } : x)));
       } catch (e) {
         setTurns((t) => t.map((x) => (x.key === key ? { ...x, pending: false, error: askError(e) } : x)));
@@ -242,10 +295,13 @@ export function AskPage() {
         setBusy(false);
       }
     },
-    [busy, cut.period, cut.asOf],
+    [busy, cut.period, cut.asOf, keepScreen, screen],
   );
 
-  const newChat = () => setTurns([]);
+  const newChat = () => {
+    thread.current = null;
+    setTurns([]);
+  };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -260,6 +316,31 @@ export function AskPage() {
         actions={<Button variant="secondary" onClick={newChat}>Limpiar</Button>}
       />
       <div>
+        {screen ? (
+          <section
+            aria-label="Perímetro de la pantalla"
+            className="mb-5 rounded-2xl border border-hairline bg-surface p-4 shadow-card"
+          >
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="eyebrow">Preguntando sobre</span>
+              <span className="rounded-full bg-sunken px-2.5 py-1 text-caption font-medium text-ink">
+                {keepScreen ? describeScope(screen) : "Total Iberia"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setKeepScreen((v) => !v)}
+                className="ml-auto text-caption text-muted underline decoration-hairline underline-offset-4 hover:text-ink"
+              >
+                {keepScreen ? "Preguntar sobre toda Iberia" : "Volver al perímetro de Foco"}
+              </button>
+            </div>
+            <p className="mt-2 text-caption text-muted">
+              {keepScreen
+                ? "Vienes de Foco: las preguntas que no nombren otro ámbito usan estos filtros, y la respuesta lo dice."
+                : "Las preguntas se responden sobre toda Iberia."}
+            </p>
+          </section>
+        ) : null}
 
         <section aria-label="Conversación" className="min-w-0">
           {turns.length === 0 ? (

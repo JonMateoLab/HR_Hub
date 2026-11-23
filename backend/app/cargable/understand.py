@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.cargable import views
 from app.cargable.kit import norm
@@ -51,20 +52,51 @@ def key(s: str) -> str:
 
 @dataclass
 class Scope:
-    """The slice of Iberia a question is about. Every field is an AND."""
+    """The slice of Iberia a question is about. Every field is an AND.
+
+    ``mgmt_level`` and ``job_family`` are never read from a question (their names collide with the level groups): they
+    only ever arrive INHERITED from the screen's perimeter, so a question asked from Foco respects what is on screen.
+    """
 
     path: str = ""  # organisation node ("" = every service)
     country: str | None = None
     industry: str | None = None
     level: str | None = None
+    mgmt_level: str | None = None
+    job_family: str | None = None
+
+    FIELDS = ("path", "country", "industry", "level", "mgmt_level", "job_family")
 
     @property
     def filtered(self) -> bool:
-        return bool(self.path or self.country or self.industry or self.level)
+        return any(getattr(self, f) for f in self.FIELDS)
 
     def label(self) -> str:
-        parts = [self.path or None, f"{self.industry} (industria)" if self.industry else None, self.country, self.level]
+        parts = [
+            self.path or None,
+            f"{self.industry} (industria)" if self.industry else None,
+            self.country,
+            self.level,
+            self.mgmt_level,
+            self.job_family,
+        ]
         return " · ".join(p for p in parts if p) or "Iberia"
+
+    def as_dict(self) -> dict[str, str | None]:
+        return {f: (getattr(self, f) or None) for f in self.FIELDS}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None) -> Scope | None:
+        """A scope sent by the portal: the screen's perimeter, or the one the previous answer used.
+
+        Unknown keys are ignored and an empty one is ``None``, so "no context" and "the whole of Iberia" are never
+        confused: the first must make the answer ask, the second must not.
+        """
+        if not data:
+            return None
+        got = {f: str(data[f]).strip() for f in cls.FIELDS if data.get(f) is not None and str(data[f]).strip()}
+        scope = cls(**{k: v for k, v in got.items() if k != "path"}, path=got.get("path", ""))
+        return scope if scope.filtered else None
 
 
 @dataclass
@@ -156,18 +188,50 @@ def _org_path(spans: list[list[Entry]]) -> tuple[str | None, list[str]]:
     return (chosen[0], []) if len(chosen) == 1 else (None, chosen)
 
 
+@dataclass
+class Reading:
+    """What a question names, read on its own: the slice, or the options when a name means more than one thing."""
+
+    scope: Scope | None = None
+    clarify: list[dict[str, str]] = field(default_factory=list)
+    ambiguous: str = ""
+
+
+def intent_of(question: str) -> str | None:
+    return next((name for name, pat in INTENTS if re.search(pat, norm(question))), None)
+
+
+def dimension_of(question: str) -> str | None:
+    return next((name for name, pat in DIMENSIONS if re.search(pat, norm(question))), None)
+
+
 def parse(question: str, load: StoredLoad) -> Plan | None:
     """The plan for a question, or ``None`` when the keyword intents should answer it (no named thing, or nothing asked of it)."""
-    qn = norm(question)
-    qk = key(question)
-    intent = next((name for name, pat in INTENTS if re.search(pat, qn)), None)
-    dim = next((name for name, pat in DIMENSIONS if re.search(pat, qn)), None)
+    intent = intent_of(question)
+    dim = dimension_of(question)
     if intent is None and dim is None:
         return None
+    reading = read_scope(question, load)
+    yes_no = bool(re.search(r"^\W*(tengo|tenemos|hay|existe|existen)\b|\balgun(a|os|as)? problema", norm(question)))
+    if reading.clarify:
+        return Plan(intent, Scope(), dim, yes_no, reading.clarify, reading.ambiguous)
+    if reading.scope is None:
+        return None  # nothing named: «¿Qué servicios van peor?» is the keyword intents' job
+    return Plan(intent, reading.scope, dim, yes_no)
+
+
+def read_scope(question: str, load: StoredLoad) -> Reading:
+    """The slice a question names, WITHOUT requiring it to ask anything of it.
+
+    ``parse`` refuses to look until it sees an intent or a dimension. A follow-up like «solo España» has neither, yet it
+    does name a slice: this is that half on its own, so a follow-up can be narrowed onto the previous scope instead of
+    falling through to the keyword rules and answering about something else.
+    """
+    qn = norm(question)
+    qk = key(question)
     spans = _spans(qk, vocabulary(load))
     if not spans:
-        return None  # nothing named: «¿Qué servicios van peor?» is the keyword intents' job
-    yes_no = bool(re.search(r"^\W*(tengo|tenemos|hay|existe|existen)\b|\balgun(a|os|as)? problema", qn))
+        return Reading()
     hint_industry = bool(re.search(r"\bindustria\b|\bindustry\b(?! and enterprise)", qn)) and not re.search(r"\bpor industria", qn)
     hint_org = bool(re.search(r"\b(unidad|servicio|org unit|area|equipo)\b", qn))
 
@@ -201,15 +265,13 @@ def parse(question: str, load: StoredLoad) -> Plan | None:
         inds = sorted({e.value for e in ambiguous_entries if e.kind == "industry"})
         opts = [{"id": f"i{i}", "label": f"{v} (industria)", "question": f"{question.rstrip(' ?')} (como industria: {v})?"} for i, v in enumerate(inds)]
         opts += [{"id": f"o{i}", "label": f"{v} (unidad organizativa)", "question": f"{question.rstrip(' ?')} (en la unidad {v})?"} for i, v in enumerate(orgs)]
-        return Plan(intent, scope, dim, yes_no, opts, ambiguous_name)
+        return Reading(None, opts, ambiguous_name)
     if org_spans:
         path, options = _org_path(org_spans)
         if path is None and options:
             opts = [{"id": f"p{i}", "label": p, "question": f"{question.rstrip(' ?')} (en {p})?"} for i, p in enumerate(options[:6])]
-            return Plan(intent, scope, dim, yes_no, opts, org_spans[0][0].value.split(SEP)[-1])
+            return Reading(None, opts, org_spans[0][0].value.split(SEP)[-1])
         if path is None:
-            return None
+            return Reading()
         scope.path = path
-    if not scope.filtered:
-        return None
-    return Plan(intent, scope, dim, yes_no)
+    return Reading(scope if scope.filtered else None)

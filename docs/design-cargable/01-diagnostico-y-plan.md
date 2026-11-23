@@ -165,19 +165,19 @@ Ordenadas por valor y dependencia. Las cifras ya cuadran, así que la prioridad 
 - **Beneficio observable.** Un lead resuelve su propia pregunta de perímetro sin pedir un Excel. Se mide contando
   peticiones de detalle a HR por quincena.
 
-### 2. Encender la Consulta conversacional sobre el motor de cargabilidad
+### 2. Encender la Consulta conversacional sobre el motor de cargabilidad — **2(a) HECHA en esta sesión**
 
-- **Problema.** La Consulta se rompe en la primera repregunta, y **lo hace en silencio**: a «solo España» después de
-  preguntar por Digital Core responde con un ranking de países de toda Iberia, sin avisar de que ha perdido el contexto.
-  Una respuesta plausible y equivocada es peor que un «no sé».
+- **Problema.** La Consulta se rompía en la primera repregunta, y **lo hacía en silencio**: a «solo España» después de
+  preguntar por Digital Core respondía con un ranking de países de toda Iberia, sin avisar de que había perdido el
+  contexto. Una respuesta plausible y equivocada es peor que un «no sé».
 - **Qué se aprovecha.** La arquitectura v4 **ya está en el disco**: traductor → QPL → compilador → ejecutor →
   verificador, con el principio correcto (el LLM solo nombra identificadores, nunca calcula). El esquema `TurnPlan`, las
   cachés y el contrato de salida se reutilizan tal cual.
-- **Cambio.** (a) Mínimo inmediato y barato: que `ask.py` reciba el contexto de pantalla y el turno anterior, y que
-  **cuando no pueda resolver una repregunta lo diga** en vez de contestar otra cosa. (b) Medio plazo: capa semántica de
-  cargabilidad (medidas, dimensiones, léxico, plantillas) y traductor contra API con key.
-- **Dependencias.** La (a) no tiene ninguna. La (b) necesita decisión sobre el proveedor de LLM y sobre dónde corre.
-- **Verificación.** Banco de preguntas con repreguntas encadenadas, al estilo de `test_cargable_question_bank_data.py`.
+- **Cambio.** (a) **Hecho**: el contexto viaja con la pregunta y una repregunta que no se puede resolver se rechaza
+  diciendo por qué (ver §6). (b) Pendiente, a medio plazo: capa semántica de cargabilidad (medidas, dimensiones, léxico,
+  plantillas) y traductor contra API con key, para preguntas abiertas de verdad.
+- **Dependencias.** La (b) necesita decisión sobre el proveedor de LLM y sobre dónde corre.
+- **Verificación.** 32 tests nuevos, 2 contra el corte real, con el hilo de tres turnos completo.
 - **Beneficio.** Autonomía del lead medida como: ¿resuelve una consulta de tres turnos sin pedir ayuda?
 
 ### 3. Vistas por perfil y perímetro, separadas de los permisos
@@ -285,7 +285,56 @@ Para pararlo: el mismo comando con `-Parar`.
 
 ---
 
-## 6. Qué está comprobado y qué sigue siendo hipótesis
+## 6. La Consulta con hilo (segunda mejora de la sesión)
+
+El fallo corregido es el más peligroso que encontré: una respuesta plausible y equivocada, sin aviso.
+
+**La regla, en una línea: o hereda el contexto, o lo dice. Nunca contesta otra cosa.**
+
+La Consulta **sigue siendo sin estado**: el servidor no recuerda nada entre preguntas. El contexto viaja en la
+petición, en dos campos opcionales de `POST /api/cargable/ask`:
+
+- `context` — el perímetro que el usuario tiene en pantalla (los filtros de Foco);
+- `previous` — el ámbito que usó la respuesta anterior, que la propia API devuelve en `context_used`.
+
+El hilo manda sobre la pantalla. El portal guarda `context_used` del último turno y lo reenvía; «Limpiar» lo borra.
+
+**Una distinción que importa.** No todas las continuaciones son iguales:
+
+| Tipo | Ejemplo | Sin contexto |
+|---|---|---|
+| **Estrecha** | «solo España», «dentro de eso», «la segunda» | **Se niega.** Sin saber qué estrechaba, la pregunta no significa nada |
+| **Añade un corte** | «y por país», «ahora por nivel» | **Responde**, y nombra su perímetro: Iberia |
+| **No sabe hacerlo** | «ahora ordénalo por horas» | Lo dice **con nombre**: «me pides ordenar la tabla, que todavía no sé hacer» |
+
+**Heredar nunca es silencioso.** Cuando hereda, lo dice en «He entendido» y lo repite como supuesto: *«Hereda Digital
+Core (unidad) de la pregunta anterior. Si no era eso, hazme la pregunta completa.»* Heredar a escondidas sería el mismo
+pecado que responder otra cosa a escondidas.
+
+**Y el objetivo oficial no se hereda.** Al estrechar un servicio con un país, el objetivo pasa de oficial a dinámico y
+se marca como estimado (spec §2.3). Hay un test que lo fija.
+
+El hilo real, probado sobre el corte del 15/11:
+
+1. «Dame el cargable de Digital Core por nivel de gestión» → 88,8 % · objetivo 88,7 %
+2. «solo España» → hereda Digital Core · **88,3 %, objetivo estimado 88,7 %**
+3. «y por industria» → conserva Digital Core **y** España, cambia el corte
+4. «ahora ordénalo por horas» → dice que eso aún no sabe hacerlo, **sin perder el hilo**
+
+Y desde **Foco**, el enlace «Preguntar sobre esto» lleva el perímetro a la Consulta: con *AI and Data · Senior Manager*
+en pantalla, «¿dónde tengo los problemas?» —sin nombrar nada— responde sobre ese perímetro y dice qué ha heredado. Una
+barra arriba muestra el perímetro activo y permite soltarlo con un clic.
+
+**Ficheros:** `backend/app/cargable/followup.py` (nuevo), `ask.py`, `understand.py` (`Scope` con `mgmt_level` y
+`job_family`, y `read_scope` separado de `parse`), `explain.py`, `api.py`; en el portal, `AskPage.tsx`, `FocusPage.tsx`
+y `ask-types.ts`. Tests: `tests/cargable/test_cargable_followup.py`.
+
+**Lo que esto NO es.** No es comprensión abierta: sigue sin haber LLM. Entiende continuaciones por marcas explícitas
+(«solo», «y», «ahora», «ese»…). Una pregunta realmente abierta sigue necesitando la recomendación 2(b).
+
+---
+
+## 7. Qué está comprobado y qué sigue siendo hipótesis
 
 **Comprobado con datos:**
 
@@ -294,7 +343,7 @@ Para pararlo: el mismo comando con `-Parar`.
 - Foco da exactamente la misma cifra que `views` para el mismo recorte.
 - Los tres rankings del gap difieren entre sí sobre datos reales.
 - El recorrido completo funciona en navegador, sin errores, y no rompe las seis pestañas anteriores.
-- La Consulta pierde el contexto en la primera repregunta y responde otra cosa sin avisar.
+- La Consulta ya mantiene el hilo tres turnos y, sin contexto, se niega en vez de responder otra cosa (§6).
 - Los datos no contienen persona, cliente, proyecto ni asignación.
 
 **Sigue siendo hipótesis:**
@@ -306,12 +355,17 @@ Para pararlo: el mismo comando con `-Parar`.
 - Que la **capa semántica de cargabilidad** sea asumible. La de `platform` son 57 KB de YAML de ventas más ~150 KB de
   léxico y reconocedores: apuntar v4 a cargabilidad son semanas, no días.
 
-## 7. Qué desarrollaría a continuación
+## 8. Qué desarrollaría a continuación
 
-**La recomendación 2(a): que la Consulta herede el contexto de pantalla y, cuando no pueda resolver una repregunta, lo
-diga.** Es barata, no depende de ninguna decisión de infraestructura, y elimina el único fallo que he encontrado capaz
-de llevar a alguien a una conclusión equivocada en una reunión. Con Foco ya existe un perímetro bien definido que se le
-puede pasar al motor de consulta tal cual.
+**La recomendación 4: «Mi panel».** Es la siguiente pieza del recorrido de una reunión que todavía falta: hoy se puede
+llegar al detalle, comprobar la cifra y preguntar sobre ella, pero nada sobrevive al cierre del navegador. El código ya
+está íntegro en `Cargable` (`app/panel/`) y guarda la definición, no la cifra, que es justo lo que permite distinguir
+el resultado de una quincena de una consulta recalculada para el corte siguiente. El trabajo es montarlo en la API de
+cargabilidad y sustituir su dependencia de `V3Engine` por el endpoint de Foco.
 
-Antes de eso, una decisión que no es técnica: **conseguir el extracto de asignaciones**. Sin él, dos de las tres vías
-del producto (Automatización y Predicción) no se pueden construir, por muchos desarrollos que se hagan.
+Después, la **recomendación 5** (subida del extracto desde el portal), que es la que de verdad quita a HR de la
+dependencia de una consola y la única forma de medir el objetivo de los 60 segundos.
+
+Y antes que cualquiera de las dos, una decisión que no es técnica: **conseguir el extracto de asignaciones**. Sin él,
+dos de las tres vías del producto (Automatización y Predicción) no se pueden construir, por muchos desarrollos que se
+hagan.

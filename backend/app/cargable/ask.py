@@ -13,7 +13,7 @@ import re
 from typing import Any
 
 from app.cargable import alerts as alerts_mod
-from app.cargable import explain, understand, views
+from app.cargable import explain, followup, understand, views
 from app.cargable.fmt import kusd as _kusd
 from app.cargable.fmt import num as _num
 from app.cargable.fmt import pct as _pct
@@ -24,6 +24,7 @@ from app.cargable.kit import norm as _norm
 from app.cargable.kit import result as _result
 from app.cargable.kit import table as _table
 from app.cargable.repo import StoredLoad
+from app.cargable.understand import Plan, Scope
 
 SUGGESTIONS = [
     "¿Cómo vamos?",
@@ -114,7 +115,131 @@ def _worst_sentence(by: str, rows: list[dict[str, Any]]) -> str:
     return f"Por **{by}**, el que más se aleja de su objetivo es **{worst['label']}** ({_pp(worst['var_pp'])}, impacto {_kusd(worst['mon_var_kusd'])})." + tail
 
 
-def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None) -> dict[str, Any]:
+def _with_scope(res: dict[str, Any], scope: Scope | None, dim: str | None = None) -> dict[str, Any]:
+    """Deja en la respuesta el ámbito que de verdad se ha usado, para que el portal lo devuelva en la siguiente pregunta.
+
+    Es lo que mantiene la Consulta SIN ESTADO y con hilo a la vez: el servidor no recuerda nada; el contexto va y viene.
+    """
+    res["context_used"] = {**scope.as_dict(), "dim": dim} if scope is not None else None
+    return res
+
+
+def _note_inherited(res: dict[str, Any], base: Scope | None, inherited: list[str], source: str) -> None:
+    """Decir qué se ha heredado. Heredar en silencio sería el mismo error que responder otra cosa en silencio."""
+    if not (base and inherited):
+        return
+    note = followup.describe(base, inherited)
+    if not note:
+        return
+    res["understood"] = res["understood"].rstrip(".") + f", heredando de {source}: {note}."
+    res["assumptions"] = [*res.get("assumptions", []), f"Hereda {note} de {source}. Si no era eso, hazme la pregunta completa."]
+
+
+def _lost_context(question: str, base_present: bool) -> dict[str, Any]:
+    """La negativa explícita: esto continúa algo que no tengo. Nunca se responde otra cosa en su lugar.
+
+    Antes, «solo España» caía en las reglas por palabras clave y devolvía el ranking de países de TODA Iberia sin
+    avisar. Decir «no tengo el contexto» es la respuesta correcta; equivocarse con aplomo, no.
+    """
+    what = followup.unsupported_reason(question)
+    asked = question.strip().rstrip("?¿ ").strip()
+    if what and base_present:
+        md = (
+            f"«{asked}» continúa la pregunta anterior, pero me pide **{what}**, que todavía no sé hacer. "
+            "Puedo volver a calcular el mismo dato con otro recorte o para otro periodo: dime cuál."
+        )
+        understood = f"una continuación que pide {what}, algo que aún no sé hacer"
+    elif what:
+        md = (
+            f"«{asked}» me pide **{what}**, que todavía no sé hacer, y además se apoya en una pregunta anterior que no "
+            "tengo. Hazme la pregunta completa y te doy la cifra."
+        )
+        understood = f"una continuación sin contexto que además pide {what}"
+    else:
+        md = (
+            f"«{asked}» parece continuar una pregunta anterior, pero **respondo cada pregunta por separado y no tengo "
+            "ese contexto**, así que no sé sobre qué aplicarlo. Prefiero decírtelo a contestarte otra cosa.\n\n"
+            "Dímelo completo —por ejemplo, «el cargable de Digital Core en España»— o pregunta desde **Foco**, donde "
+            "la Consulta hereda los filtros que tengas en pantalla."
+        )
+        understood = "una continuación de una pregunta anterior, cuyo contexto no tengo"
+    return _result(
+        md=md,
+        understood=understood,
+        components=[],
+        tools=[],
+        steps=["¿Cómo va el cargable de Digital Core?", "¿Qué servicios van peor frente al objetivo?", "¿Cómo vamos?"],
+        outcome="clarify",
+    )
+
+
+def _follow_up(
+    question: str,
+    load: StoredLoad,
+    period: str,
+    ptxt: str,
+    repo: Any | None,
+    base: Scope | None,
+    base_present: bool,
+    base_dim: str | None,
+    source: str,
+) -> dict[str, Any] | None:
+    """Resuelve una repregunta sobre el contexto heredado, o devuelve ``None`` si se puede responder por sí sola."""
+    reading = followup.read(question, load)
+    intent, dim = followup.wants(question)
+
+    if followup.unsupported_reason(question):
+        return _lost_context(question, base_present)
+    if reading.clarify:  # un nombre ambiguo dentro de una repregunta: se pregunta, no se adivina
+        return explain.run(Plan(intent, Scope(), dim, False, reading.clarify, reading.ambiguous), load, period, ptxt, repo)
+    if not base_present:
+        # Sin contexto hay que distinguir dos cosas muy distintas:
+        #   «solo España» ESTRECHA algo anterior: sin saber qué era, la pregunta no significa nada -> negarse.
+        #   «y por país» solo AÑADE un corte: lo pedido está completo y el perímetro implícito es Iberia, que la
+        #   respuesta nombra -> se responde por el camino normal.
+        if followup.needs_context(question):
+            return _lost_context(question, False)
+        if intent or dim or reading.scope is not None:
+            return None
+        return _lost_context(question, False)
+
+    scope, inherited = followup.inherit(reading.scope, base or Scope())
+    res = explain.run(Plan(intent, scope, dim or base_dim, False), load, period, ptxt, repo)
+    _note_inherited(res, base, inherited, source)
+    return _with_scope(res, scope, dim or base_dim)
+
+
+def answer(
+    question: str,
+    load: StoredLoad,
+    period: str,
+    repo: Any | None = None,
+    context: dict[str, Any] | None = None,
+    previous: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Una pregunta -> una respuesta.
+
+    Sigue siendo **sin estado**: el contexto no se guarda en el servidor, viaja en la petición. ``context`` es el
+    perímetro que el usuario tiene en pantalla (los filtros de Foco) y ``previous`` es el ámbito que usó la respuesta
+    anterior (la API lo devuelve en ``context_used``). El hilo manda sobre la pantalla. Sin ninguno de los dos, una
+    repregunta se rechaza diciendo por qué, en vez de contestar otra cosa.
+    """
+    res = _dispatch(question, load, period, repo, context, previous)
+    # una respuesta con cifras SIEMPRE deja ámbito, aunque sea toda Iberia: así la siguiente repregunta sabe de qué
+    # cuelga. Una negativa o una aclaración no inventan contexto que no tenían.
+    if res.get("context_used") is None and res.get("outcome") == "verified":
+        res["context_used"] = {**Scope().as_dict(), "dim": None}
+    return res
+
+
+def _dispatch(
+    question: str,
+    load: StoredLoad,
+    period: str,
+    repo: Any | None = None,
+    context: dict[str, Any] | None = None,
+    previous: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     q = _norm(question)
     if re.search(r"\bqtd\b|trimestre", q):
         period = "QTD"
@@ -145,10 +270,40 @@ def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None
                 outcome="clarify",
             )
 
+    # 0a) a FOLLOW-UP («solo España», «y por país», «ahora ordénalo»): it is resolved against the inherited context, or
+    #     refused by name. It must run BEFORE the keyword rules, which would otherwise answer about something else.
+    base_raw = previous if previous is not None else context
+    base_present = base_raw is not None
+    base = understand.Scope.from_dict(base_raw)
+    base_dim = (base_raw or {}).get("dim") or None
+    source = "la pregunta anterior" if previous is not None else "los filtros de la pantalla"
+    if followup.is_followup(question):
+        res = _follow_up(question, load, period, ptxt, repo, base, base_present, base_dim, source)
+        if res is not None:
+            # al rechazar o al pedir aclaración, el hilo NO se pierde: se devuelve el contexto que había
+            if res.get("context_used") is None and base_present:
+                _with_scope(res, base or Scope(), base_dim)
+            return res
+
     # 0b) a structured question about a named slice (problems, why, where it rose, a cut by one dimension): read as pieces
     plan = understand.parse(question, load)
     if plan is not None:
-        return explain.run(plan, load, period, ptxt, repo)
+        # a complete question asked from a filtered screen keeps the filters it does not name itself, and SAYS which
+        inherited: list[str] = []
+        if base is not None and not plan.clarify:
+            plan.scope, inherited = followup.inherit(plan.scope, base)
+        res = explain.run(plan, load, period, ptxt, repo)
+        _note_inherited(res, base, inherited, source)
+        return _with_scope(res, plan.scope, plan.dim)
+
+    # 0c) the question asks something («¿dónde tengo los problemas?», «¿y por nivel?») but names no slice: if the screen
+    #     has a perimeter, that IS the slice. This is what makes asking from Foco work without repeating the filters.
+    if base is not None:
+        intent, dim = followup.wants(question)
+        if intent or dim:
+            res = explain.run(Plan(intent, base, dim or base_dim, False), load, period, ptxt, repo)
+            _note_inherited(res, base, [f for f in Scope.FIELDS if getattr(base, f)], source)
+            return _with_scope(res, base, dim or base_dim)
 
     # 1) a named node ("Digital Core", "Manager", "Portugal") -> its figures
     hits = [

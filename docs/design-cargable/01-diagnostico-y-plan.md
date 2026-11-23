@@ -130,10 +130,21 @@ Dos avisos más del contraste con tu guion:
   9.827 FTE (44,1 %). Las cifras del portal son de Iberia; la pantalla nueva marca siempre qué parte del total estás
   mirando.
 
-Un apunte de calidad: el docstring de `ingest.py:5-6` dice que las columnas de detalle «solo se expanden para parte de
-la población (hoy solo Accenture Leadership)». **En el corte del 15/11 eso ya no es cierto**: país, management level e
-industria cubren el 100 % del FTE y job family el 99,87 %. El comentario está obsoleto; conviene revisarlo porque
-condiciona cuánta confianza merecen los cortes por nivel y país.
+Un apunte de calidad, y esta vez a favor: el docstring de `ingest.py:5-6` dice que las columnas de detalle «solo se
+expanden para parte de la población (hoy solo Accenture Leadership)». **Ya no es cierto en ninguno de los cinco
+cortes.** Medido sobre FTE PTD:
+
+| Corte | FTE | País | Management Level | Job Family | Industria |
+|---|---|---|---|---|---|
+| 15/09 | 10.275 | 100 % | 100 % | 100 % | 100 % |
+| 30/09 | 10.288 | 100 % | 100 % | 100 % | 100 % |
+| 15/10 | 9.664 | 100 % | 100 % | 100 % | 100 % |
+| 31/10 | 9.650 | 100 % | 100 % | 100 % | 100 % |
+| 15/11 | 9.827 | 100 % | 100 % | 99,87 % | 100 % |
+
+Es decir: **los cortes por país, nivel, job family e industria son fiables sobre toda la población**, no sobre una
+muestra. El comentario del código está obsoleto y conviene corregirlo, porque hoy hace desconfiar de unas vistas que sí
+son sólidas.
 
 ---
 

@@ -1,0 +1,306 @@
+# Workforce Intelligence · Chargeability Monitor — diagnóstico y plan
+
+Revisión del 23/11/2026 sobre lo recibido en `Forja HR`: `Cargable/`, `platform-20261117/` y la PPT
+*Chargeability Monitor: el cargable sin Excel manual*. Todo verificado en local sobre el corte del **15/11/2026**.
+
+---
+
+## 0. El hallazgo que cambia el encuadre
+
+**`Cargable` y `platform-20261117` no son dos assets: son el mismo repositorio.**
+
+De 1.066 ficheros de `Cargable`, **877 son idénticos byte a byte** a los de `platform`. De los 128 que difieren, **94 lo
+hacen solo por una anonimización** (un nombre propio sustituido por «controller»). `Cargable` contiene el backend de
+`platform` **entero**, incluido el pipeline de consulta `agents/consulta/v4` (89 ficheros, ~1,4 MB), el módulo `panel/`
+de vistas guardadas, `inbox/`, `lenses/` y `users/`.
+
+Lo que `Cargable` **añade** son 61 ficheros: el módulo `backend/app/cargable/` (15 ficheros), su configuración, sus
+tests y un frontend nuevo que sustituye al de `platform`. El único cambio funcional en el backend heredado es un port a
+Windows (`agents/consulta/v2/llm.py`: `msvcrt` en vez de `fcntl`).
+
+**Consecuencia práctica:** la pregunta no es «¿qué copiamos de `platform`?», sino «¿qué parte del código que ya
+tenemos encendemos?». Casi todo el inventario de `platform` ya está en el disco; lo que falta es cablearlo al dominio de
+cargabilidad y darle frontend.
+
+---
+
+## 1. Qué hay realmente en cada pieza
+
+### `Cargable/` — no es una maqueta, es un producto que funciona
+
+Portal local real: FastAPI (`app.cargable.api`, 127.0.0.1:8100) + Next.js 15 (localhost:3001), con **5 cortes
+quincenales reales** del 15/09 al 15/11/2026. Seis pestañas: Resumen, Explorar, Evolución, Alertas, Calidad, Consulta.
+527 tests pasando al recibirlo.
+
+**El motor es fiable.** Verificado de forma independiente, sin usar el código del proyecto
+(`sum(Chg Hrs)/sum(Standard Available Hrs)` directamente sobre el Excel):
+
+| Cifra (15/11, PTD) | Informe oficial | Motor | |
+|---|---|---|---|
+| Chargeability Iberia | 85,7 % | 85,71 % | ✅ |
+| Objetivo oficial | 86,1 % | 86,15 % | ✅ |
+| QTD | 84,5 % | 84,49 % | ✅ |
+| FTE | 9.827 | 9.827,0 | ✅ |
+| Monetizada PTD / QTD | −194,9 / −3.022,3 $K | idem | ✅ |
+| España / Portugal / Andorra | 8.831 @ 85,4 % · 970 @ 87,7 % · 26 @ 89,6 % | 85,43 / 87,71 / 89,58 % | ✅ |
+
+Las 5.588 filas hoja suman **exactamente** la fila raíz en FTE, horas estándar, horas cargadas y monetizada (delta
+< 1e-6). `kpis.py` hace lo correcto: nunca promedia porcentajes, pondera el objetivo por horas disponibles, y
+`goal_source` (oficial / dinámico / sin objetivo) viaja siempre con la cifra.
+
+### `platform-20261117/` — el mismo código con el frontend completo
+
+Aporta sobre todo **patrones de frontend** que `Cargable` no tiene: lentes por perímetro, «Mi panel», bandeja de avisos,
+borrador de cierre, usuarios y permisos, configuración con historial, y un chat mucho más rico
+(`ClarifyOptions`, `ContextLine`, `NextSteps`, `FeedbackBar`, `ConversationsPanel`).
+
+### La PPT — hoja de ruta, no inventario
+
+5 slides. Promete: carga, cuadre, lentes por perfil, alertas con causa, consulta en lenguaje natural con LLM vía MCP,
+trazabilidad hasta la fila, «Mi panel», exportación, y el panal de temas (Cargable → Supply & Demand → Talent
+Acquisition → HC Plan). La slide 4 es **una maqueta estática**; las propias notas del ponente lo dicen
+(«los botones no funcionan todavía»). El objetivo de **<60 s** del extracto al portal es, también según las notas, «un
+objetivo de diseño, todavía sin medir».
+
+---
+
+## 2. Diagnóstico cruzado
+
+| Capacidad de la PPT | Qué hace hoy Cargable | Qué aporta platform-20261117 | Brecha o mejora concreta | Evidencia |
+|---|---|---|---|---|
+| **Carga** del extracto quincenal | Hecho. Lee los 5 Excel, valida cabecera (87 columnas exactas o para), normaliza, calcula DQ y guarda en Parquet. Idempotente por sha256 | Nada que falte | **Ingesta solo por CLI**: no hay subida desde el portal. HR depende de alguien con consola | `app/cargable/ingest.py`, `repo.py`; `preparar-entorno.ps1:34` |
+| **Cuadre** con el informe oficial | Hecho y verificado al 100 % en todas las cifras del correo. Pestaña Calidad con manifiesto y 9 comprobaciones | `engine/reconcile.py` (33 KB), informe de reconciliación hoja a hoja | Poco que ganar: el cuadre **no es el cuello de botella** | `tests/cargable/test_cargable_report_data.py`; verificación independiente 23/11 |
+| **Vistas por perfil** (HR / leadership / lead) | **No existe.** Hay vistas por dimensión, no por perfil. Todo el mundo ve todo | `app/lenses/` + `config/lenses.yaml` + `LensPage.tsx`: 5 lentes con perímetro propio. `api/identity.py` con deny-by-default | **Adaptar el patrón**, no el código: las lentes de `platform` son de ventas. El perímetro de un lead de unidad es un `path` del árbol | `backend/app/lenses/*` (ya en `Cargable`), `config/lenses.yaml` |
+| **Navegación ejecutivo → detalle** | Parcial y rota. Resumen baja solo a L4 y ahí se corta; la tabla de nivel **no es clicable**; **los filtros se pierden al cambiar de pestaña** | `FilterBar`, `FilterHeader`, `ViewPicker` | **Era la brecha mayor. Resuelta en esta sesión** (ver §4) | `lib/cut.ts:36-38` (solo propaga `period` y `as_of`); `ReportPage.tsx:144` (nivel no clicable) |
+| **Alertas** con causa y acción | Hecho y bueno. Alertas de negocio con «Causa» y de calidad con «Evidencia». Caché por corte (~7 s) | `agents/diagnostico/` (ya presente) | Falta separar **hecho / explicación / acción de validación** de forma explícita, y falta destinatario | `app/cargable/alerts.py`, `components/alerts/AlertCards.tsx:73,204` |
+| **Consulta** en lenguaje natural | **Determinista, por palabras clave, SIN LLM y SIN memoria.** Contesta bien una pregunta aislada; **se rompe en la primera repregunta** | `agents/consulta/v4`: traductor LLM → QPL → compilador → ejecutor → verificador. **Ya está en `Cargable`, pero muerto** | **La brecha más grande.** Ver §3: la dependencia es el CLI de Claude Code | `app/cargable/ask.py`; `CLAUDE.md:43`; grep: `app/cargable/` no importa `agents.consulta` |
+| **Trazabilidad** hasta la fila | **No existía** en ninguna pantalla de datos. Solo en Consulta, y limitada a volcar `tool_calls` | — | **Resuelta en esta sesión** para el recorrido de Foco | `AskPage.tsx:144-165` |
+| **«Mi panel»** / vistas guardadas | **No existe.** Cero `localStorage`, cero endpoints, cero export. La URL es el único mecanismo, y `router.replace` rompe el botón Atrás | `app/panel/` completo: SQLite, máx. 50 tarjetas, **guarda la definición y recalcula al pintar**, nunca la cifra (ADR-0042) | **Reutilizar código**, adaptando `service.py` (hoy depende de `V3Engine` y `app.lenses`) | `backend/app/panel/*` (ya en `Cargable`); `api/main.py` lo monta, pero en la app SPP del :8000, no en la de cargable del :8100 |
+
+**¿Dónde está el cuello de botella?** No en los datos ni en el cuadre: ambos son sólidos. Está, por este orden, en
+**(1) la consulta**, que no sostiene una conversación, y **(2) la navegación**, que perdía el contexto y no llegaba al
+detalle ni a la evidencia.
+
+---
+
+## 3. Las dos cosas que no se sostienen tal y como están
+
+### 3.1 El chat no puede responder a un visitante de la web
+
+El pipeline v4 de `platform` traduce la pregunta a un plan con un LLM, y ese LLM se invoca **lanzando el binario del CLI
+de Claude Code** por `subprocess`:
+
+```
+claude -p --output-format json --strict-mcp-config --tools "" --permission-mode dontAsk … --model sonnet
+```
+
+En todo `backend/` no hay **ni una** aparición de `ANTHROPIC_API_KEY`, `api.anthropic.com` ni `bedrock`
+(`translate/backends.py`). `AzureOpenAITranslator` existe solo como interfaz: su `complete()` lanza `LlmUnavailable` si
+no se le inyecta un transporte.
+
+**Qué significa:** el chat del portal exige que **la máquina que sirve la API tenga el CLI `claude` instalado y
+autenticado**, con un límite de 4 procesos concurrentes, ~7-18 s y ~0,02-0,07 USD por respuesta. Para un portal con
+varios usuarios no sirve. **La dependencia exacta a resolver es una clase traductora nueva (~40 líneas) contra la API de
+Anthropic con API key o contra Azure OpenAI**; la abstracción `Translator.complete()` hace el cambio barato. Lo caro no
+es eso: es la capa semántica (§5.2).
+
+### 3.2 Los datos no soportan media hoja de ruta
+
+El extracto es un **pivot jerárquico agregado**, no un detalle por persona. 15.944 filas × 87 columnas, con la clave
+`Org Unit L3..L7 × Management Level Group × País × Management Level × Job Family Group × Industria`.
+
+**No existe** en el fichero: clave de persona, `Client Name`, `myScheduling`, proyecto, asignación, ni fecha de
+roll-off. Por tanto, y hay que decirlo antes de prometerlo:
+
+- **«Qué clientes concentran la desviación» no se puede responder.** No hay cliente en los datos.
+- **«Personas con base positiva y cero horas cargadas» no se puede responder.** No hay personas. La Consulta actual
+  rechaza bien esta pregunta, lo cual es correcto.
+- **La vía de Automatización** (asignados sin carga / disponibles que cargan) **está bloqueada por falta de datos**, no
+  por falta de desarrollo. Necesita el extracto de asignaciones.
+- **La vía de Predicción** necesita roll-offs y demanda vendida: tampoco están.
+- **No hay YTD**, solo PTD y QTD: FY27 empezó el 1/09, así que hoy YTD = QTD. Cinco cortes quincenales sí dan una serie
+  corta real (`/evolution`).
+
+Dos avisos más del contraste con tu guion:
+
+- **«Front End España» no existe en estos ficheros.** Busqué el término en los cinco niveles de la jerarquía: cero
+  coincidencias. El control del 94,7 % viene de otro ejercicio o de otra fuente; **no lo he usado y no he ajustado nada
+  para cuadrarlo**.
+- **El perímetro cargado es Iberia, no Digital Core.** Digital Core es una unidad L3 **dentro** de Iberia, con 4.331 de
+  9.827 FTE (44,1 %). Las cifras del portal son de Iberia; la pantalla nueva marca siempre qué parte del total estás
+  mirando.
+
+Un apunte de calidad: el docstring de `ingest.py:5-6` dice que las columnas de detalle «solo se expanden para parte de
+la población (hoy solo Accenture Leadership)». **En el corte del 15/11 eso ya no es cierto**: país, management level e
+industria cubren el 100 % del FTE y job family el 99,87 %. El comentario está obsoleto; conviene revisarlo porque
+condiciona cuánta confianza merecen los cortes por nivel y país.
+
+---
+
+## 4. Recomendación priorizada
+
+Ordenadas por valor y dependencia. Las cifras ya cuadran, así que la prioridad pasa a navegación y consulta.
+
+### 1. Recorrido unidad → nivel → detalle → evidencia, con filtros que no se pierden — **HECHA en esta sesión**
+
+- **Problema que resuelve.** En una reunión, un lead veía el total, bajaba a su unidad y ahí se quedaba: no podía cruzar
+  unidad × nivel, perdía el filtro al cambiar de pestaña y no podía comprobar ninguna cifra. Eso obliga a pedirle a HR
+  otro Excel.
+- **Qué se aprovecha.** El motor entero (`kpis.py`, `views.py`) y el sistema de componentes (`DataTable`, `KpiTile`,
+  `Delta`, `GoalBadge`). El cruce unidad × nivel **ya estaba calculado** en `/views/service-level`: el frontend
+  simplemente no lo llamaba.
+- **Cambio.** Ver §5.
+- **Verificación.** 17 tests nuevos, 2 contra el corte real; recorrido completo en navegador sin errores de consola.
+- **Beneficio observable.** Un lead resuelve su propia pregunta de perímetro sin pedir un Excel. Se mide contando
+  peticiones de detalle a HR por quincena.
+
+### 2. Encender la Consulta conversacional sobre el motor de cargabilidad
+
+- **Problema.** La Consulta se rompe en la primera repregunta, y **lo hace en silencio**: a «solo España» después de
+  preguntar por Digital Core responde con un ranking de países de toda Iberia, sin avisar de que ha perdido el contexto.
+  Una respuesta plausible y equivocada es peor que un «no sé».
+- **Qué se aprovecha.** La arquitectura v4 **ya está en el disco**: traductor → QPL → compilador → ejecutor →
+  verificador, con el principio correcto (el LLM solo nombra identificadores, nunca calcula). El esquema `TurnPlan`, las
+  cachés y el contrato de salida se reutilizan tal cual.
+- **Cambio.** (a) Mínimo inmediato y barato: que `ask.py` reciba el contexto de pantalla y el turno anterior, y que
+  **cuando no pueda resolver una repregunta lo diga** en vez de contestar otra cosa. (b) Medio plazo: capa semántica de
+  cargabilidad (medidas, dimensiones, léxico, plantillas) y traductor contra API con key.
+- **Dependencias.** La (a) no tiene ninguna. La (b) necesita decisión sobre el proveedor de LLM y sobre dónde corre.
+- **Verificación.** Banco de preguntas con repreguntas encadenadas, al estilo de `test_cargable_question_bank_data.py`.
+- **Beneficio.** Autonomía del lead medida como: ¿resuelve una consulta de tres turnos sin pedir ayuda?
+
+### 3. Vistas por perfil y perímetro, separadas de los permisos
+
+- **Problema.** Hoy todo el mundo ve todo. Un lead de unidad quiere entrar y ver **lo suyo**, no filtrar cada vez.
+- **Qué se aprovecha.** El patrón de `platform` (`config/lenses.yaml` + `LensPage.tsx`) y `api/identity.py`, que ya es
+  deny-by-default. **Adaptar el patrón, no el código**: las lentes de `platform` son de ventas.
+- **Cambio.** Un perfil = un `path` del árbol + filtros por defecto, sobre el endpoint de Foco que ya existe.
+- **Dependencia.** Decidir si la selección de perfil es solo una vista (rápido) o un permiso real (necesita identidad).
+  Mantenerlas separadas desde el principio, como hace `platform`.
+
+### 4. «Mi panel»: guardar una vista y distinguir la quincena del recálculo
+
+- **Problema.** Nada sobrevive al cierre del navegador. No se puede llevar un análisis al comité siguiente.
+- **Qué se aprovecha.** **Reutilizar código**: `app/panel/` está íntegro en `Cargable`. Guarda la **definición** y
+  recalcula al pintar, nunca la cifra: así una tarjeta del 15/11 y la misma consulta sobre el 30/11 no se confunden.
+- **Cambio.** Montar `panel.router` en `cargable/api.py` y sustituir la dependencia de `V3Engine`/`app.lenses` por el
+  endpoint de Foco. Portar `MiPanelPage.tsx` y `PinLensButton.tsx`.
+- **Verificación.** Fijar una vista, cambiar de corte y comprobar que la tarjeta dice sobre qué corte está calculada.
+
+### 5. Subida del extracto desde el portal, con cuadre antes de publicar
+
+- **Problema.** La carga es por consola. Mientras siga así, la quincena depende de una persona concreta.
+- **Qué se aprovecha.** `ingest.py` ya valida cabecera, calcula DQ y es idempotente; `quality.py` ya pinta el resultado.
+- **Cambio.** Un `POST` de subida que ingesta a un área de preparación, enseña el DQ y el cuadre contra el informe, y
+  solo publica si el usuario acepta. Aquí es donde se mide de verdad el objetivo de los 60 s.
+- **Verificación.** Cronometrar fichero → portal con alertas. Hoy, con el portal arrancado, la ingesta de los 5 cortes y
+  el cálculo de alertas (~7 s por periodo) son el grueso del tiempo.
+
+**Importante al medir eficiencia:** separar el **tiempo técnico** (lo que tarda el Excel en procesarse, segundos) de las
+**horas-persona de HR** (preparar y rehacer el análisis, el verdadero ahorro). Y no atribuir a HR ahorros del asset de
+ventas: son productos distintos sobre la misma base.
+
+---
+
+## 5. Lo construido en esta sesión
+
+Rama `foco-deficit-evidencia` sobre el baseline intacto (`8d39de1`, el prototipo tal y como se recibió).
+
+### Backend
+
+- **`backend/app/cargable/focus.py`** (nuevo). Un perímetro que **acumula** filtros: nodo del árbol + nivel + país +
+  management level + job family + industria, todos a la vez. Devuelve el desglose por cualquier dimensión, las **tres
+  medidas del gap** y la **evidencia** de cada cifra.
+  Ninguna cifra se calcula aquí: todas salen de `kpis.aggregate` + `with_effective_goal`, así que Foco y el resto del
+  portal no pueden discrepar (hay un test que lo comprueba contra `views.summary` y `views.by_service`).
+- **`GET /api/cargable/focus`** en `api.py`.
+- **`tests/cargable/test_cargable_focus.py`**: 17 tests, 2 contra el corte real del 15/11.
+
+Dos decisiones de dominio, ambas con test:
+
+1. **Un recorte filtrado nunca hereda el objetivo oficial** (spec §2.3). El objetivo oficial solo existe para Iberia y
+   para un servicio L3 sin filtrar. En cuanto se filtra por nivel o país, se usa el dinámico y se marca como estimación.
+2. **La cobertura siempre está a la vista** y un perímetro filtrado lleva escrito «Esta cifra NO es el total de Iberia».
+
+**La métrica nueva: déficit neto en horas** = `horas cargadas − objetivo × horas disponibles`. Se muestra junto al gap
+en pp y a la monetizada porque **ordenan distinto**, y elegir una u otra cambia a quién se revisa primero:
+
+| Medida (PTD, 15/11) | Unidad peor situada |
+|---|---|
+| Déficit neto en horas | **Supply Chain and Engineering** (−1.951 h) |
+| Gap en puntos porcentuales | **Client Groups** (−12,6 pp, pero solo 98 FTE) |
+| Variación monetizada | **Industry and Enterprise** (−122,6 $K) |
+
+Y el caso que mejor ilustra por qué hace falta bajar: **Digital Core parece sano en agregado** (88,8 %, +0,1 pp,
++152 h). Dentro, **AI and Data acumula −4.508 h y −178,3 $K** sobre 839 FTE. Una sola unidad dentro del mayor servicio.
+
+### Frontend
+
+- **`frontend/src/components/pages/FocusPage.tsx`** y la ruta `/foco`, más una pestaña **Foco** en el menú.
+  - **Barra de contexto permanente**: «Estás mirando» con un chip por filtro (cada uno se quita con un clic), el corte y
+    el periodo, la cobertura sobre Iberia y **«Volver al total»**.
+  - **Selector de desglose** que no vuelve a ofrecer lo que ya está filtrado.
+  - **Tabla** donde cada fila **añade** un filtro en vez de sustituirlo, con columna de déficit en horas, y el total del
+    perímetro fijado al pie.
+  - **«Ver cálculo»** desplegable, por fila y para el perímetro: corte, filtros aplicados, fórmula, numerador,
+    denominador, resultado, objetivo y su procedencia, fórmula del déficit, **filas hoja sumadas y rango de filas del
+    Excel**, fichero y sha256.
+- `types.ts`: tipos `FocusView`, `FocusRow`, `Evidence`, `FocusChip`.
+
+**Qué NO se ha tocado:** las seis pestañas originales, el motor, la ingesta, las alertas y la Consulta. `focus.py` solo
+**lee** de `views.py` y `kpis.py`.
+
+### Cómo probarlo en menos de tres minutos
+
+Entorno ya preparado en esta máquina (`uv` y Node.js instalados, dependencias y datos cargados).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "C:\Users\jon.mateo\Desktop\Forja HR\Cargable\arrancar-cargable.ps1"
+```
+
+Se abre <http://localhost:3001>. Pestaña **Foco**:
+
+1. Se ve Iberia: 85,7 % frente a 86,1 %, **−2.738 h** de déficit, 9.827 de 9.827 FTE (100 %).
+2. El bloque «Quién va peor, según qué medida» avisa de que las tres medidas **no coinciden**.
+3. Clic en **Supply Chain and Engineering** → todo cambia y el chip queda arriba: 915 FTE, 9,3 % de Iberia, «Esta cifra
+   NO es el total de Iberia».
+4. Clic en **Nivel de gestión** → el filtro de unidad se mantiene. Clic en **Analyst** → los filtros se **acumulan**
+   (332 FTE, 3,4 %) y el desglose pasa a País, que aún no estaba usado.
+5. **«Ver cálculo»** → `Chg Hrs 18.110 h / Standard Available Hrs 22.475 h = 80,58 %`, objetivo dinámico 86,30 %,
+   déficit −1.286 h, **221 filas hoja, filas 13.372–15.356** de `Detalle_Cargable_261115.xlsx`, sha256.
+6. **«Volver al total»** devuelve a Iberia.
+
+Para pararlo: el mismo comando con `-Parar`.
+
+---
+
+## 6. Qué está comprobado y qué sigue siendo hipótesis
+
+**Comprobado con datos:**
+
+- El motor reproduce el informe oficial del 15/11 en todas las cifras del correo (verificación independiente del Excel).
+- Las hojas suman la raíz con error < 1e-6; las filas de cada desglose de Foco suman su nodo.
+- Foco da exactamente la misma cifra que `views` para el mismo recorte.
+- Los tres rankings del gap difieren entre sí sobre datos reales.
+- El recorrido completo funciona en navegador, sin errores, y no rompe las seis pestañas anteriores.
+- La Consulta pierde el contexto en la primera repregunta y responde otra cosa sin avisar.
+- Los datos no contienen persona, cliente, proyecto ni asignación.
+
+**Sigue siendo hipótesis:**
+
+- Los **60 s** del extracto al portal. No se ha medido de punta a punta, porque hoy la carga es por consola y no hay
+  subida desde el portal. Lo que sí está medido: las alertas tardan ~7 s por periodo y se cachean por corte.
+- El **ahorro de horas-persona de HR**. Hace falta una medición antes/después sobre una quincena real.
+- Que un lead **resuelva solo** su consulta. Hace falta ponerlo delante de dos o tres leads.
+- Que la **capa semántica de cargabilidad** sea asumible. La de `platform` son 57 KB de YAML de ventas más ~150 KB de
+  léxico y reconocedores: apuntar v4 a cargabilidad son semanas, no días.
+
+## 7. Qué desarrollaría a continuación
+
+**La recomendación 2(a): que la Consulta herede el contexto de pantalla y, cuando no pueda resolver una repregunta, lo
+diga.** Es barata, no depende de ninguna decisión de infraestructura, y elimina el único fallo que he encontrado capaz
+de llevar a alguien a una conclusión equivocada en una reunión. Con Foco ya existe un perímetro bien definido que se le
+puede pasar al motor de consulta tal cual.
+
+Antes de eso, una decisión que no es técnica: **conseguir el extracto de asignaciones**. Sin él, dos de las tres vías
+del producto (Automatización y Predicción) no se pueden construir, por muchos desarrollos que se hagan.

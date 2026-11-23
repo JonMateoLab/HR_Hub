@@ -12,11 +12,12 @@ import os
 import threading
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app.cargable import alerts, ask, focus, quality, report, views
+from app.cargable import alerts, ask, focus, panel, quality, report, views
+from app.cargable.panel_store import CardNotFound, CargablePanelStore, PanelError
 from app.cargable.repo import CargableRepository, RepositoryError, StoredLoad
 
 ALLOWED_ORIGINS = ["http://localhost:3000", "http://localhost:3001"]
@@ -34,6 +35,17 @@ By = Annotated[
 Filter = Annotated[str | None, Query(max_length=120)]
 
 
+def current_owner(x_cargable_user: Annotated[str | None, Header()] = None) -> str:
+    """Quién es el dueño de las tarjetas. Es un espacio de nombres, NO un permiso: ver ``panel.owner_of``."""
+    return panel.owner_of(x_cargable_user)
+
+
+# A nivel de módulo a propósito: con ``from __future__ import annotations`` toda anotación es una cadena y FastAPI la
+# resuelve contra los globales del módulo. Un alias definido dentro de ``create_app`` no se resuelve, y el parámetro
+# acabaría tratándose como un query param obligatorio (422 en todas las rutas del panel).
+Owner = Annotated[str, Depends(current_owner)]
+
+
 class AskScope(BaseModel):
     """Un perímetro que viaja con la pregunta: los filtros de la pantalla, o el ámbito que usó la respuesta anterior.
 
@@ -47,6 +59,24 @@ class AskScope(BaseModel):
     mgmt_level: str | None = Field(default=None, max_length=80)
     job_family: str | None = Field(default=None, max_length=120)
     dim: str | None = Field(default=None, pattern="^(org|level|country|mgmt_level|job_family|industry)$")
+
+
+class PinBody(BaseModel):
+    """Guardar una vista en Mi panel. Nunca se manda una cifra: solo lo que hay que volver a calcular."""
+
+    kind: str = Field(pattern="^(focus|consulta)$")
+    definition: dict = Field(default_factory=dict)
+    period: str = Field(default="PTD", pattern="^(PTD|QTD)$")
+    # 'pinned' = el resultado de esta quincena, congelado. 'latest' = una pregunta viva, recalculada cada corte.
+    cut_mode: str = Field(default="pinned", pattern="^(pinned|latest)$")
+    as_of: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    title: str | None = Field(default=None, max_length=200)
+
+
+class CardPatch(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+    order: int | None = Field(default=None, ge=0, le=200)
+    cut_mode: str | None = Field(default=None, pattern="^(pinned|latest)$")
 
 
 class AskBody(BaseModel):
@@ -71,16 +101,17 @@ def _warm_alerts(repo: CargableRepository) -> None:
         logging.getLogger(__name__).warning("alerts warm-up failed", exc_info=True)
 
 
-def create_app(repo: CargableRepository | None = None) -> FastAPI:
+def create_app(repo: CargableRepository | None = None, panel_store: CargablePanelStore | None = None) -> FastAPI:
     app = FastAPI(title="Chargeability Monitor API", version="0.2.0")
     app.state.repo = repo or CargableRepository()
+    app.state.panel = panel_store or CargablePanelStore()
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
             *ALLOWED_ORIGINS,
             *(o for o in os.environ.get("CARGABLE_CORS_EXTRA_ORIGINS", "").split(",") if o),
         ],
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],  # PATCH/DELETE: tarjetas de Mi panel
         allow_headers=["*"],
     )
 
@@ -242,6 +273,57 @@ def create_app(repo: CargableRepository | None = None) -> FastAPI:
             context=body.context.model_dump() if body.context else None,
             previous=body.previous.model_dump() if body.previous else None,
         )
+
+    # ---------------------------------------------------------------------------------------------- Mi panel
+    @app.get("/api/cargable/panel")
+    def panel_list(request: Request, who: Owner, render: bool = False) -> dict:
+        """Las tarjetas del usuario. Con ``render=true`` vienen ya recalculadas sobre el corte que cada una pide."""
+        return panel.list_cards(request.app.state.repo, request.app.state.panel, who, with_payload=render)
+
+    @app.post("/api/cargable/panel", status_code=201)
+    def panel_add(request: Request, body: PinBody, who: Owner) -> dict:
+        try:
+            return panel.add_card(
+                request.app.state.repo,
+                request.app.state.panel,
+                who,
+                kind=body.kind,
+                raw_definition=body.definition,
+                period=body.period,
+                cut_mode=body.cut_mode,
+                as_of=body.as_of,
+                title=body.title,
+            )
+        except PanelError as e:
+            raise HTTPException(e.status, e.message) from e
+
+    @app.get("/api/cargable/panel/{card_id}")
+    def panel_card(request: Request, card_id: str, who: Owner) -> dict:
+        """Una tarjeta, recalculada ahora. Nunca devuelve una cifra guardada."""
+        try:
+            card = request.app.state.panel.get(who, card_id)
+        except CardNotFound as e:
+            raise HTTPException(404, "Esa tarjeta no existe.") from e
+        return panel.render(request.app.state.repo, card)
+
+    @app.patch("/api/cargable/panel/{card_id}")
+    def panel_update(request: Request, card_id: str, body: CardPatch, who: Owner) -> dict:
+        try:
+            card = request.app.state.panel.update(
+                who, card_id, title=body.title, order=body.order, cut_mode=body.cut_mode
+            )
+        except CardNotFound as e:
+            raise HTTPException(404, "Esa tarjeta no existe.") from e
+        except PanelError as e:
+            raise HTTPException(e.status, e.message) from e
+        return card.as_dict()
+
+    @app.delete("/api/cargable/panel/{card_id}", status_code=204)
+    def panel_delete(request: Request, card_id: str, who: Owner) -> None:
+        try:
+            request.app.state.panel.delete(who, card_id)
+        except CardNotFound as e:
+            raise HTTPException(404, "Esa tarjeta no existe.") from e
 
     @app.get("/api/cargable/quality")
     def quality_report(request: Request, load_id: str | None = None, as_of: AsOf = None) -> dict:

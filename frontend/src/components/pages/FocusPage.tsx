@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { apiFetch } from "@/lib/api";
 import { Async } from "@/components/ui/Async";
 import { Delta, GoalBadge } from "@/components/ui/Delta";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -25,6 +27,90 @@ const BY_HELP: Record<BreakdownKey, string> = {
   job_family: "La familia de puesto.",
   industry: "La industria asignada.",
 };
+
+/**
+ * Saving a view asks ONE question, and it is the one that matters: do you want the result of THIS fortnight, frozen,
+ * or a live question that follows the latest cut? They look the same on screen and mean different things, so the choice
+ * is made here and never guessed.
+ */
+function SaveToPanel({ v, period, asOf }: { v: FocusView; period: string; asOf: string | null }) {
+  const [state, setState] = useState<"idle" | "choosing" | "saving" | "saved">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async (cutMode: "pinned" | "latest") => {
+    setState("saving");
+    setError(null);
+    try {
+      await apiFetch("/api/cargable/panel", {
+        method: "POST",
+        body: {
+          kind: "focus",
+          period,
+          cut_mode: cutMode,
+          ...(asOf ? { as_of: asOf } : {}),
+          definition: {
+            by: v.by,
+            ...Object.fromEntries(v.filters.filter((c) => c.key !== "path").map((c) => [c.key, c.value])),
+            path: v.path || null,
+          },
+        },
+      });
+      setState("saved");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se ha podido guardar.");
+      setState("choosing");
+    }
+  };
+
+  if (state === "saved") {
+    return (
+      <span className="text-caption text-muted">
+        Guardada ·{" "}
+        <Link href="/mi-panel" className="font-medium text-accent underline decoration-hairline underline-offset-4">
+          Ver Mi panel
+        </Link>
+      </span>
+    );
+  }
+  if (state === "idle") {
+    return (
+      <button
+        type="button"
+        onClick={() => setState("choosing")}
+        className="text-caption font-medium text-accent underline decoration-hairline underline-offset-4 hover:decoration-current"
+      >
+        Guardar en Mi panel
+      </button>
+    );
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-caption">
+      <span className="text-muted">Guardar como:</span>
+      <button
+        type="button"
+        disabled={state === "saving"}
+        onClick={() => void save("pinned")}
+        title="Congela el corte: la tarjeta enseñará siempre las cifras de esta quincena."
+        className="rounded-full border border-border bg-surface px-2.5 py-1 font-medium text-ink hover:bg-sunken disabled:opacity-50"
+      >
+        Esta quincena{v.as_of ? ` (${longDate(v.as_of)})` : ""}
+      </button>
+      <button
+        type="button"
+        disabled={state === "saving"}
+        onClick={() => void save("latest")}
+        title="La tarjeta se recalcula sobre el corte más reciente cada vez que abras Mi panel."
+        className="rounded-full border border-border bg-surface px-2.5 py-1 font-medium text-ink hover:bg-sunken disabled:opacity-50"
+      >
+        Siempre el último corte
+      </button>
+      <button type="button" onClick={() => setState("idle")} className="text-muted underline decoration-hairline underline-offset-4 hover:text-ink">
+        Cancelar
+      </button>
+      {error ? <span className="text-negative">{error}</span> : null}
+    </span>
+  );
+}
 
 /** Where a number comes from: cut, filters, numerator, denominator, formula and the rows that were added up. */
 function VerCalculo({ ev, what }: { ev: Evidence; what: string }) {
@@ -235,7 +321,8 @@ export function FocusPage() {
                     </Link>
                   ))
                 )}
-                <span className="ml-auto flex items-center gap-3">
+                <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <SaveToPanel v={v} period={cut.period} asOf={cut.asOf} />
                   {/* the perimeter travels to Consulta, so a question asked there does not have to repeat the filters */}
                   <Link
                     href={cut.href("/ask", { path: path || null, ...details })}

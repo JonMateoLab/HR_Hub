@@ -1,5 +1,7 @@
 /** Shapes served by the chargeability API (backend/app/cargable/views.py, alerts.py, quality.py). */
 
+import type { Answer } from "./ask-types";
+
 export type Period = "PTD" | "QTD";
 export type GoalSource = "official" | "dynamic" | "none";
 export type Severity = "ALERTA" | "REVISAR" | "INFO";
@@ -123,6 +125,53 @@ export interface FocusView extends Meta {
     /** False when the three measures disagree on who is worst: the page must say so. */
     agree: boolean;
   };
+}
+
+/* --- Mi panel: una vista guardada es una DEFINICIÓN, nunca una cifra --- */
+
+/**
+ * Cómo quiere mirar el tiempo una tarjeta. Es la distinción que evita el engaño del Excel guardado:
+ * `pinned` es el resultado de esa quincena, congelado; `latest` es una pregunta viva, recalculada en cada corte.
+ */
+export type CutMode = "pinned" | "latest";
+
+export interface PanelCard {
+  id: string;
+  kind: "focus" | "consulta";
+  title: string;
+  position: number;
+  created_at: string;
+  period: Period;
+  cut_mode: CutMode;
+  /** The cut the card was saved on. */
+  saved_as_of: string;
+  definition: Record<string, string | null>;
+}
+
+interface RenderedBase extends PanelCard {
+  /** True when it could not be recomputed: then there are no figures at all, only `reason`. */
+  stale: boolean;
+  reason: string | null;
+  as_of_used: string | null;
+  /** A `latest` card now computed on a cut later than the one it was saved on: the page must say so. */
+  moved: boolean;
+}
+
+export interface RenderedFocusCard extends RenderedBase {
+  kind: "focus";
+  payload: FocusView | null;
+}
+
+export interface RenderedConsultaCard extends RenderedBase {
+  kind: "consulta";
+  payload: Answer | null;
+}
+
+export type RenderedCard = RenderedFocusCard | RenderedConsultaCard;
+
+export interface PanelList {
+  owner: string;
+  cards: RenderedCard[];
 }
 
 export interface BridgeView extends Meta {

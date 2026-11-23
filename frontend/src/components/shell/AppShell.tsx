@@ -18,6 +18,7 @@ const NAV = [
   { href: "/alertas", label: "Alertas" },
   { href: "/calidad", label: "Calidad" },
   { href: "/ask", label: "Consulta" },
+  { href: "/mi-panel", label: "Mi panel" },
 ] as const;
 
 function Brand() {

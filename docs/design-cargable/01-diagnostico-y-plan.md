@@ -189,14 +189,14 @@ Ordenadas por valor y dependencia. Las cifras ya cuadran, así que la prioridad 
 - **Dependencia.** Decidir si la selección de perfil es solo una vista (rápido) o un permiso real (necesita identidad).
   Mantenerlas separadas desde el principio, como hace `platform`.
 
-### 4. «Mi panel»: guardar una vista y distinguir la quincena del recálculo
+### 4. «Mi panel»: guardar una vista y distinguir la quincena del recálculo — **HECHA en esta sesión**
 
-- **Problema.** Nada sobrevive al cierre del navegador. No se puede llevar un análisis al comité siguiente.
-- **Qué se aprovecha.** **Reutilizar código**: `app/panel/` está íntegro en `Cargable`. Guarda la **definición** y
-  recalcula al pintar, nunca la cifra: así una tarjeta del 15/11 y la misma consulta sobre el 30/11 no se confunden.
-- **Cambio.** Montar `panel.router` en `cargable/api.py` y sustituir la dependencia de `V3Engine`/`app.lenses` por el
-  endpoint de Foco. Portar `MiPanelPage.tsx` y `PinLensButton.tsx`.
-- **Verificación.** Fijar una vista, cambiar de corte y comprobar que la tarjeta dice sobre qué corte está calculada.
+- **Problema.** Nada sobrevivía al cierre del navegador. No se podía llevar un análisis al comité siguiente.
+- **Qué se aprovecha.** El **patrón** de `app/panel/store.py`, no el fichero: sus dos garantías buenas (toda consulta
+  filtra por dueño; una tarjeta es una definición, nunca una cifra) con reglas propias de cargabilidad y base de datos
+  separada, como pedía el encargo respecto al asset original.
+- **Cambio.** Ver §7.
+- **Verificación.** 27 tests nuevos, 1 contra el corte real; ciclo completo probado en navegador.
 
 ### 5. Subida del extracto desde el portal, con cuadre antes de publicar
 
@@ -334,7 +334,58 @@ y `ask-types.ts`. Tests: `tests/cargable/test_cargable_followup.py`.
 
 ---
 
-## 7. Qué está comprobado y qué sigue siendo hipótesis
+## 7. Mi panel (tercera mejora de la sesión)
+
+Una tarjeta **nunca guarda una cifra**, solo la definición: al abrir la página se vuelve a calcular con el mismo motor
+que el resto del portal. Eso evita el fallo clásico del Excel guardado, que enseña cifras viejas con aspecto de nuevas.
+
+De ahí sale la única decisión que gobierna el módulo, y es la que pedía el encargo —distinguir el resultado de una
+quincena de una consulta recalculada para el corte siguiente—: **al guardar, la pregunta no es dónde ponerla, es sobre
+qué tiempo quieres mirarla.**
+
+| Modo | Qué es | Qué hace |
+|---|---|---|
+| **Esta quincena** (`pinned`) | El resultado de ese corte, congelado | Siempre el mismo corte, pase lo que pase |
+| **Siempre el último corte** (`latest`) | Una pregunta viva | Se recalcula, y **avisa** si el corte ya no es el de cuando se guardó |
+
+Las dos son útiles y se confunden con facilidad, así que la tarjeta lo dice siempre con una píldora en la cabecera y,
+cuando se ha movido, con una frase entera.
+
+Probado con las dos tarjetas de la **misma** vista guardada sobre el corte del 31/10 (*AI and Data por nivel*):
+
+| | Corte usado | Chargeability | Déficit | FTE |
+|---|---|---|---|---|
+| Esta quincena | 31 oct 2026 | 81,8 % | −4.164 h | 626 |
+| Siempre el último | 15 nov 2026 | 80,7 % | −4.508 h | 839 |
+
+Mismo guardado, cifras distintas. Sin la distinción visible, esa tarjeta engaña.
+
+**Lo demás que trae:**
+
+- Lo que no se puede recalcular (la unidad ya no existe, el corte fijado se ha borrado) vuelve **sin cifras**, con el
+  motivo escrito. Nunca un número de otro perímetro.
+- Guardar dos veces lo mismo no duplica; el mismo perímetro congelado y vivo sí son dos tarjetas distintas.
+- Se puede cambiar una tarjeta de congelada a viva sin rehacerla, y no olvida sobre qué corte se guardó.
+- Tarjetas de dos tipos: una vista de **Foco** y una **consulta** con su ámbito, que se vuelve a responder al pintarla.
+- Las tarjetas de otro usuario no se ven ni se tocan (404, igual que si no existieran).
+
+**Sobre el dueño, con franqueza:** hoy es un **espacio de nombres, no un permiso**. El portal es local y no tiene
+autenticación: quien dice ser otro, lo es. Separar las tarjetas por dueño desde el principio es lo que permitirá
+conectar esto con una identidad de verdad (`app/api/identity.py` del asset original, deny-by-default) sin rehacer los
+datos. Mientras tanto no protege nada y no debe presentarse como si lo hiciera.
+
+**Ficheros:** `backend/app/cargable/panel_store.py` y `panel.py` (nuevos), `api.py` (cinco rutas bajo
+`/api/cargable/panel`); en el portal, `PanelPage.tsx`, la ruta `/mi-panel` y el botón de guardar en `FocusPage.tsx`.
+Tests: `test_cargable_panel.py` y `test_cargable_panel_api.py`.
+
+Un detalle que costó encontrar y conviene recordar: `api.py` usa `from __future__ import annotations`, así que FastAPI
+resuelve los tipos contra los **globales del módulo**. Un alias de dependencia definido dentro de `create_app` no se
+resuelve y el parámetro acaba tratándose como query obligatorio: 422 en todas las rutas. Los alias de dependencia van
+a nivel de módulo.
+
+---
+
+## 8. Qué está comprobado y qué sigue siendo hipótesis
 
 **Comprobado con datos:**
 
@@ -344,6 +395,7 @@ y `ask-types.ts`. Tests: `tests/cargable/test_cargable_followup.py`.
 - Los tres rankings del gap difieren entre sí sobre datos reales.
 - El recorrido completo funciona en navegador, sin errores, y no rompe las seis pestañas anteriores.
 - La Consulta ya mantiene el hilo tres turnos y, sin contexto, se niega en vez de responder otra cosa (§6).
+- Una vista guardada da cifras distintas según el corte que siga, y la tarjeta lo dice (§7).
 - Los datos no contienen persona, cliente, proyecto ni asignación.
 
 **Sigue siendo hipótesis:**
@@ -355,17 +407,20 @@ y `ask-types.ts`. Tests: `tests/cargable/test_cargable_followup.py`.
 - Que la **capa semántica de cargabilidad** sea asumible. La de `platform` son 57 KB de YAML de ventas más ~150 KB de
   léxico y reconocedores: apuntar v4 a cargabilidad son semanas, no días.
 
-## 8. Qué desarrollaría a continuación
+## 9. Qué desarrollaría a continuación
 
-**La recomendación 4: «Mi panel».** Es la siguiente pieza del recorrido de una reunión que todavía falta: hoy se puede
-llegar al detalle, comprobar la cifra y preguntar sobre ella, pero nada sobrevive al cierre del navegador. El código ya
-está íntegro en `Cargable` (`app/panel/`) y guarda la definición, no la cifra, que es justo lo que permite distinguir
-el resultado de una quincena de una consulta recalculada para el corte siguiente. El trabajo es montarlo en la API de
-cargabilidad y sustituir su dependencia de `V3Engine` por el endpoint de Foco.
+Con Foco, la Consulta con hilo y Mi panel, el recorrido de una reunión está completo de punta a punta: total → unidad →
+nivel → detalle → evidencia → preguntar → guardar. Las dos recomendaciones que quedan son de naturaleza distinta.
 
-Después, la **recomendación 5** (subida del extracto desde el portal), que es la que de verdad quita a HR de la
-dependencia de una consola y la única forma de medir el objetivo de los 60 segundos.
+**La recomendación 5: subida del extracto desde el portal.** Es la que de verdad quita a HR de la dependencia de una
+consola, y la única forma de medir el objetivo de los 60 segundos: hoy la carga es por CLI, así que ese objetivo no se
+puede ni cronometrar. `ingest.py` ya valida la cabecera, calcula la calidad y es idempotente por sha256; lo que falta es
+una subida a un área de preparación que enseñe el cuadre **antes** de publicar.
 
-Y antes que cualquiera de las dos, una decisión que no es técnica: **conseguir el extracto de asignaciones**. Sin él,
-dos de las tres vías del producto (Automatización y Predicción) no se pueden construir, por muchos desarrollos que se
-hagan.
+**La recomendación 3: vistas por perfil.** Depende de una decisión que no es técnica —si la selección de perfil es solo
+una vista o un permiso real— y, mientras no haya identidad, lo honesto es dejarla como vista y decirlo, igual que se ha
+hecho con el dueño de las tarjetas.
+
+Y antes que cualquiera de las dos, una decisión que no es técnica en absoluto: **conseguir el extracto de
+asignaciones**. Sin él, dos de las tres vías del producto (Automatización y Predicción) no se pueden construir, por
+muchos desarrollos que se hagan.

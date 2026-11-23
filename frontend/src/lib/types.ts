@@ -67,6 +67,64 @@ export interface DimensionView extends Meta {
   rows: Row[];
 }
 
+/* --- Foco: un perímetro que acumula filtros, con su desglose y la evidencia de cada cifra --- */
+
+export type BreakdownKey = "org" | "level" | DimensionKey;
+
+/** De dónde sale una cifra: corte, filtros, numerador, denominador, fórmula y filas sumadas. */
+export interface Evidence {
+  formula: string;
+  numerator: { name: string; value: number | null };
+  denominator: { name: string; value: number | null };
+  result: number | null;
+  goal: { value: number | null; source: GoalSource; label: string };
+  deficit: { formula: string; value: number | null };
+  filters: FocusChip[];
+  rows: {
+    leaves: number;
+    excel_rows: [number, number] | null;
+    source_file: string | null;
+    sha256: string | null;
+  };
+  as_of: string | null;
+  period: Period;
+}
+
+export interface FocusChip {
+  key: string;
+  label: string;
+  value: string;
+  /** For a path chip: the path left after removing this crumb and everything under it. */
+  remove_to?: string | null;
+}
+
+export interface FocusRow extends Row {
+  /** Net hours vs the goal: `chg_hrs − goal × std_hrs`. Negative = hours missing. */
+  deficit_hrs: number | null;
+  evidence: Evidence;
+  filter_key?: string;
+  filter_value?: string;
+}
+
+export interface FocusView extends Meta {
+  path: string;
+  by: BreakdownKey;
+  by_label: string;
+  breakdowns: { key: BreakdownKey; label: string }[];
+  filters: FocusChip[];
+  is_total: boolean;
+  coverage: { fte: number; fte_total: number; share: number | null; scope_label: string };
+  node: FocusRow;
+  rows: FocusRow[];
+  rankings: {
+    order: string[];
+    labels: Record<string, string>;
+    top: Record<string, string[]>;
+    /** False when the three measures disagree on who is worst: the page must say so. */
+    agree: boolean;
+  };
+}
+
 export interface BridgeView extends Meta {
   total_kusd: number;
   rows: { label: string; mon_var_kusd: number | null; fte: number | null; share_of_total: number | null }[];

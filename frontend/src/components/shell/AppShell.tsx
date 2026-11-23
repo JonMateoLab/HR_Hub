@@ -12,6 +12,7 @@ import { ScrollX } from "@/components/ui/ScrollX";
 
 const NAV = [
   { href: "/", label: "Resumen" },
+  { href: "/foco", label: "Foco" },
   { href: "/explorar", label: "Explorar" },
   { href: "/evolucion", label: "Evolución" },
   { href: "/alertas", label: "Alertas" },

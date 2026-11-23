@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app.cargable import alerts, ask, quality, report, views
+from app.cargable import alerts, ask, focus, quality, report, views
 from app.cargable.repo import CargableRepository, RepositoryError, StoredLoad
 
 ALLOWED_ORIGINS = ["http://localhost:3000", "http://localhost:3001"]
@@ -27,6 +27,11 @@ Dim = Annotated[
 AsOf = Annotated[
     str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$", description="cut date, default: the latest")
 ]
+By = Annotated[
+    str,
+    Query(pattern="^(org|level|country|mgmt_level|job_family|industry)$", description="breakdown dimension"),
+]
+Filter = Annotated[str | None, Query(max_length=120)]
 
 
 class AskBody(BaseModel):
@@ -124,6 +129,38 @@ def create_app(repo: CargableRepository | None = None) -> FastAPI:
     ) -> dict:
         try:
             return views.tree(load_of(request, load_id, as_of), period, path)
+        except views.UnknownNode as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.get("/api/cargable/focus")
+    def focus_(
+        request: Request,
+        period: Period = "PTD",
+        path: Filter = None,
+        by: By = "org",
+        level: Filter = None,
+        country: Filter = None,
+        mgmt_level: Filter = None,
+        job_family: Filter = None,
+        industry: Filter = None,
+        load_id: str | None = None,
+        as_of: AsOf = None,
+    ) -> dict:
+        """Un perímetro que acumula filtros (unidad + nivel + país + ...), su desglose y la evidencia de cada cifra."""
+        try:
+            return focus.focus(
+                load_of(request, load_id, as_of),
+                period,
+                path,
+                by,
+                {
+                    "level": level,
+                    "country": country,
+                    "mgmt_level": mgmt_level,
+                    "job_family": job_family,
+                    "industry": industry,
+                },
+            )
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 

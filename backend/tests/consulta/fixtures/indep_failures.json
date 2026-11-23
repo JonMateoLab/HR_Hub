@@ -1,0 +1,123 @@
+{
+ "Q03": {
+  "question": "¿Cuáles son los tres clientes con más desviación respecto al año pasado?",
+  "answer_md": "Los tres clientes con mayor desviación negativa en CCI% frente al año pasado son **PALLADIUM HOTEL GROUP** con **−2.734.674,19 pp**, **PATRIS INVESTIMENTOS** con **−1.344.600,00 pp** y **LVMH** con **−683.542,86 pp**. El total del perímetro queda en **−2,51 pp**.\n\n```ui\n{\"id\": \"ch_ae0f9f31fb\"}\n```\n\nLas magnitudes de estos tres clientes son muy superiores al total del perímetro, lo que sugiere una base LFY muy pequeña en cada uno; el paquete no incluye datos para confirmarlo.\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "CCI% B/(W) LFY"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": 3,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null
+  },
+  "verified_then": true
+ },
+ "Q07": {
+  "question": "¿Qué debería hacer esta semana en mi cartera NS?",
+  "answer_md": "Solo puedo responder sobre las cifras del cierre PRD de Sep FY27 (extracto Book1 de MMS/MMB/MME): Sales, Revenue, CCI%, backlog, Missing Revenues, desviaciones vs plan y alertas.",
+  "plan": {
+   "intent": "fuera_de_alcance",
+   "metrics": [],
+   "perimeter": {
+    "lens": null,
+    "block": "NS",
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null
+  },
+  "verified_then": true
+ },
+ "Q11": {
+  "question": "¿Qué cuentas Top Client tienen un B2B por debajo de 0,5?",
+  "answer_md": "Entre las cinco peores cuentas Top Client por B2B, **todas quedan por debajo de 0,5 si el umbral se lee como 0,5 %**:\n\n- **CORPORACION GESTAMP**: −44,55 %\n- INMO ALAMEDA SL: 0,00 %\n- ANTONIO PUIG, S.A.: 0,00 %\n- GRUPO ACS: 0,00 %\n- AMERICA MOVIL: 0,00 %\n\n```ui\n{\"id\": \"ch_a39583ea5a\"}\n```\n\nEl total del perímetro Top Client es 62,64 %. El ranking solo recoge las cinco peores, así que no puedo confirmar si hay más cuentas bajo ese umbral. Tampoco sé si «0,5» se refiere a 0,5 % u otra escala.\n\n*Perímetro: Sub-CG = Top Client · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "B2B"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Sub-CG": "Top Client"
+    }
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null
+  },
+  "verified_then": true
+ },
+ "C1.2": {
+  "question": "¿y el año pasado?",
+  "answer_md": "Sin dato para ese periodo (solo está cargado Sep FY27).",
+  "plan": {
+   "intent": "sin_fuente",
+   "metrics": [],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Sub-CG": "Top Client"
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": "¿Cómo va el Revenue de Top Client frente al plan?",
+   "topic": "otros periodos",
+   "order": null,
+   "level": null
+  },
+  "verified_then": true
+ },
+ "C4.3": {
+  "question": "¿y el B2B?",
+  "answer_md": "El B2B del perímetro cerró en **45,43 %**. Por Cluster, **Consumer** lidera con **46,93 %**, frente a **2,05 %** de AgriBusiness & Food; la diferencia entre extremos es de **44,88 pp**.\n\nTras Consumer vienen MedTech (30,59 %), Pharma (25,63 %) y Auto Suppliers (20,33 %). International Delivery queda en 16,80 % y el resto de clusters se sitúa por debajo del 9 %, con Multi-category & Lifestyle Retailers en 8,65 %.\n\n```ui\n{\"id\": \"tb_2636664031\"}\n```\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "comparacion",
+   "metrics": [
+    "B2B"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Cluster"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": "¿por qué se desvía del plan el peor?",
+   "topic": null,
+   "order": "asc",
+   "level": null
+  },
+  "verified_then": true
+ }
+}

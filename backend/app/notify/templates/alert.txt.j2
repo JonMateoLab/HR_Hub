@@ -1,0 +1,15 @@
+SPP MONITOR
+{{ heading }}
+
+{% for p in intro %}{{ p }}
+
+{% endfor %}{% if alerts %}Alertas principales
+{% for a in alerts %}- {{ a.severity }} · {{ a.rule }}{% if a.location %} · {{ a.location }}{% endif %}
+  {{ a.detail }}
+{% endfor %}
+{% endif %}{{ cta_label }}: {{ cta_url }}
+
+--
+{{ why }}
+Gestiona qué recibes y cuándo: {{ prefs_url }}
+Información confidencial de Accenture: no reenviar.

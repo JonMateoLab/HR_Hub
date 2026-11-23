@@ -1,0 +1,51 @@
+# "Verdadero pero raro" (design 18 §8.5): answers that are TRUE and look implausible. Each must come out `verified`
+# (with its mark when it is a headline outlier), never `failed`. Questions and selectors are in git; the FIGURES are
+# computed by the engine in `-m data` (test_odd_but_true_data.py) and never written here.
+#   mode entity  = lookup of one client (exempt from VC-11, the user named it)
+#   mode ranking = the extreme row of a ranking over all clients (VC-11 may annotate it)
+cases:
+  - id: grifols_b2b_enorme
+    question: "¿Qué cliente tiene el B2B más alto?"
+    measure: B2B
+    mode: ranking
+    extreme: max
+  - id: grifols_b2b_entidad
+    question: "¿Cuál es el B2B de Grifols?"
+    measure: B2B
+    mode: entity
+    client: "GRIFOLS S.A."
+  - id: cliente_de_20k
+    question: "¿Cuánto Revenue tiene PRONACA?"
+    measure: Revenue
+    mode: entity
+    client: "PRONACA"
+  - id: iag_pp_extremo
+    question: "¿Cómo va International Airlines Group frente al año pasado en margen?"
+    measure: "CCI% B/(W) LFY"
+    mode: entity
+    client: "INTERNATIONAL AIRLINES GROUP"
+  - id: ferrovial_cci_negativo
+    question: "¿Qué CCI% tiene Ferrovial?"
+    measure: "CCI%"
+    mode: entity
+    client: "GRUPO FERROVIAL, S.A"
+  - id: gestamp_cci_negativo
+    question: "¿Qué CCI% tiene Gestamp?"
+    measure: "CCI%"
+    mode: entity
+    client: "CORPORACION GESTAMP"
+  - id: gilc_sobre_base_diminuta
+    question: "¿Qué cliente tiene el mayor crecimiento de Revenue frente al año pasado?"
+    measure: "Rev GILC%"
+    mode: ranking
+    extreme: max
+  - id: gilc_negativo_enorme
+    question: "¿Qué cliente cae más en Revenue frente al año pasado (en %)?"
+    measure: "Rev GILC%"
+    mode: ranking
+    extreme: min
+  - id: cci_muy_positivo
+    question: "¿Qué cliente tiene el CCI% más alto?"
+    measure: "CCI%"
+    mode: ranking
+    extreme: max

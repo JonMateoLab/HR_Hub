@@ -1,0 +1,1015 @@
+# Capa semántica de Consulta: ÚNICA fuente de verdad para (a) las herramientas MCP (validan cada petición:
+# dimensión/medida desconocida -> error; group_by debe ser una agrupación válida; medidas no aditivas
+# rehusadas; k$ nunca se combina con k€) y (b) el vocabulario del prompt del sistema (se renderiza en
+# `prompts/v1/system.md` al arrancar: no pueden divergir).
+# Fuentes: docs/design/15-KNOWLEDGE-LEDGER.md B, B2, C (K-012, K-030..K-032, K-050..K-061) y el flujo n8n
+# "Conversational Q&A Agent v0.1" (../sources/n8n/…-prompts.txt: sinónimos, reglas de moneda, redondeo).
+# Cada columna de config/columns.yaml está clasificada como dimensión, medida o ignorada con motivo
+# (test `test_semantic_layer.py`). Los KPIs deben coincidir con app/engine/kpis.py (test de deriva).
+version: 1
+
+time:
+  loaded: {fy: FY27, month: Sep, quarter: Q1}
+  note: "Solo hay cargado el cierre Sep FY27 (Q1). Cualquier otro periodo o mes no tiene datos."
+  other_period_answer: "Sin dato para ese periodo (solo está cargado Sep FY27, Q1)."
+
+rules:
+  - "k$ (moneda global) para Sales, Revenue, Contract CI, planes, B/(W) y backlog; k€ (moneda local) solo para Restated, Prior Year y GILC (K-030). Nunca se suman, restan ni comparan k$ con k€."
+  - "GILC = (Restated - Prior Year) / Prior Year, en k€/k€ (K-031). Si se pide crecimiento interanual o GILC, usa Rev GILC% o Sales GILC%."
+  - "Por defecto 'revenue', 'sales' y 'margen/CCI' son k$ (K-030)."
+  - "Los ratios (CCI%, B2B, GILC%) se calculan sobre las SUMAS del grupo, nunca promediando ratios (K-013)."
+  - "Las columnas '* CCI % Backlog' son porcentajes por fila y no se agregan nunca (K-056)."
+  - "La columna 'Book to Bill' no es el B2B del PRD (K-054); las columnas 'Sales GILC' / 'Revenue GILC' no son el GILC% (K-055)."
+  - "B/(W) Plan = real - plan, es una medida derivada; nunca se suma a real ni a plan (K-050). Por defecto se usa la variante estándar (ADR-0003), no 'Operations'."
+  - "El tipo de fila (B) separa medidas: P&L solo en MMB, CTD/EAC solo en EAC, Missing Revenues/CCI solo en 'Missing Revenues'. Nunca se suman entre tipos (K-060)."
+  - "Las industrias del PRD (Life Sciences = LS, I&S, CGS, TRV, ...) son valores de la dimensión Sub-CG, que es la que usan las vistas y alertas del portal. 'Life Sciences' sin más = Sub-CG 'LS'; usa 'Industry Segment' solo si el usuario lo pide expresamente."
+  - "Redondeo: las herramientas ya devuelven 2 decimales; cita las cifras tal como vienen."
+
+entities:
+  master_client_l1:
+    column: "Master Client Level 1 Name"
+    id_column: "Master Client Level 1#"
+    # Alias automáticos generados de los nombres de Book1 (sin sufijo legal, sin puntuación, mayúsculas/minúsculas):
+    auto_alias: true
+    # Alias curados: SOLO los verificados contra los datos (test -m data comprueba que el destino existe).
+    aliases:
+      "El Corte Inglés": "CORTE INGLES S.A., E"
+      "Corte Ingles": "CORTE INGLES S.A., E"
+      "ECI": "CORTE INGLES S.A., E"
+      "Ferrovial": "GRUPO FERROVIAL, S.A"
+      "Grifols": "GRIFOLS S.A."
+      "Puig": "ANTONIO PUIG, S.A."
+      "FCC": "FCC, S.A."
+      "ACS": "GRUPO ACS"
+      "Gestamp": "CORPORACION GESTAMP"
+      "Inditex": "INDITEX"
+      "Iberdrola": "IBERDROLA"
+      "Repsol": "REPSOL"
+      "Acciona": "ACCIONA"
+
+lenses:   # perímetros del portal (claves = config/lenses.yaml)
+  cg-lead: "CG Lead: Sub CG (estándar) + Summary (variante Operations)"
+  top-clients: "Top Clients: Sub-CG 'Top Client' por Master Client"
+  clusters: "Clusters: Sub-Ind > Cluster > cliente"
+  mid-market: "Mid Market: MM-Cluster dentro de Segment = MM-PRD"
+  responsable: "Responsable: bloques de Sub-Ind por líder (NS, JMP, AM, AG, BP, JC, MO)"
+
+leaders:
+  codes: [NS, JMP, AM, AG, BP, JC, MO]
+  note: "Los códigos de líder se conocen pero NO sus nombres (D6): no inventes nombres; di que el nombre no está en los datos."
+
+no_source:   # temas sin fuente en F1: responder "Sin fuente"
+  - topic: pipeline
+    synonyms: [pipeline, "oportunidades", MME, forecast comercial, "Q4 pipeline"]
+    answer: "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye el pipeline de oportunidades; habría que añadirlo al extracto o conectar MME."
+  - topic: utilización
+    synonyms: [utilización, utilization, ocupación]
+    answer: "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye horas ni utilización (datos de RR. HH.)."
+  - topic: talento
+    synonyms: [talento, headcount, plantilla, rotación, contratación, personas hay en su equipo, personas hay en el equipo, personas en su equipo, personas en el equipo, tamaño del equipo]
+    answer: "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye talento ni plantilla (datos de RR. HH.)."
+  - topic: otros periodos
+    synonyms: [octubre, noviembre, mes anterior, año pasado, FY26, FY28]
+    answer: "Sin dato para ese periodo (solo está cargado Sep FY27)."
+  # HN-1 (design §9.1): el catálogo decide cuándo se puede decir «sin fuente». Cada tema nuevo sale de una pregunta real
+  # que la v3 contestaba con otra métrica (Revenue «Asumo Revenue»): sin tema, el lector no tiene nada que consumir.
+  - topic: ebit
+    synonyms: [EBIT, EBITDA]
+    answer: "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye EBIT ni EBITDA; el portal trabaja con Contract CI (CCI) y CCI%."
+  - topic: overhead
+    synonyms: [overhead]
+    answer: "Sin fuente: la columna Overhead de Book1 no tiene unidad ni definición documentadas en el ledger, así que no se cita ninguna cifra."
+  - topic: nps
+    synonyms: [NPS, CSAT]
+    answer: "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye NPS ni satisfacción de cliente."
+  - topic: competidores
+    synonyms: [competidor, competencia]
+    answer: "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye datos de competidores ni de cuota de mercado."
+  - topic: forecast
+    synonyms: [forecast, outlook]
+    answer: "Sin fuente: las columnas Forecast de Book1 no tienen unidad documentada y el extracto no trae previsión; solo hay real y plan."
+  - topic: copq
+    synonyms: [CoPQ, coste de no calidad]
+    answer: "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye el coste de la mala calidad (CoPQ)."
+  - topic: bau
+    synonyms: [BAU]
+    answer: "Sin fuente: no hay una referencia BAU de Missing Rev configurada en el portal (missing_rev_bau_k sin valor); no se inventa una."
+  - topic: cci backlog
+    synonyms: [cci % del backlog, cci% backlog]
+    answer: "Sin fuente: las columnas «* CCI % Backlog» de Book1 son porcentajes por fila y no se agregan ni se promedian (K-056); el CCI% del cierre sí está disponible y puedo darte el Backlog por separado."
+  # ISSUE-097 (hold-out SERIES / INTENT): tres preguntas que el motor contestaba con cifras reales de OTRA pregunta
+  - topic: serie temporal
+    synonyms: [serie mensual, serie temporal, serie histórica, evolución mensual, mes a mes, trimestre a trimestre, tendencia mensual, histórico mensual]
+    answer: "Sin dato para una serie: este extracto solo trae un mes cargado (Sep FY27), así que no hay evolución mes a mes ni tendencia; solo hay el valor de Sep FY27 con su plan y el año pasado."
+  - topic: fechas de contrato
+    synonyms: [fecha del contrato, fechas de contrato, fecha de firma, vigencia del contrato, vencimiento del contrato, renovación del contrato]
+    answer: "Sin fuente: Book1 no trae fechas de contrato (ni de firma, inicio, fin o renovación); solo trae las cifras del periodo cargado por contrato."
+  - topic: validación de umbrales
+    synonyms: [validación de umbrales, umbrales validados, quién validó los umbrales]
+    answer: "Sin fuente: no hay registro de quién validó los umbrales de alerta; en la configuración figuran todos como provisionales, sin validar por negocio."
+
+industry_words:   # palabras de industria del usuario -> valor de Sub-CG (el perímetro de las lentes). Medido en Sep FY27.
+  # «Life Sciences» = Sub-CG LS (9.321,82 k$), NO el campo Industry (10.089,51 k$) ni Industry Segment (10.371,70 k$):
+  # esos campos incluyen filas de Top Client / Portugal que las lentes cuentan en su propio Sub-CG (K-058).
+  # Industry / Industry Segment / Ind solo cuando el usuario los nombra («Industry segment», «campo Industry»).
+  - sub_cg: LS
+    words: [life sciences, life science, ls, ciencias de la vida]
+  - sub_cg: RTL
+    words: [retail, rtl, comercio minorista]
+  - sub_cg: TRV
+    words: [travel, trv, viajes]
+  - sub_cg: MOBILITY
+    words: [mobility, movilidad]
+  - sub_cg: CGS
+    words: [cgs, "cg&s", consumer goods, consumer goods & services, bienes de consumo]
+  - sub_cg: A&D
+    words: ["a&d", aerospace & defense, aerospace and defense, aeroespacial y defensa]
+  - sub_cg: AUTO SUPP
+    words: [auto supp, auto suppliers, proveedores de automoción]
+  - sub_cg: IE
+    words: [ie, industrial equipment, equipamiento industrial]
+  - sub_cg: I&S
+    words: ["i&s"]
+  - sub_cg: PORTUGAL
+    words: [portugal]
+  # «Industrial(es)» no es un Sub-CG: agrupa estos cinco (decisión de negocio pendiente, ver known-issues).
+  - sub_cg: [A&D, AUTO SUPP, I&S, IE, MOBILITY]
+    words: [industrial, industriales, industrials]
+
+dimensions:
+  - column: "Industry"
+    es: ["campo Industry", "industria PRD"]   # solo si el usuario nombra el campo; «industria» a secas = Sub-CG (industry_words)
+    en: ["industry field"]
+    cardinality: 5   # medido en Sep FY27
+    values: ['0', CRT, INDUSTRIALS, LS, OTHER]   # medido en Sep FY27
+    hierarchy: {kind: cross, note: "agrupación transversal: Cluster no cuelga de Sub-Ind ni Sub-CG de Industry (K-058); sus totales salen de filas, nunca de sumar otra vista"}
+    groupable: true
+  - column: "New Growth Strategy"
+    es: ["estrategia de crecimiento"]
+    en: ["growth strategy"]
+    cardinality: 8   # medido en Sep FY27
+    values: ['0', Abandon, Accelerate, Extend, Incubate, OTHER, Sustain, V&A]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Portfolio"
+    es: ["portfolio", "portafolio"]   # «cartera» = el bloque de Responsable (decisión del controller 2026-11-05)
+    en: ["portfolio"]
+    cardinality: 11   # medido en Sep FY27
+    values: ['0', OTHER, PTF.AG, PTF.AM, PTF.AMADEUS, PTF.AS, PTF.BP, PTF.JMP, PTF.MO, PTF.NMS, PTF.NS]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "G Bucket"
+    es: ["segmento G", "bucket G"]
+    en: ["G bucket"]
+    cardinality: 5   # medido en Sep FY27
+    values: ['0', G-Beyond, G2K Int, G2K Nat, G3K-G4K]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Sub-CG"
+    es: ["sub cg", "subcg", "sub-CG", "agrupación de negocio"]
+    en: ["sub client group"]
+    cardinality: 12   # medido en Sep FY27
+    values: ['0', A&D, AUTO SUPP, CGS, I&S, IE, LS, MOBILITY, PORTUGAL, RTL, TRV, Top Client]   # medido en Sep FY27
+    hierarchy: {kind: cross, note: "agrupación transversal: Cluster no cuelga de Sub-Ind ni Sub-CG de Industry (K-058); sus totales salen de filas, nunca de sumar otra vista"}
+    groupable: true
+  - column: "Ind"
+    es: ["industria (Ind)"]
+    en: ["ind"]
+    cardinality: 12   # medido en Sep FY27
+    values: ['0', Aerospace & Defense, Auto & Mobility, CGS, CMT, Health, Industrial, LS, OTHER, RES, Retail, Travel]   # medido en Sep FY27
+    hierarchy: {kind: cross, note: "agrupación transversal: Cluster no cuelga de Sub-Ind ni Sub-CG de Industry (K-058); sus totales salen de filas, nunca de sumar otra vista"}
+    groupable: true
+  - column: "Sub-Ind"
+    es: ["sub ind", "subind", "sub-industria", "responsable (por cartera de Sub-Ind)"]
+    en: ["sub-industry"]
+    cardinality: 24   # medido en Sep FY27
+    hierarchy: {kind: nested, parent: "Sub-CG", note: "cada Sub-Ind cuelga de un único Sub-CG (K-057)"}
+    groupable: true
+  - column: "Cluster"
+    es: ["cluster", "agrupación", "agrupación transversal"]
+    en: ["cluster"]
+    cardinality: 19   # medido en Sep FY27
+    hierarchy: {kind: cross, note: "agrupación transversal: Cluster no cuelga de Sub-Ind ni Sub-CG de Industry (K-058); sus totales salen de filas, nunca de sumar otra vista"}
+    groupable: true
+  - column: "Segment"
+    es: ["segmento"]
+    en: ["segment"]
+    cardinality: 6   # medido en Sep FY27
+    values: ['0', G2K, Internat. Delivery, Internat. Managed, MM-PRD, Top Client]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Segment Classification-NEW"
+    es: ["clasificación de segmento"]
+    en: ["segment classification"]
+    cardinality: 4   # medido en Sep FY27
+    values: ['0', Accenture Edge, ELE, Large Enterprise]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Client Designation H1 Official (Acc Edge/Edge Gov)"
+    es: ["designación H1"]
+    en: ["client designation H1"]
+    cardinality: 5   # medido en Sep FY27
+    values: ['0', Accenture Edge, ELE, Edge Governed, Not in the initial list]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "MM-Cluster"
+    es: ["mm cluster", "cluster Mid Market", "cluster MM"]
+    en: ["MM cluster"]
+    cardinality: 16   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    requires_filter: {"Segment": "MM-PRD"}   # K-059
+    groupable: true
+  - column: "Client Designation SepFY27 Review"
+    es: ["designación Sep FY27"]
+    en: ["client designation Sep"]
+    cardinality: 5   # medido en Sep FY27
+    values: ['0', Accenture Edge, ELE, Edge Governed, TbC]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "B"
+    es: ["tipo de fila"]
+    en: ["row type"]
+    cardinality: 3   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: false   # tipo de fila: separa medidas (K-060), no es un eje de negocio
+  - column: "Quarter"
+    es: ["trimestre"]
+    en: ["quarter"]
+    cardinality: 2   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Month"
+    es: ["mes"]
+    en: ["month"]
+    cardinality: 2   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Country/ Location"
+    es: ["country/location", "país", "ubicación"]
+    en: ["country", "location"]
+    cardinality: 4   # medido en Sep FY27
+    values: ['0', N/A, Portugal, Spain]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Industry Segment"
+    es: ["segmento industrial", "campo Industry Segment"]   # «sector»/«vertical» a secas = Sub-CG (industry_words)
+    en: ["industry segment"]
+    cardinality: 4   # medido en Sep FY27
+    values: ['CG&S, Retail, Travel', Industrials, Life Sciences, Not Assigned]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Industry oficial"
+    es: ["industria oficial"]
+    en: ["official industry"]
+    cardinality: 45   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Service Dimension"
+    es: ["dimensión de servicio", "línea de servicio"]
+    en: ["service dimension", "service line"]
+    cardinality: 6   # medido en Sep FY27
+    values: ['0', N/A, Not assigned, OPERATIONS, STRATEGY & CONSULTING, TECHNOLOGY SERVICES]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Type of Work"
+    es: ["tipo de trabajo"]
+    en: ["type of work", "ToW"]
+    cardinality: 5   # medido en Sep FY27
+    values: ['0', Consulting, Managed Services, N/A, Non-TOW]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Service Group"
+    es: ["grupo de servicio", "SG"]
+    en: ["service group", "SG"]
+    cardinality: 9   # medido en Sep FY27
+    values: ['0', AMS, BPMS, CON, IMS, N/A, Not assigned, SC, SI]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Client Classification"
+    es: ["clasificación de cliente", "tier de cliente"]
+    en: ["client classification"]
+    cardinality: 6   # medido en Sep FY27
+    values: [Diamond, Foundation, Not Assigned, Opportunistic, Portfolio, Requires ATI]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Responsible Delivery"
+    es: ["entidad responsable de entrega"]
+    en: ["responsible delivery entity"]
+    cardinality: 10   # medido en Sep FY27
+    values: [Avanade, DO NOT USE - Digital, DO NOT USE - OG, Industry X, Not Assigned, Operations, Security, Song, Strategy & Consulting, Technology]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Master Client Level 1#"
+    es: ["código de cliente"]
+    en: ["master client id"]
+    cardinality: 429   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+    kind: id
+  - column: "Master Client Level 1 Name"
+    es: ["cliente", "cuenta", "cliente global", "account"]
+    en: ["client", "account", "master client"]
+    cardinality: 432   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Master Client Level 2 #"
+    es: ["código de cliente nivel 2"]
+    en: []
+    cardinality: 399   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+    kind: id
+  - column: "Master Client L2 Name"
+    es: ["cliente nivel 2"]
+    en: ["master client L2"]
+    cardinality: 399   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Customer #"
+    es: ["código de customer"]
+    en: []
+    cardinality: 818   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+    kind: id
+  - column: "Customer Name"
+    es: ["customer", "cliente operativo"]
+    en: ["customer"]
+    cardinality: 813   # medido en Sep FY27
+    hierarchy: {kind: nested, parent: "Master Client Level 1 Name", note: "Customer -> Master Client (K-057, 1 excepción)"}
+    groupable: true
+  - column: "Master Contract #"
+    es: ["código de master contract"]
+    en: []
+    cardinality: 1809   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+    kind: id
+  - column: "Master Contract Name"
+    es: ["master contract"]
+    en: ["master contract"]
+    cardinality: 1758   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Contract Number"
+    es: ["número de contrato"]
+    en: ["contract number"]
+    cardinality: 2292   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+    kind: id
+  - column: "Contract Name"
+    es: ["contrato"]
+    en: ["contract"]
+    cardinality: 2184   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Business Activity L1"
+    es: ["actividad de negocio"]
+    en: ["business activity"]
+    cardinality: 7   # medido en Sep FY27
+    values: [APPROVED ABSENCE, BUSINESS DEVELOPMENT, EXTERNAL CHARGEABLE SERVICES, MANAGEMENT & OPERATIONS, NOT ASSIGNED, PROFESSIONAL DEVELOPMENT AND RECRUITING, SUSPENSE AND UNASSIGNED TIME]   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+  - column: "Parent WBS #"
+    es: ["código WBS"]
+    en: []
+    cardinality: 3950   # medido en Sep FY27
+    hierarchy: {kind: flat}
+    groupable: true
+    kind: id
+  - column: "Parent WBS"
+    es: ["WBS", "proyecto (WBS)"]
+    en: ["WBS", "parent WBS"]
+    cardinality: 3673   # medido en Sep FY27
+    hierarchy: {kind: nested, parent: "Contract Name", note: "Parent WBS -> Contract (K-057, 1 excepción)"}
+    groupable: true
+ignored_columns:
+  - {column: "Growth Strategy", reason: "valor único (0) en Sep FY27: sin información"}
+  - {column: "Mid Market PRD Iberia", reason: "valor único (0) en Sep FY27: sin información"}
+  - {column: "Client Group", reason: "valor único (SPP PRD): constante del perímetro"}
+  - {column: "Status", reason: "valor único en Sep FY27 (CLSD FNBL RESA // CLSD SCNA)"}
+  - {column: "Contract review", reason: "valor único (N) en Sep FY27"}
+measures:
+  - column: "Sales"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Sales"
+  - column: "Sales Restated"
+    unit: "k€"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+  - column: "Sales Prior Year"
+    unit: "k€"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+  - column: "Sales GILC"
+    unit: unknown
+    additive: false
+    queryable: false
+    refuse_reason: "la columna GILC de Book1 NO es Restated - PY (K-055). Alternativa: KPI Sales GILC% / Rev GILC% (Restated / PY - 1, en k€)."
+  - column: "Sales Plan"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    es: ["sales plan"]
+  - column: "Sales B/(W) Plan"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Sales B/(W) Plan"
+    derived_from: "Sales - Sales Plan (K-050); derivada: nunca se suma a real ni a plan"
+  - column: "Sales B/(W) Plan Operations"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Sales B/(W) Plan Operations"
+    derived_from: "columna Book1 tal cual (variante Operations de las hojas Summary/SG, K-015); NO es Sales - Sales Plan: difiere de la estándar (K-005). Su definición exacta está pendiente de validar con el controller. Derivada: nunca se suma a real ni a plan"
+  - column: "Sales Forecast"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Sales Gilc $ Variance Forecast"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Book to Bill"
+    unit: ratio
+    additive: false
+    queryable: false
+    refuse_reason: "la columna Book to Bill de Book1 NO es el B2B del PRD (K-054). Alternativa: KPI B2B = Sales / Revenue."
+  - column: "Total Backlog"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Total Backlog"
+    derived_from: "Current FY + Next FY + años posteriores (K-052)"
+  - column: "Current FY Backlog"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Current FY Backlog"
+    derived_from: "Q1 + Q2 + Q3 + Q4 (K-051)"
+  - column: "Current FYQ1 Backlog"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Current FYQ1 Backlog"
+  - column: "Current FYQ2 Backlog"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Current FYQ2 Backlog"
+  - column: "Current FYQ3 Backlog"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Current FYQ3 Backlog"
+  - column: "Current FYQ4 Backlog"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Current FYQ4 Backlog"
+  - column: "Next FY Backlog"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Next FY Backlog"
+  - column: "Revenue"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Revenue"
+  - column: "Revenue Restated"
+    unit: "k€"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+  - column: "Revenue Prior Year"
+    unit: "k€"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+  - column: "Revenue GILC"
+    unit: unknown
+    additive: false
+    queryable: false
+    refuse_reason: "la columna GILC de Book1 NO es Restated - PY (K-055). Alternativa: KPI Sales GILC% / Rev GILC% (Restated / PY - 1, en k€)."
+  - column: "Revenue. Sharing"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Revenue Plan"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    es: ["revenue plan"]
+  - column: "Revenue B/(W) Plan"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Revenue B/(W) Plan"
+    derived_from: "Revenue - Revenue Plan (K-050); derivada: nunca se suma a real ni a plan"
+  - column: "Revenue B/(W) Plan Operations"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Revenue B/(W) Plan Operations"
+    derived_from: "columna Book1 tal cual (variante Operations de las hojas Summary/SG, K-015); NO es Revenue - Revenue Plan: difiere de la estándar (K-005). Su definición exacta está pendiente de validar con el controller. Derivada: nunca se suma a real ni a plan"
+  - column: "Revenue Forecast"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Revenue Gilc $ Variance Forecast"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Contract CI"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Contract CI"
+  - column: "Contract CI Prior Year"
+    unit: "k€"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+  - column: "Contract CI Plan"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    es: ["cci plan"]
+  - column: "Contract CI B/(W) Plan"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    derived_from: "Contract CI - Contract CI Plan, fila a fila (K-050); derivada, nunca se suma a real ni a plan"
+    es: ["cci b/(w) plan"]
+  - column: "Contract CI B/(W) Plan Operations"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Contract CI Forecast"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Contract CI B/(W) Forecast"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Contract CI B/(W) Forecast Operations"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Total CCI % Backlog"
+    unit: "%"
+    additive: false
+    queryable: false
+    refuse_reason: "porcentaje por fila, NO aditivo: su suma carece de sentido (K-056). Alternativa: KPI CCI% (Contract CI / Revenue sobre sumas)."
+  - column: "Current FY CCI % Backlog"
+    unit: "%"
+    additive: false
+    queryable: false
+    refuse_reason: "porcentaje por fila, NO aditivo: su suma carece de sentido (K-056). Alternativa: KPI CCI% (Contract CI / Revenue sobre sumas)."
+  - column: "Current FYQ1 CCI % Backlog"
+    unit: "%"
+    additive: false
+    queryable: false
+    refuse_reason: "porcentaje por fila, NO aditivo: su suma carece de sentido (K-056). Alternativa: KPI CCI% (Contract CI / Revenue sobre sumas)."
+  - column: "Current FYQ2 CCI % Backlog"
+    unit: "%"
+    additive: false
+    queryable: false
+    refuse_reason: "porcentaje por fila, NO aditivo: su suma carece de sentido (K-056). Alternativa: KPI CCI% (Contract CI / Revenue sobre sumas)."
+  - column: "Current FYQ3 CCI % Backlog"
+    unit: "%"
+    additive: false
+    queryable: false
+    refuse_reason: "porcentaje por fila, NO aditivo: su suma carece de sentido (K-056). Alternativa: KPI CCI% (Contract CI / Revenue sobre sumas)."
+  - column: "Current FYQ4 CCI % Backlog"
+    unit: "%"
+    additive: false
+    queryable: false
+    refuse_reason: "porcentaje por fila, NO aditivo: su suma carece de sentido (K-056). Alternativa: KPI CCI% (Contract CI / Revenue sobre sumas)."
+  - column: "Next FY CCI % Backlog"
+    unit: "%"
+    additive: false
+    queryable: false
+    refuse_reason: "porcentaje por fila, NO aditivo: su suma carece de sentido (K-056). Alternativa: KPI CCI% (Contract CI / Revenue sobre sumas)."
+  - column: "Business Development"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+    kpi: "Business Development"
+  - column: "Overhead"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Market Unit Controllable Income"
+    unit: unknown
+    additive: true
+    queryable: false
+    row_type: [MMB]
+    refuse_reason: "sin fuente: la unidad/definición de esta columna no está documentada en el ledger (no se cita ninguna cifra)"
+  - column: "Missing Revenues"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [Missing Revenues]
+    kpi: "Missing Revenues"
+  - column: "Missing CCI"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [Missing Revenues]
+  - column: "CTD Rev"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [EAC]
+    kpi: "CTD Rev"
+  - column: "CTD Contract CI"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [EAC]
+  - column: "EAC Rev"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [EAC]
+    kpi: "EAC Rev"
+  - column: "EAC Contract CI"
+    unit: "k$"
+    additive: true
+    queryable: true
+    row_type: [EAC]
+  - column: "BD Plan"
+    unit: "k€"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+  - column: "BD Actual restated"
+    unit: "k€"
+    additive: true
+    queryable: true
+    row_type: [MMB]
+kpis:   # debe coincidir con app/engine/kpis.py (test de deriva)
+  - key: "Sales"
+    synonyms: ["ventas", "bookings"]
+    unit: k$
+    formula: "suma de la columna 'Sales'"
+  - key: "Revenue"
+    synonyms: ["ingresos", "rev", "net revenue"]
+    unit: k$
+    formula: "suma de la columna 'Revenue'"
+  - key: "Contract CI"
+    synonyms: ["coci", "ci"]   # «cci» a secas es el CCI% (decisión del controller 2026-11-05); este es «contract ci»
+    unit: k$
+    formula: "suma de la columna 'Contract CI'"
+  - key: "CCI%"
+    synonyms: ["cci", "cci %", "margen %", "margen", "margin"]
+    unit: ratio
+    formula: "IF(Revenue=0, 0, Contract CI / Revenue), calculado sobre las SUMAS del grupo (K-013), nunca como media de ratios"
+  - key: "B2B"
+    unit: ratio
+    formula: "IF(Revenue=0, 0, Sales / Revenue)"
+  - key: "Sales GILC%"
+    synonyms: ["sales gilc"]
+    unit: ratio
+    formula: "IF(Sales Prior Year=0, 0, Sales Restated / Sales Prior Year - 1), en k€/k€ (K-030/031)"
+  - key: "Rev GILC%"
+    synonyms: ["rev gilc", "revenue gilc%", "gilc", "crecimiento interanual", "yoy"]
+    unit: ratio
+    formula: "IF(Revenue Prior Year=0, 0, Revenue Restated / Revenue Prior Year - 1), en k€/k€ (K-030/031)"
+  - key: "Sales B/(W) Plan"
+    synonyms: ["desviación sales", "desviacion sales", "sales vs plan", "sales b/w plan"]
+    unit: k$
+    formula: "Sales - Sales Plan (estándar, ADR-0003); es derivada: nunca se suma a real ni a plan (K-050)"
+  - key: "Revenue B/(W) Plan"
+    synonyms: ["desviación revenue", "desviacion revenue", "revenue vs plan", "revenue b/w plan"]
+    unit: k$
+    formula: "Revenue - Revenue Plan (estándar, ADR-0003); es derivada: nunca se suma a real ni a plan (K-050)"
+  - key: "Sales B/(W) Plan Operations"
+    unit: k$
+    formula: "variante 'Operations' (hojas Summary y SG)"
+  - key: "Revenue B/(W) Plan Operations"
+    unit: k$
+    formula: "variante 'Operations' (hojas Summary y SG)"
+  - key: "CCI% Plan"
+    unit: ratio
+    formula: "IF(Revenue Plan=0, 0, Contract CI Plan / Revenue Plan)"
+  - key: "CCI% B/(W) Plan"
+    unit: pp
+    formula: "CCI% - CCI% Plan (en puntos porcentuales)"
+  - key: "CCI% LFY"
+    synonyms: ["cci% año pasado", "margen año pasado", "cci% lfy", "margen lfy"]
+    unit: ratio
+    formula: "IF(Revenue Prior Year=0, 0, Contract CI Prior Year / Revenue Prior Year)"
+  - key: "CCI% B/(W) LFY"
+    synonyms: ["cci% vs año pasado", "margen vs año pasado", "cci% vs lfy", "margen vs lfy"]
+    unit: pp
+    formula: "CCI% - CCI% LFY (en puntos porcentuales)"
+  - key: "Revenue B/(W) LFY"
+    synonyms: ["revenue vs año pasado", "revenue vs lfy", "desviación revenue vs año pasado", "revenue frente al año pasado"]
+    unit: k€
+    formula: "Revenue Restated - Revenue Prior Year, en k€ (K-030); el GILC% es este mismo movimiento en % (Rev GILC%)"
+  - key: "Sales B/(W) LFY"
+    synonyms: ["sales vs año pasado", "sales vs lfy", "desviación sales vs año pasado", "sales frente al año pasado"]
+    unit: k€
+    formula: "Sales Restated - Sales Prior Year, en k€ (K-030); el GILC% es este mismo movimiento en % (Sales GILC%)"
+  - key: "Missing Revenues"
+    synonyms: ["missing revenue", "missing rev"]
+    unit: k$
+    formula: "suma de la columna 'Missing Revenues'"
+  - key: "Rev Total (Incl. Missing Rev)"
+    unit: k$
+    formula: "Revenue + Missing Revenues"
+  - key: "Rev GILC% (Missing Rev incl)"
+    unit: ratio
+    formula: "IF(Revenue PY=0, 0, (RevTot * Revenue Restated / Revenue) / Revenue PY - 1)"
+  - key: "CCI% (incl. Missing Rev)"
+    unit: ratio
+    formula: "IF(RevTot=0, 0, (Contract CI + Missing CCI) / RevTot)"
+  - key: "Business Development"
+    unit: k$
+    formula: "suma de la columna 'Business Development'"
+  - key: "BD% Rev"
+    synonyms: ["bd% revenue", "bd % rev", "bd sobre revenue", "business development sobre revenue"]
+    unit: ratio
+    formula: "IF(Revenue=0, 0, Business Development / Revenue), en k$/k$ sobre las SUMAS del grupo (K-013); no usa BD Plan ni BD Actual restated (k€)"
+  - key: "BD B/(W) Plan"
+    unit: k€
+    formula: "BD Plan - BD Actual restated"
+  - key: "Current FYQ1 Backlog"
+    unit: k$
+    formula: "suma de la columna 'Current FYQ1 Backlog'"
+  - key: "Current FYQ2 Backlog"
+    unit: k$
+    formula: "suma de la columna 'Current FYQ2 Backlog'"
+  - key: "Current FYQ3 Backlog"
+    unit: k$
+    formula: "suma de la columna 'Current FYQ3 Backlog'"
+  - key: "Current FYQ4 Backlog"
+    unit: k$
+    formula: "suma de la columna 'Current FYQ4 Backlog'"
+  - key: "Current FY Backlog"
+    synonyms: ["backlog del año en curso"]
+    unit: k$
+    formula: "suma de la columna 'Current FY Backlog'"
+  - key: "Next FY Backlog"
+    unit: k$
+    formula: "suma de la columna 'Next FY Backlog'"
+  - key: "Total Backlog"
+    synonyms: ["backlog"]
+    unit: k$
+    formula: "suma de la columna 'Total Backlog'"
+  - key: "CTD Rev"
+    unit: k$
+    formula: "suma de la columna 'CTD Rev'"
+  - key: "CTD CCI% LM"
+    unit: ratio
+    formula: "CTD Contract CI / CTD Rev"
+  - key: "EAC Rev"
+    unit: k$
+    formula: "suma de la columna 'EAC Rev'"
+  - key: "EAC CCI% LM"
+    unit: ratio
+    formula: "EAC Contract CI / EAC Rev"
+  - key: "Count of Portfolio"
+    unit: count
+    formula: "suma de la columna 'Portfolio count'"
+glossary:   # palabras del propio producto (v2/glossary.py); sin cifras
+  - term: "pequeñas cuentas"
+    synonyms: ["pequeñas cuentas", "cartera de pequeñas cuentas", "sub-cg 0", "subcg 0", "sub cg 0", "sub-cg «0»"]
+    answer: "Las pequeñas cuentas (Sub-CG «0») son la cartera de cuentas pequeñas cuyo plan se mantiene a nivel de cartera, sin cliente asignado. Por eso la desviación vs plan se separa en «pequeñas cuentas» y «rendimiento» (el perímetro con cliente), y los rankings de clientes no la incluyen. Pendiente de validar con el controller: si Sub-CG «0» tiene también real en el mes o solo plan."
+  - term: "Not Assigned"
+    synonyms: ["not assigned", "cliente not assigned", "sin cliente asignado"]
+    answer: "«Not Assigned» es el valor de cliente de las filas de Book1 sin cliente asignado; no es lo mismo que las pequeñas cuentas (Sub-CG «0»), que es un grupo de Sub-CG. Los rankings de clientes lo excluyen y lo dicen en una nota al pie; no es un cliente real al que perseguir. Pendiente de validar con el controller: si cuenta como parte de las pequeñas cuentas o es un grupo aparte."
+  - term: "Top Client"
+    synonyms: ["top client", "top clients", "cuentas top client"]
+    answer: "Top Client es un valor de Sub-CG: el perímetro de la lente Top Clients (las cuentas globales de mayor peso). Un «top de clientes» no es eso: es un ranking de los primeros clientes de cualquier perímetro."
+  - term: "Mid Market"
+    synonyms: ["mid market", "mm-prd", "mercado medio"]
+    answer: "Mid Market es el segmento MM-PRD (campo Segment). Sus agrupaciones propias son los MM-Cluster, que solo existen dentro de Mid Market y no coinciden con los Cluster del resto del cierre."
+  - term: "Cluster y MM-Cluster"
+    synonyms: ["mm-cluster", "mm cluster", "diferencia entre cluster y mm-cluster"]
+    answer: "Cluster es la agrupación transversal de todo el cierre; MM-Cluster es la agrupación propia de Mid Market (solo válida con Segment = MM-PRD). Una misma palabra (Transportation) puede existir en ambas con cifras distintas: sin decir Mid Market se usa Cluster."
+  - term: "Missing Rev"
+    synonyms: ["missing rev", "missing revenue", "missing revenues"]
+    answer: "Missing Revenues (k$) es ingreso esperado que no está reconocido en el mes y se sigue a mano (recuperable o no, fecha de recuperación y comentario). No forma parte del Revenue. «Rev Total» y «CCI% incl. MR» son vistas de gestión que suman Missing Revenues al Revenue y asumen el margen de Missing CCI; es la cifra que se persigue cliente a cliente."
+  - term: "Responsable"
+    synonyms: ["responsable", "bloque responsable", "bloques de responsable", "cartera responsable"]
+    answer: "Los bloques de Responsable (NS, JMP, AM, AG, BP, JC, MO) agrupan Sub-Ind por líder, como la lente Responsable. Se conocen los códigos, no los nombres de las personas: no constan en los datos."
+  - term: "GILC%"
+    synonyms: ["gilc", "gilc%", "gilc %", "rev gilc", "rev gilc%", "sales gilc", "sales gilc%", "gilc de revenue"]
+    answer: "GILC% es el crecimiento frente al año pasado en moneda local: (Restated − Prior Year) / Prior Year, con ambos importes en k€ (Revenue GILC% y Sales GILC%), calculado sobre las sumas del grupo. No se muestra, y se marca «no significativo», cuando el Prior Year es diminuto (por debajo de un umbral configurable, en k€) o cuando el GILC en valor absoluto supera el límite configurado (por defecto, el cien por cien); con Prior Year a cero el crecimiento no está definido. Esta segunda regla está pendiente de validar con el controller. Es otra base que el Revenue en k$: nunca se mezclan."
+  - term: "Contract CI"
+    synonyms: ["contract ci", "contract ci k$", "coci"]
+    answer: "Contract CI es el margen del contrato: un importe en k$, la suma de la columna «Contract CI». El ratio CCI% = Contract CI / Revenue es lo que en el negocio se llama «margen»; «margen» a secas es ese porcentaje, y el importe en k$ es Contract CI."
+  - term: "Total Backlog"
+    synonyms: ["total backlog", "backlog total", "current fy backlog", "backlog del año en curso", "backlog fy"]
+    answer: "Total Backlog es el backlog contratado completo, en k$: el del año en curso (Current FY Backlog, la suma de los cuatro trimestres Q1-Q4) más el del año siguiente (Next FY Backlog) y el de los años posteriores. Current FY Backlog es solo el del ejercicio actual; ninguno es un plan: son contratos ya firmados."
+  - term: "Sub-CG y Sub-Ind"
+    synonyms: ["sub-cg y sub-ind", "diferencia entre sub-cg y sub-ind", "sub-ind", "sub ind", "subind"]
+    answer: "Sub-CG es el grupo de industria del cierre (LS, CGS, A&D, TRV, RTL, Top Client…) y Sub-Ind es el nivel inferior: cada Sub-Ind cuelga de un único Sub-CG. Los bloques de Responsable (NS, JMP…) se definen como conjuntos de Sub-Ind. Cluster es otra agrupación, transversal, que no cuelga de ninguna de las dos."
+  - term: "ALERTA y REVISAR"
+    synonyms: ["alerta y revisar", "alerta vs revisar", "alerta o revisar", "revisar y alerta", "diferencia entre alerta y revisar", "alertas y revisar", "severidad de las alertas"]
+    answer: "ALERTA y REVISAR son las dos severidades de una regla de alerta. La regla compara una medida (por ejemplo, el Revenue frente al plan) con dos umbrales: REVISAR salta cuando la medida cruza solo el umbral normal de la regla, y ALERTA cuando cruza además el umbral grave. La misma regla da ALERTA o REVISAR según la cifra del nodo, no según la lente. Todos los umbrales son provisionales y se ven en las reglas de alerta."
+  - term: "k$ y k€"
+    synonyms: ["k$ y k€", "k€ y k$", "k$ vs k€", "k$/k€", "k€", "diferencia entre k$ y k€"]
+    answer: "Sales, Revenue, Contract CI, CCI y backlog van en k$ (la moneda global del cierre); Revenue Restated y Prior Year, y por tanto el GILC%, van en k€ (moneda local). Son bases distintas: nunca se suman, se restan ni se convierten entre sí; cada cifra lleva su unidad."
+  - term: "Book1"
+    synonyms: ["book1", "book 1", "el extracto", "de dónde salen los datos"]
+    answer: "Book1 es el extracto plano del cierre PRD, generado a partir de los informes de gestión MMS, MMB y MME (aquí, el cierre cargado): una fila por combinación de cliente, contrato y jerarquías, con sus columnas de Sales, Revenue, Contract CI, plan, año pasado, backlog y Missing Revenues. Todas las cifras de SPP Monitor salen de esas filas; no es una base de datos en tiempo real, sino la foto del cierre."
+  - term: "B/(W) Operations y estándar"
+    synonyms: ["b/(w) operations", "b/(w) plan operations", "operations vs estándar", "variante operations", "b/(w) estándar"]
+    answer: "B/(W) Plan es Better/(Worse) frente al plan: real menos plan, con signo positivo cuando el real está mejor que el plan. Hay dos variantes: la estándar (la de casi todas las hojas del PRD, y la que el portal usa por defecto) y Operations (la que usan Summary y SG), que es una columna propia de Book1 y no real menos plan. Dan cifras distintas para el mismo cierre, poco en el total y más en algunas cuentas. Pendiente de validar con el controller: cuál es la oficial y qué define exactamente Operations."
+  - term: "Fuera de portfolio"
+    synonyms: ["fuera de portfolio", "fuera del portfolio", "cuentas paralelas", "cuenta paralela"]
+    answer: "Fuera de portfolio son las cuentas paralelas: los Sub-Ind que ningún bloque de Responsable posee (Airbus, TRV, Portugal…). Se gestionan en paralelo a las carteras NS, JMP, AM, AG, BP, JC y MO y no son un aviso de datos."
+  - term: "B2B (definición)"
+    synonyms: []
+    answer: "B2B (book to bill) es Sales / Revenue, calculado sobre las sumas del grupo: un número, no un porcentaje. Se escribe con dos decimales y sin símbolo (0,45; 1,05), igual que en el correo de cierre del controller. No es la columna «Book to Bill» de Book1, que el PRD no usa. Su desviación frente al plan es la diferencia de dos números (−0,12)."
+  - term: "Book to Bill"
+    synonyms: ["book to bill", "book-to-bill", "book to bill de book1", "book to bill del book1", "la columna book to bill"]
+    answer: "«Book to Bill» es una columna de Book1 que el PRD no usa y que no es el B2B (K-054). El B2B del PRD es Sales / Revenue sobre las sumas del grupo: un múltiplo, no un porcentaje. Por eso Consulta no responde cifras con la columna Book to Bill."
+  - term: "Backlog Months (definición)"
+    synonyms: []
+    answer: "Backlog Months es Current FY Backlog / Revenue, sobre las sumas del grupo. Solo equivale a meses cuando el Revenue es el de un único mes, como en el cierre cargado. Pendiente de validar con el controller: qué backlog va en el numerador (Current FY, el del año siguiente o el Total) y qué Revenue en el denominador (mensual, o acumulado dividido por los meses)."
+  - term: "CCI% incl. MR"
+    synonyms: ["cci% incl. mr", "cci incl mr", "cci% incl mr", "cci% incl. missing rev", "cci% con missing rev", "cci incluyendo missing rev"]
+    answer: "CCI% incl. MR es (Contract CI + Missing CCI) / (Revenue + Missing Revenues), sobre las sumas del grupo, tal como lo define el PRD. Es una vista de gestión: Missing Revenues no forma parte del Revenue. Pendiente de validar con el controller: si Missing CCI es igual a Missing Revenues (margen del cien por cien) y si esa es la convención de gestión."
+  - term: "Restated"
+    synonyms: ["restated", "revenue restated", "sales restated"]
+    answer: "Restated es el importe del año actual en moneda local (k€) que se compara con Prior Year: GILC% = (Restated − Prior Year) / Prior Year y B/(W) LFY = Restated − Prior Year. No es una conversión del Revenue en k$ ni hay tipo de cambio en Book1. Pendiente de validar con el controller: sobre qué base se reexpresa (qué significa «restated»)."
+  - term: "LFY"
+    synonyms: ["lfy", "b/(w) lfy", "last fiscal year", "vs lfy", "prior year", "py"]
+    answer: "LFY es Last Fiscal Year, el año fiscal anterior. Comparar «contra LFY» (o «frente al año pasado») es mirar Restated (el actual en moneda local) frente a Prior Year (el año anterior), siempre en k€: de ahí salen B/(W) LFY y el GILC%. No se mezcla con las cifras en k$ del cierre."
+
+# ================================================================================================
+# Consulta v3 (docs/design/18-CONSULTA-V3-DESIGN.md §3.2): el catálogo decide qué puede nombrar un plan QPL.
+# Las secciones de abajo las lee solo `app/semantic/catalog_v3.py`; v2 las ignora. Sin cifras: solo nombres,
+# fórmulas y referencias a medidas base / dimensiones que ya existen arriba (test de referencias).
+# Las fórmulas se evalúan sobre las SUMAS del grupo (K-013); una fórmula que mezcla k$ con k€ rompe la carga.
+# ================================================================================================
+measure_kinds:            # tipo de cada medida -> formas de comparación admitidas (QV-08)
+  # `keys` (extensión mínima del diseño): KPIs base que no se deducen de su unidad (B2B es un ratio que NO es un porcentaje).
+  amount:    {units: [k$, k€], forms: [abs, pct, attainment]}
+  pct_ratio: {units: [ratio], forms: [pp, bps]}                  # CCI%, GILC%, BD% Rev, CCI% incl. MR
+  multiple:  {units: [ratio, months], forms: [abs, pct], keys: [B2B]}   # B2B, Backlog Months (no son porcentajes)
+
+derived_measures:         # mini-lenguaje: sum, sub, div (Excel: den=0 -> 0 + flag n/s), const
+  - {key: "Revenue vs Plan %",  kind: pct_ratio, unit: ratio, expr: "div(Revenue B/(W) Plan, Revenue Plan)"}
+  - {key: "Sales vs Plan %",    kind: pct_ratio, unit: ratio, expr: "div(Sales B/(W) Plan, Sales Plan)"}
+  - {key: "Revenue Attainment", kind: pct_ratio, unit: ratio, expr: "div(Revenue, Revenue Plan)"}   # cumplimiento
+  - {key: "Sales Attainment",   kind: pct_ratio, unit: ratio, expr: "div(Sales, Sales Plan)"}
+  - {key: "B2B Plan",           kind: multiple,  unit: ratio, expr: "div(Sales Plan, Revenue Plan)"}
+  - {key: "Backlog Months",     kind: multiple,  unit: months, expr: "div(Current FY Backlog, Revenue)", phrases: [meses de backlog, backlog months]}  # = v2 derive=backlog_meses
+  - {key: "Backlog after Next FY", kind: amount, unit: k$, expr: "sub(sub(Total Backlog, Current FY Backlog), Next FY Backlog)"}
+
+comparisons:              # (medida, base, forma) -> clave ejecutable. Combinación ausente = sin_fuente(measure_combo)
+  Revenue:     {plan: {abs: "Revenue B/(W) Plan", pct: "Revenue vs Plan %", attainment: "Revenue Attainment"},
+                lfy:  {abs: "Revenue B/(W) LFY", pct: "Rev GILC%"}}          # LFY abs en k€ (K-030)
+  Sales:       {plan: {abs: "Sales B/(W) Plan", pct: "Sales vs Plan %", attainment: "Sales Attainment"},
+                lfy:  {abs: "Sales B/(W) LFY", pct: "Sales GILC%"}}
+  Contract CI: {plan: {abs: "Contract CI B/(W) Plan"}}                         # columna de Book1 ya consultable (K-050): no hace falta KPI nuevo
+  "CCI%":      {plan: {pp: "CCI% B/(W) Plan", bps: "CCI% B/(W) Plan"},           # bps = misma cifra ×10.000 al formatear
+                lfy:  {pp: "CCI% B/(W) LFY", bps: "CCI% B/(W) LFY"}}
+  B2B:         {plan: {abs: "sub(B2B, B2B Plan)"}}
+  Missing Revenues: {}     # sin plan ni LFY: sin_fuente(measure_combo) con motivo del catálogo
+  Total Backlog: {}        # el backlog no tiene plan ni Prior Year en Book1
+  no_source_reasons:
+    Missing Revenues: "Missing Revenues no tiene plan ni año anterior en Book1."
+    Total Backlog: "El backlog son contratos firmados: Book1 no trae plan ni año anterior de backlog."
+
+named_sets:
+  small_accounts: {dim: Sub-CG, values: ["0"], label: "pequeñas cuentas (Sub-CG «0»)",
+                   phrases: [pequeñas cuentas, pequeña cuenta, cartera de pequeñas cuentas, small accounts, sub-cg 0, subcg 0, sub cg 0, "sub-cg «0»",
+                           pequeñas cuentas sin cliente, "pequeñas cuentas (sin cliente)", cuentas pequeñas,
+                           sin sub-cg asignado, sin sub-cg asignada, sin subcg asignado, sin sub cg asignado, sin sub-cg, sin subcg,
+                           sub-cg sin asignar, subcg sin asignar, sub cg sin asignar, sub-cg no asignado, subcg no asignado]}           # K-074; «sin Sub-CG asignado» = Sub-CG «0» (decisión del controller 2026-11-05)
+  not_assigned:   {dim: Master Client Level 1 Name, values: ["Not Assigned"], label: "cliente «Not Assigned»",
+                   phrases: [not assigned, cliente not assigned, sin cliente asignado, sin cliente, sin clientes]}
+  top_client:     {dim: Sub-CG, values: ["Top Client"], label: "Top Client",
+                   phrases: [top client, top clients, cuentas top client, cuenta top client]}
+  mid_market:     {dim: Segment, values: ["MM-PRD"], label: "Mid Market (MM-PRD)",
+                   phrases: [mid market, mid-market, mm, mm-prd, mm prd, mercado medio, medianas empresas]}
+  industrial:     {dim: Sub-CG, values: [A&D, AUTO SUPP, I&S, IE, MOBILITY], label: "Industriales",
+                   phrases: []}                          # sus palabras viven en industry_words (una sola lectura)
+  responsable_block:                                   # nivel de group_by y perímetro; Sub-Ind como las lentes (D6)
+    from_lenses: responsable                           # miembros y Sub-Ind leídos de config/lenses.yaml + views/responsable-*.yaml
+    members: [NS, JMP, AM, AG, BP, JC, MO]
+    phrases: [bloques de responsable, bloque responsable, cartera, carteras, mi cartera, mis carteras]   # D-V3-8: cartera = bloque de la lente
+    extra_member: {key: fuera_de_portfolio, label: "Fuera de portfolio", expr: "not(responsable_block)"}  # K-078
+
+measure_axes:             # «backlog por trimestre»: una palabra -> un conjunto de columnas de medida
+  backlog_trimestre: {label: "Trimestre (backlog FY actual)", unit: k$, measure: Current FY Backlog,
+                      phrases: [trimestre, trimestres, por trimestre, por trimestres],
+                      members: {Q1: Current FYQ1 Backlog, Q2: Current FYQ2 Backlog, Q3: Current FYQ3 Backlog, Q4: Current FYQ4 Backlog}}
+  backlog_horizonte: {label: "Horizonte del backlog", unit: k$, measure: Total Backlog,
+                      phrases: [horizonte, por horizonte, horizontes],
+                      members: {"FY actual": Current FY Backlog, "FY siguiente": Next FY Backlog, "Posterior": "Backlog after Next FY"}}
+
+populations:              # qué se cuenta en `conteo` y sobre qué universo («N de M»)
+  clientes: {axis: {kind: dim, name: Master Client Level 1 Name}, universe: "clientes con filas de P&L (MMB)",
+             exclude: [not_assigned]}                   # g-r5: «92 de 196», no «de 210»
+  bloques:  {axis: {kind: set, name: responsable_block}}
+  sub_cg:   {axis: {kind: dim, name: Sub-CG}}
+  clusters: {axis: {kind: dim, name: Cluster}}
+  mm_clusters: {axis: {kind: dim, name: MM-Cluster}, requires: mid_market}
+  rows:     {source: "filas de Book1 del tipo de fila de la medida con |importe| > 0,005"}
+
+ambiguities:              # política CL-* (§9.2): lecturas, defecto y la línea que lo dice
+  - id: transportation_cluster
+    match: {mention_type: dim_value, values_in: [Cluster, MM-Cluster]}      # genérico: cualquier valor en ambas
+    readings: [{dim: Cluster}, {dim: MM-Cluster, with: mid_market}]
+    default: {if_context: mid_market, pick: 1, else: 0}
+    note: "Leo «{label}» como {reading}; en {other} sería otra cifra."
+  - id: portugal
+    match: {mention_label: portugal}
+    readings: [{dim: Sub-CG, value: PORTUGAL}, {dim: "Country/ Location", value: Portugal}, {dim: MM-Cluster, value: PRD-Portugal, with: mid_market}]
+    default: {if_paired_with_country: 1, if_context: mid_market, pick: 2, else: 0}
+  - id: bw_variant
+    match: {measure_family: bw_plan, perimeter: total}
+    readings: [{variant: estandar}, {variant: operations}]
+    default: {pick: 0}                                  # ADR-0003
+  - id: cartera_bloque
+    match: {mention_type: block}
+    readings: [{set: responsable_block}, {dim: Portfolio}]
+    default: {pick: 0, other_reading_line_if_diff_pct: 0.01}   # D6: las lentes mandan
+  - id: backlog_eje                                     # E09: «Backlog por trimestre» = el FY actual, no el total
+    match: {mention_type: metric, with: measure_axis}   # una medida nombrada junto a un eje de medidas
+    readings: [{from: axis}, {from: mention}]           # la que el eje desglosa (`measure_axes[*].measure`) · la que dijo el usuario
+    default: {pick: 0}
+    note: "Leo «{label}» como {reading} porque lo desgloso por {axis}; sin desglose sería {other}."
+  - id: por_que_puente                                  # E11 / RS-09 (§6.3): «por qué» sobre una variación
+    match: {mention_type: output_cue, with: vs_cue}
+    readings: [{output: puente}, {output: drivers}]
+    default: {pick: 0, pick_if_group: 1}                # un solo grupo en el perímetro: drivers
+    note: "Leo «{label}» como {reading}; con otra salida sería {other}."
+  - id: vendimos
+    match: {lemma: vender}
+    readings: [{measure: Sales}, {measure: Revenue}]
+    default: {pick: 0}
+  - id: mejor_cliente
+    match: {pattern: superlative_without_measure}
+    readings: [{measure: Revenue}, {measure: CCI%}, {measure: Rev GILC%}]
+    default: none                                       # -> aclarar
+
+lexicon_extras:           # señales que el resolutor marca como mención (no son entidades)
+  vs_plan:  [frente al plan, vs plan, contra plan, respecto al plan, desviación, gap, b/(w), por debajo del plan, por encima del plan, se desvían del plan, se desvía del plan,
+             vs su plan, vs el plan, vs nuestro plan, vs mi plan, versus plan, versus su plan, frente a su plan, frente a nuestro plan, frente a mi plan, contra su plan, contra el plan, respecto a su plan, respecto a nuestro plan, respecto a mi plan,
+             comparado con el plan, comparado con su plan, comparado con plan, con respecto al plan, con respecto a su plan, en comparación con el plan,
+             en comparación con su plan, frente a plan, respecto a plan, con respecto a plan, en comparación con plan, se compara con el plan,
+             se compara con su plan, se compara con plan, compara con el plan, compara con su plan, compara con plan, se comparan con el plan,
+             se comparan con su plan, comparan con el plan, comparan con su plan, comparada con el plan, comparada con su plan, comparados con el plan,
+             comparados con su plan, comparadas con el plan, comparadas con su plan, diferencia con el plan, diferencia frente al plan,
+             diferencia respecto al plan, diferencia contra el plan, diferencia vs plan, diferencia con plan]
+  vs_lfy:   [año pasado, lfy, interanual, yoy, frente al año anterior, ly, py, vs ly, vs py, last year, ejercicio anterior, año fiscal anterior]
+  forms:    {pct: ["en %", "en porcentaje", "porcentual"], attainment: [cumplimiento, "grado de cumplimiento", "porcentaje de cumplimiento", "% de cumplimiento", "llegan al plan", "% del plan", "% del plan alcanzado", "porcentaje del plan alcanzado", "% del plan cumplido"], bps: [pb, bps, puntos básicos], pp: [pp, puntos]}
+  outputs:  {conteo: [cuántos, cuántas, número de], drivers: ["por qué", "qué explica", "de dónde viene"], puente: [puente, bridge, "del plan al real", "plan al real", "plan a real"], acciones: ["qué hago", "prioridades", "temas para el comité"],
+             composicion: [reparto, desglose, composición, peso], comparar: [" vs ", frente a, compara, "o "], ranking: [top, ranking, "los N", peores, mejores]}
+  refs:     {ordinal: [primero, segundo, tercero, cuarto, quinto, último], anaphora: [ese, esa, esos, esas, "de esos", "lo de antes"]}

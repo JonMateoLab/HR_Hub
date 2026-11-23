@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi panel · wireframes rev a</title>
+<link rel="stylesheet" href="mi-panel.css">
+</head>
+<body class="board is-index">
+
+<p class="lede">Wireframes de pantalla completa, en gris y con los tokens del producto (tokens.css), dibujados a 1440 y a 390 px. Cada página funciona: los menús abren, renombrar, subir, bajar y quitar responden, el botón «Añadir a mi panel» confirma y deshace, y los filtros cambian lo que se fijaría. Cada página tiene vista de <b>cuadrícula</b> y de <b>diapositivas</b> (flechas ← →) y tema <b>claro</b> u <b>oscuro</b>. El oscuro es una propuesta: hoy el portal solo tiene tema claro.<br>
+Las decisiones de ubicación (P-01…P-12), qué pondría cada persona y los riesgos están en <a href="mi-panel-placement.md"><b>mi-panel-placement.md</b></a>. El contrato de datos es el de <b>ADR-0042</b>. Opina sobre la estructura y la ubicación, no sobre los textos finales ni las cifras: <b>todas las cifras son PLACEHOLDER</b>.</p>
+
+<div class="grid-index">
+  <h2>Qué mirar primero</h2>
+  <p style="margin:0;max-width:90ch;font-size:13px">1) En <i>Mi panel</i>, abre el menú «⋯» de una tarjeta y pulsa Subir. 2) En <i>Consulta</i>, pulsa «Añadir a mi panel», elige un formato y luego «Deshacer». 3) En la <i>Lente</i>, añade con NS, cambia a JC y vuelve a NS. Veredicto por archivo: aprobar · cambiar · descartar.</p>
+
+  <h2>Páginas</h2>
+  <div class="cards-i">
+    <a class="card-i" href="mi-panel.html"><span class="tag">nuevo · P-08…P-12</span><b>Mi panel con 4 tarjetas</b><p>Gráfico de Consulta (gap de Revenue por Sub-CG, con «Cómo se calculó» abierto), tabla con B2B, lente Responsable = NS y una tarjeta que ya no se puede recalcular. Estados recalculado y recalculando.</p></a>
+    <a class="card-i" href="mi-panel-empty.html"><span class="tag">nuevo · P-12</span><b>Mi panel vacío</b><p>Primera visita: por qué está vacío, los dos caminos con el botón real dibujado y las preguntas sugeridas de Consulta.</p></a>
+  </div>
+
+  <h2>Flujos</h2>
+  <div class="cards-i">
+    <a class="card-i" href="consulta-anadir.html"><span class="tag">nuevo · P-03…P-05, P-07</span><b>Consulta → Añadir a mi panel</b><p>3 pasos: respuesta verificada con el botón y su menú de formato · añadida (confirmación en línea, Deshacer) · ya estaba en tu panel y respuesta de seguimiento que no se puede fijar.</p></a>
+    <a class="card-i" href="lens-anadir.html"><span class="tag">nuevo · P-06, P-07</span><b>Lente → Añadir a mi panel</b><p>2 pasos: cabecera de la lente Responsable con filtros y el botón · añadida. Si cambias un filtro, el botón vuelve a «Añadir».</p></a>
+  </div>
+
+  <h2>Documento</h2>
+  <div class="cards-i">
+    <a class="card-i" href="mi-panel-placement.md"><span class="tag">borrador</span><b>mi-panel-placement.md</b><p>Navegación (P-01/P-02), ubicación de cada botón, confirmación, diferencia entre tarjeta de Consulta y de lente, personas, riesgos y lo que decidimos no hacer.</p></a>
+  </div>
+</div>
+
+<p class="board-foot">Rev a · 2026-11-16 · solo dibujo: no se ha tocado código del producto. PLACEHOLDER: las cifras, los clientes («Cliente A»…) y los códigos de bloque salvo NS y JC son inventados.</p>
+<script src="mi-panel.js"></script>
+</body>
+</html>

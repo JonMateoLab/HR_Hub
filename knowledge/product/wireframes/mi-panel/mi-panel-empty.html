@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi panel · estado vacío</title>
+<link rel="stylesheet" href="mi-panel.css">
+</head>
+<body class="board">
+
+<template id="t-empty">
+  <header class="phead">
+    <div class="txt">
+      <p class="eyebrow">Panel</p>
+      <h1 class="h1">Mi panel</h1>
+      <p class="lede-p">Lo que has guardado desde Consulta y desde las lentes. Cada tarjeta guarda la pregunta o la vista, no las cifras: se recalcula con el cierre cargado cada vez que abres esta página.</p>
+    </div>
+    <div class="act"><span class="pill">Cierre Sep FY27</span><span class="cap muted">0 de 50 tarjetas</span></div>
+  </header>
+  <p class="live" role="status" aria-live="polite"></p>
+
+  <section class="empty" aria-label="Mi panel está vacío">
+    <h2 class="ttl">Todavía no has guardado nada <i class="mk">1</i></h2>
+    <p style="margin:8px 0 0;max-width:64ch" class="muted">Guarda aquí las respuestas y las vistas que miras en cada cierre. Al abrir esta página se recalculan solas con el cierre cargado, así que no tendrás que volver a preguntar.</p>
+
+    <div class="howto">
+      <section>
+        <p class="eyebrow kind" data-ic="bubble">Desde Consulta <i class="mk">2</i></p>
+        <ol>
+          <li>Haz una pregunta sobre el cierre.</li>
+          <li>Si la respuesta está verificada y trae un gráfico, una tabla o cifras clave, pulsa este botón, debajo de «Verificada»:</li>
+        </ol>
+        <p style="margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="outcome"><span class="d"></span>Verificada</span><span class="btn sm" aria-hidden="true" data-ic="pin">Añadir a mi panel</span></p>
+        <a class="btn pri" href="consulta-anadir.html">Hacer una pregunta</a>
+      </section>
+      <section>
+        <p class="eyebrow kind" data-ic="lens">Desde una lente</p>
+        <ol>
+          <li>Abre la lente que sigues (CG Lead, Responsable, Mid Market…).</li>
+          <li>Aplica tus filtros, por ejemplo tu bloque.</li>
+          <li>Pulsa el botón de la cabecera: se guarda esa vista con esos filtros.</li>
+        </ol>
+        <p style="margin:0 0 12px"><span class="btn sm" aria-hidden="true" data-ic="pin">Añadir a mi panel</span></p>
+        <a class="btn" href="lens-anadir.html">Abrir Resumen</a>
+      </section>
+    </div>
+
+    <div style="margin-top:24px;border-top:1px solid rgb(var(--rgb-hairline));padding-top:16px">
+      <p class="eyebrow">Para empezar, prueba con una pregunta <i class="mk">3</i></p>
+      <div class="sugg">
+        <a href="consulta-anadir.html">¿Cuál es el gap de Revenue frente a plan por Sub-CG?</a>
+        <a href="consulta-anadir.html">¿Qué clientes explican la caída de Sales vs plan en Life Sciences?</a>
+        <a href="consulta-anadir.html">¿Cuánto Missing Revenue hay por Service Group?</a>
+      </div>
+    </div>
+  </section>
+</template>
+
+<section class="art">
+  <div class="art-main">
+    <p class="plate"><b>2 · Mi panel vacío</b><code>/mi-panel</code><span>primera visita de un usuario nuevo (0 tarjetas)</span></p>
+    <div class="frames">
+      <div class="fw"><p class="cap-chrome">1440 · escritorio</p><div class="frame w1440" data-tpl="t-empty" data-shell="page" data-active="mipanel" data-user="nuevo.usuario"></div></div>
+      <div class="fw"><p class="cap-chrome">390 · móvil</p><div class="frame w390" data-tpl="t-empty" data-shell="page" data-active="mipanel" data-user="nuevo.usuario"></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>2 · Mi panel vacío</h4>
+    <ol>
+      <li>Responde a «¿por qué está vacío y qué hago?» en una frase. Explica el beneficio (no volver a preguntar) y el modelo (se recalcula solo) antes de pedir nada. Usa la caja discontinua de los vacíos de las lentes, a mayor escala. <span class="ref">P-12</span></li>
+      <li>Dos caminos con los pasos y <b>el botón real dibujado</b> en su contexto (junto a «Verificada»), para que se reconozca después. El botón principal es «Hacer una pregunta», el camino más corto hacia la primera tarjeta; «Abrir Resumen» queda como secundario. <span class="ref">P-03, P-06</span></li>
+      <li>Las preguntas sugeridas son las de la pantalla vacía de Consulta (las mismas, no otras nuevas) y producen gráfico o tabla, así que se pueden fijar. No mostramos «lo que guardan otros»: no existe ese dato.</li>
+      <li>La píldora del cierre y «0 de 50» ya aparecen en el vacío: el usuario aprende la cabecera antes de tener tarjetas.</li>
+    </ol>
+  </aside>
+</section>
+
+<p class="board-foot">PLACEHOLDER: los textos son propuesta de contenido y deben pasar la revisión de contenido. Diseño: <a href="mi-panel-placement.md">mi-panel-placement.md</a>.</p>
+<script src="mi-panel.js"></script>
+</body>
+</html>

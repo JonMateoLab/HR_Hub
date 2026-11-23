@@ -1,0 +1,60 @@
+# Parámetros generales (ADR-0027): constantes de negocio que antes vivían en código. Son el DEFAULT versionado;
+# la pantalla /config guarda sus cambios como overrides en data/config.sqlite (nunca edita este fichero).
+# Todos son PROVISIONALES: sin validar por negocio (D5).
+#
+# unit: ratio (se muestra x100 como %) | k$ | k€
+version: 1
+status: provisional
+params:
+  - id: gilc_max_abs
+    label: "GILC no significativo si |GILC| supera"
+    unit: ratio
+    value: 1.0
+    min: 0.1
+    max: 100.0
+    note: "|GILC| > 1 (= 100 %) se considera base insignificante: el GILC% no se muestra (F-02, ISSUE-014; antes 10 = 1.000 %, que dejaba pasar +640 %, revisión 2026-10-27 A4d)"
+    used_by: "GILC% de Revenue y Sales en lentes, Explorador y alertas"
+  - id: gilc_min_py
+    label: "GILC no significativo si la base del año anterior es menor que"
+    unit: k€
+    value: 50.0
+    min: 0.0
+    max: 100000.0
+    note: "Una base PY inferior a 50 k€ no sostiene un GILC% (F-02, ISSUE-014); unidad k€, nunca k$"
+    used_by: "GILC% de Revenue y Sales en lentes, Explorador y alertas"
+  - id: long_tail_k
+    label: "Cola larga de Mid Market: clientes con Revenue menor que"
+    unit: k$
+    value: 100.0
+    min: 1.0
+    max: 100000.0
+    note: "Cliente de cola larga = Revenue < 100 k$ en el perímetro Mid Market"
+    used_by: "Distribución de clientes de la lente Mid Market"
+  - id: concentration_min_accounts
+    label: "Concentración: mínimo de cuentas con Revenue en el cluster para aplicar la señal"
+    unit: cuentas
+    value: 5
+    min: 1
+    max: 50
+    note: "Con menos cuentas con Revenue en el perímetro filtrado, «las 3 primeras pesan > 60 %» es aritmética, no un hallazgo; entero. Provisional (antes fijo en signals.yaml)"
+    used_by: "Señal Concentración de la lente Clusters (sección de concentración)"
+  - id: rank_min_base
+    label: "Materialidad en rankings: base mínima en k$ para ordenar por %, ratio o pp"
+    unit: k$
+    value: 50.0
+    min: 0.0
+    max: 100000.0
+    note: "Un ranking por ratio (CCI% vs plan, B2B, Revenue vs plan %) excluye los grupos cuyo denominador en k$ (Revenue, Sales o plan) sea menor que este valor: ordenar por pp o % sobre una base diminuta da cifras absurdas (−2,7 M pp). Solo se compara con bases en k$; las bases en k€ usan rank_min_base_eur (nunca se compara k€ con un umbral en k$). No afecta a los rankings en k$ / k€ absolutos"
+    used_by: "Rankings y comparaciones de Consulta por ratio, % o pp sobre una base en k$"
+  - id: rank_min_base_eur
+    label: "Materialidad en rankings: base mínima en k€ para ordenar por %, ratio o pp"
+    unit: k€
+    value: 50.0
+    min: 0.0
+    max: 100000.0
+    note: "Igual que rank_min_base pero para denominadores en k€ (Prior Year: CCI% B/(W) LFY). Mismo número que el umbral en k$ por convención provisional, no por conversión: no hay tipo de cambio en Book1. PENDIENTE de validar con el controller"
+    used_by: "Rankings y comparaciones de Consulta por ratio, % o pp sobre una base en k€"
+
+# Referencia BAU de Missing Rev (k$) que muestra /missing-rev. Sin valor validado por negocio: null = "BAU: sin referencia configurada".
+# Clave de primer nivel (no es un parámetro editable de /config): se lee en app/api/missing_rev.py.
+missing_rev_bau_k: null

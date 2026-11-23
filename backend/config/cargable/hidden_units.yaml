@@ -1,0 +1,13 @@
+# Unidades (Org Unit Level 3) que el portal NO muestra. Dos listas independientes (app/cargable/views.py y quality.py):
+#
+# hidden_units    : no se listan ni se nombran en servicios, árbol, puente, evolución, calidad ni Consulta.
+# no_people_units : unidades que además NO deben tener personas: si en un corte tienen FTE (> 0), salta la alerta de
+#                   calidad `unit-with-people` (ALERTA). Es la única forma en que una unidad oculta se nombra.
+#
+# Los TOTALES de Iberia no cambian: siguen reconciliando con el informe oficial (las horas de las unidades ocultas, si las
+# hay, siguen dentro del total aunque la unidad no se liste).
+hidden_units:
+  - Commercial
+  - Strategy & Consulting
+no_people_units:
+  - Commercial

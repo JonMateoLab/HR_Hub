@@ -1,0 +1,49 @@
+/* Design tokens — single source of visual truth (ADR-0008, house design system).
+   RGB channels so opacity modifiers compile (bg-accent/10). Light-default calm palette,
+   one desaturated accent. No pure black or white text/canvas, no glow.
+   Money family (positive/negative) is for P&L figures ONLY. Alert severity uses the separate
+   status-* family, which is never colour only (icon + text at the component). */
+:root {
+  /* surfaces */
+  --rgb-canvas: 250 250 249;     /* #FAFAF9 warm white */
+  --rgb-surface: 255 255 255;    /* #FFFFFF cards */
+  --rgb-sunken: 241 241 239;     /* #F1F1EF skeleton, table header, inset */
+  --rgb-hairline: 236 236 234;   /* #ECECEA dividers */
+  --rgb-border: 212 212 208;     /* #D4D4D0 control borders (3:1 non-text) */
+
+  /* text */
+  --rgb-ink: 26 26 26;           /* #1A1A1A */
+  --rgb-muted: 102 102 111; /* #66666F: 5.4:1 on sunken, 5.9:1 on canvas */
+  --rgb-faint: 134 134 142; /* disabled / decorative only, 3:1 on canvas */
+
+  /* the one accent: desaturated indigo-violet (HSL sat ~44%) */
+  --rgb-accent: 94 70 180;       /* #5E46B4 */
+  --rgb-accent-bright: 108 84 196; /* hover, one step */
+  --rgb-accent-soft: 243 241 250;  /* barely-there tint (active nav) */
+  --rgb-on-accent: 250 250 249;
+
+  /* money: P&L only */
+  --rgb-positive: 15 122 86; /* #0F7A56: 5.3:1 on sunken */
+  --rgb-negative: 186 60 52; /* #BA3C34: 5.3:1 on sunken */
+  --rgb-warning: 166 77 8; /* #A64D08: caution text, 5:1 on sunken */
+
+  /* alert severity: its own family, deliberately not the money colours */
+  --rgb-status-strong: 26 26 26;   /* ALERTA: solid ink badge */
+  --rgb-status-on-strong: 250 250 249;
+  --rgb-status-mid: 82 82 91;      /* REVISAR: ink outline */
+  --rgb-status-soft: 161 161 170;  /* OK: quiet outline */
+
+  /* chart series (non-money); first is the accent */
+  --rgb-series-2: 113 113 122;
+  --rgb-series-3: 71 112 140;
+  --rgb-series-4: 150 132 92;
+  --rgb-series-5: 120 100 150;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-2xl: 16px;
+  /* two shadow levels, tinted to the canvas (never black) */
+  --shadow-card: 0 1px 2px rgb(26 26 26 / 0.04), 0 4px 16px -6px rgb(26 26 26 / 0.06);
+  --shadow-pop: 0 2px 4px rgb(26 26 26 / 0.05), 0 16px 40px -12px rgb(26 26 26 / 0.16);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}

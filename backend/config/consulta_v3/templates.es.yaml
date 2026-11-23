@@ -1,0 +1,281 @@
+# Plantillas de respuesta de Consulta v3 (diseño 18 §7.2, es-ES). Texto fijo: la capa de respuesta NO inventa frases.
+# Cada plantilla es {text, style}; los huecos {slot} los rellena answer/render.py con `Fact.display`, una etiqueta
+# del catálogo o texto fijo. Las cifras solo entran por huecos F_* (hechos con procedencia).
+#
+# style:
+#   headline  primer párrafo; se cierra con "." salvo que acabe en ":", "?" o ".".
+#   inline    continúa el párrafo anterior (valor: ", {F_vs} frente a plan ({F_pct})").
+#   para      párrafo propio.
+#   bullet    elemento de lista ("- ").
+# Convenciones del portal: k$ y k€ siempre con su unidad (la lleva el display del hecho), variaciones con signo,
+# niveles (B2B, CCI%, backlog en meses) nunca como variación, "n/s" y "Pequeñas cuentas (sin cliente)" los trae
+# la etiqueta o el display; nunca «MME no está en Book1».
+version: 1
+max_components: 2
+templates:
+  # ---- valor
+  valor.headline: {style: headline, text: "{medida} de {perimetro}: {F_valor}"}
+  valor.headline.estimate: {style: headline, text: "{medida} de {perimetro}: unos {F_valor} (backlog / revenue mensual)"}
+  valor.headline.premise: {style: headline, text: "No es así: {perimetro} va {direccion} del plan. {medida} de {perimetro}: {F_valor}"}
+  valor.vs_plan: {style: inline, text: ", {F_vs} frente a plan ({F_pct})"}
+  valor.vs_lfy: {style: inline, text: "; frente al año pasado {F_lfy_abs} ({F_gilc})"}
+  valor.plan_abs: {style: inline, text: ", {F_valor} frente a plan"}
+  valor.plan_pct: {style: inline, text: ", {F_valor} frente a plan"}
+  valor.lfy_abs: {style: inline, text: "; frente al año pasado {F_valor}"}
+  valor.lfy_pct: {style: inline, text: "; frente al año pasado {F_valor}"}
+  valor.plan_full: {style: inline, text: " frente a plan {F_base} ({F_vs}, {F_pct})"}
+  valor.plan_full_abs: {style: inline, text: " frente a plan {F_base} ({F_valor})"}
+  valor.lfy_full: {style: inline, text: "; frente al año pasado {F_base} ({F_lfy_abs}, {F_gilc})"}
+  valor.lfy_full_abs: {style: inline, text: "; frente al año pasado {F_base} ({F_valor})"}
+  valor.measure: {style: bullet, text: "{label}: {F_valor}"}
+
+  # ---- ranking
+  ranking.headline.shown: {style: headline, text: "{n_mostrados} {poblacion} con {criterio}"}
+  ranking.headline.top: {style: headline, text: "Los {N} {poblacion} con {criterio}"}
+  ranking.headline.cond: {style: headline, text: "{N} de {M} {poblacion} cumplen {condicion}"}
+  ranking.row: {style: bullet, text: "{label}: {F_valor}"}
+  ranking.row.vs: {style: bullet, text: "{label}: {F_valor} ({F_vs} frente a plan)"}
+  ranking.row.vs_pct: {style: bullet, text: "{label}: {F_valor} ({F_vs} frente a plan, {F_pct})"}
+  # decision of the controller 2026-11-05: the plan / last-year VALUE next to actual and deviation, in every row (shared helper outputs/base.py)
+  ranking.row.plan_abs_pct: {style: bullet, text: "{label}: {F_valor} frente a plan {F_base} ({F_vs}, {F_pct})"}
+  ranking.row.plan_abs: {style: bullet, text: "{label}: {F_valor} frente a plan {F_base} ({F_vs})"}
+  ranking.row.plan_pct: {style: bullet, text: "{label}: {F_valor} frente a plan {F_base} ({F_pct})"}
+  ranking.row.lfy_abs_pct: {style: bullet, text: "{label}: {F_valor} frente al año pasado {F_base} ({F_vs}, {F_pct})"}
+  ranking.row.lfy_abs: {style: bullet, text: "{label}: {F_valor} frente al año pasado {F_base} ({F_vs})"}
+  ranking.row.lfy_pct: {style: bullet, text: "{label}: {F_valor} frente al año pasado {F_base} ({F_pct})"}
+  ranking.total_perimeter: {style: para, text: "Total del perímetro: {F_valor}"}
+  ranking.rest: {style: para, text: "Muestro {N} de {M} {poblacion}; el resto suma {F_valor}"}  # hold-out TOPN: a cut list never reads as the whole
+  ranking.cut: {style: para, text: "Muestro {N} de {M} {poblacion}"}
+  ranking.row.also: {style: bullet, text: "{label}: {medida} {F_valor}"}
+  # WP-B (design 20): «Total de los N: …» for a complete additive list; the fact must be an ENGINE fact (VC-01), built in outputs/ranking.py
+  ranking.total: {style: para, text: "Total de los {N}: {F_valor}"}
+  ranking.total.of: {style: para, text: "Total de los {N}, {medida}: {F_valor}"}  # ISSUE-059: the list is ordered by a deviation
+
+  # ---- conteo
+  conteo.headline: {style: headline, text: "{F_count} de {F_universo} {poblacion} cumplen {condicion}"}
+  conteo.rows.headline: {style: headline, text: "{F_count} filas con importe de {F_universo} filas de tipo {tipo}"}
+  conteo.item: {style: bullet, text: "{label}"}
+  conteo.rest: {style: bullet, text: "y {F_rest} más"}
+
+  # ---- composicion
+  composicion.headline: {style: headline, text: "Reparto de {medida} en {perimetro} por {eje}"}
+  composicion.row: {style: bullet, text: "{label}: {F_valor} ({F_cuota})"}
+  composicion.row.nocuota: {style: bullet, text: "{label}: {F_valor}"}
+  composicion.rest: {style: bullet, text: "resto: {F_valor}"}
+  composicion.total: {style: para, text: "Total: {F_valor}."}
+  composicion.mixed: {style: para, text: "Sin cuotas: hay signos mixtos."}
+
+  # ---- puente
+  puente.headline.below: {style: headline, text: "{perimetro} está {F_delta} por debajo del plan de {medida}"}
+  puente.headline.above: {style: headline, text: "{perimetro} está {F_delta} por encima del plan de {medida}"}
+  puente.small: {style: bullet, text: "pequeñas cuentas {F_valor} ({F_pct})"}
+  puente.group: {style: bullet, text: "{label} {F_valor}"}
+  puente.rest: {style: bullet, text: "resto {F_valor}"}
+  puente.identity: {style: para, text: "Plan {F_plan}, desviación {F_delta}, real {F_real}."}
+  puente.performance: {style: para, text: "Sin las pequeñas cuentas, el rendimiento es {F_valor}."}
+
+  # ---- drivers
+  drivers.headline: {style: headline, text: "La desviación de {perimetro} se explica por:"}
+  drivers.headline.all: {style: headline, text: "No todos: {label} va {direccion} del plan ({F_valor}). La desviación de {perimetro} se explica por:"}
+  drivers.headline.all_n: {style: headline, text: "No todos: {label} va {direccion} del plan ({F_valor}) y {F_n} más. La desviación de {perimetro} se explica por:"}
+  drivers.headline.none: {style: headline, text: "No es así: {label} va {direccion} del plan ({F_valor}). La desviación de {perimetro} se explica por:"}
+  drivers.headline.none_n: {style: headline, text: "No es así: {label} va {direccion} del plan ({F_valor}) y {F_n} más. La desviación de {perimetro} se explica por:"}
+  drivers.volumen: {style: bullet, text: "volumen: Revenue {F_real} frente a plan {F_plan} ({F_gap})"}
+  drivers.margen: {style: bullet, text: "margen: CCI% {F_real} frente a plan {F_plan} ({F_gap})"}
+  drivers.sales: {style: bullet, text: "Sales: {F_real} frente a plan {F_plan} ({F_gap})"}
+  drivers.missing_rev: {style: bullet, text: "Missing Rev: {F_valor}"}
+  drivers.volumen.pct: {style: bullet, text: "volumen: Revenue {F_real} frente a plan {F_plan} ({F_gap}, {F_pct} del plan)"}
+  drivers.margen.split: {style: bullet, text: "sobre el Contract CI ({F_ci_gap}): efecto volumen {F_vol} y efecto margen {F_rate}"}
+  drivers.margen.mix: {style: bullet, text: "de la desviación de CCI% ({F_dR}): tasa {F_tasa} y mezcla {F_mezcla} entre {grupos}"}
+  drivers.b2b: {style: bullet, text: "{medida}: {F_real} frente a plan {F_plan}"}
+  drivers.groups_intro: {style: para, text: "Los {grupos} que más pesan en {medida} ({F_gap}):"}
+  drivers.clients_intro: {style: para, text: "Los clientes que más pesan:"}
+  drivers.client: {style: bullet, text: "{label}: {F_valor}"}
+  drivers.client.ratio: {style: bullet, text: "{label}: aporta {F_c} (tasa {F_tasa}, mezcla {F_mezcla})"}
+  drivers.rest: {style: bullet, text: "resto de {grupos}: {F_valor}"}
+
+  # ---- contribucion
+  contribucion.headline: {style: headline, text: "De los {F_dR} de {medida} frente a {base}, {grupo1} aporta {F_c1}"}
+  contribucion.row: {style: bullet, text: "{label}: aporta {F_c} (tasa {F_tasa}, mezcla {F_mezcla})"}
+  contribucion.row.simple: {style: bullet, text: "{label}: aporta {F_c} ({F_share} de la desviación)"}
+  contribucion.dominant: {style: para, text: "Aviso: {label} concentra {F_share} de la desviación."}
+
+  # ---- comparar
+  comparar.headline: {style: headline, text: "{lado1} frente a {lado2}: {medida1} {F_1} frente a {F_2} ({F_delta})"}
+  comparar.measure: {style: bullet, text: "{medida}: {lado1} {F_1}, {lado2} {F_2} ({F_delta})"}
+  comparar.ref.plan_abs_pct: {style: bullet, text: "{lado}: {F_valor} frente a plan {F_base} ({F_vs}, {F_pct})"}
+  comparar.ref.plan_abs: {style: bullet, text: "{lado}: {F_valor} frente a plan {F_base} ({F_vs})"}
+  comparar.ref.plan_pct: {style: bullet, text: "{lado}: {F_valor} frente a plan {F_base} ({F_pct})"}
+  comparar.ref.lfy_abs_pct: {style: bullet, text: "{lado}: {F_valor} frente al año pasado {F_base} ({F_vs}, {F_pct})"}
+  comparar.ref.lfy_abs: {style: bullet, text: "{lado}: {F_valor} frente al año pasado {F_base} ({F_vs})"}
+  comparar.ref.lfy_pct: {style: bullet, text: "{lado}: {F_valor} frente al año pasado {F_base} ({F_pct})"}
+  comparar.side: {style: bullet, text: "{lado}: {medida} {F_valor}"}
+  comparar.worse: {style: para, text: "Va peor {ganador}."}
+  comparar.better: {style: para, text: "Va mejor {ganador}."}
+
+  # ---- acciones
+  acciones.headline: {style: headline, text: "Para {perimetro} esta semana:"}
+  acciones.alerts: {style: para, text: "Alertas: {F_alerta} ALERTA y {F_revisar} REVISAR."}
+  acciones.missing_intro: {style: para, text: "Missing Rev por perseguir:"}
+  acciones.gap_intro: {style: para, text: "Clientes con más gap:"}
+  acciones.item: {style: bullet, text: "{label}: {F_valor}"}
+  acciones.chase.headline: {style: headline, text: "Para perseguir: Missing Rev y mayores desviaciones"}
+  acciones.chase.missing_intro: {style: para, text: "Missing Rev por reclamar:"}
+  acciones.chase.gap_intro: {style: para, text: "Mayores desviaciones frente al plan:"}
+  acciones.chase.item: {style: bullet, text: "{label} ({owner}): {F_valor}"}
+  acciones.chase.none: {style: para, text: "No hay Missing Rev ni desviaciones negativas que perseguir en este perímetro."}
+  acciones.alert: {style: bullet, text: "{label}: {F_valor}. Qué hacer: {accion}"}
+
+  # ---- meta, plantillas de la P1 (las usan los fixtures de la capa de respuesta; las fuentes reales usan `.top`)
+  meta.alerts.headline: {style: headline, text: "Hay {F_alerta} ALERTA y {F_revisar} REVISAR en {perimetro}"}
+  meta.reconciliation.headline: {style: headline, text: "Cuadre del cierre: {F_pct} en {F_hojas} hojas"}
+  meta.data_quality.headline: {style: headline, text: "Calidad de datos: {F_bloqueos} bloqueos y {F_avisos} avisos"}
+  meta.provenance.headline: {style: headline, text: "Procedencia de {perimetro}: {F_filas} filas en la carga {carga}"}
+  meta.load.headline: {style: headline, text: "Carga {carga}: {F_filas} filas"}
+  meta.alert_rules.headline: {style: headline, text: "Hay {F_reglas} reglas de alerta con umbral"}
+  meta.missing_rev_tracking.headline: {style: headline, text: "Missing Rev en seguimiento: {F_n} partidas, {F_importe} por perseguir"}
+  meta.row: {style: bullet, text: "{label}: {F_valor}"}
+
+  # ---- meta (una por fuente; las cifras son hechos con la petición del motor que las produjo)
+  meta.alerts.top: {style: headline, text: "Alertas en {perimetro}: {F_total} ({F_alerta} ALERTA y {F_revisar} REVISAR)"}
+  meta.alerts.side: {style: para, text: "Alertas en {perimetro}: {F_total} ({F_alerta} ALERTA y {F_revisar} REVISAR)"}
+  meta.alerts.side_note: {style: line, text: "Una alerta que cae en los dos lados se cuenta en cada uno."}
+  meta.alerts.headline_filtered: {style: headline, text: "Alertas {filtro} en {perimetro}: {F_n} (de {F_total} en total)"}
+  meta.alerts.causes: {style: para, text: "Causas raíz: {F_causas} ({F_alerta} en ALERTA y {F_revisar} en REVISAR); la misma desviación se repite en varios niveles y lentes."}
+  meta.alerts.by_rule: {style: bullet, text: "{regla}: alertas {F_n}, causas raíz {F_g}"}
+  meta.alerts.by_lens: {style: para, text: "Por lente: {lentes}."}
+  meta.alerts.largest: {style: para, text: "La mayor es de {F_valor}."}
+  meta.alerts.rule_clear: {style: para, text: "La regla «{regla}» no tiene alertas en este perímetro."}
+  meta.alerts.skipped: {style: line, text: "Estas lentes no se pueden acotar a este perímetro y se dejan fuera: {lentes}."}
+  meta.alert_rules.top: {style: headline, text: "Reglas de alerta activas: {F_activas}; desactivadas: {F_off}"}
+  meta.alert_rules.rule: {style: bullet, text: "{regla}: REVISAR {dir} {F_umbral}, ALERTA {dir} {F_alerta}"}
+  meta.alert_rules.rule_min: {style: bullet, text: "{regla}: REVISAR {dir} {F_umbral}, ALERTA {dir} {F_alerta}; solo cuenta si la desviación supera {F_min}"}
+  meta.alert_rules.rule_review: {style: bullet, text: "{regla}: REVISAR {dir} {F_umbral}"}
+  meta.alert_rules.rule_review_min: {style: bullet, text: "{regla}: REVISAR {dir} {F_umbral}; solo cuenta si la desviación supera {F_min}"}
+  meta.alert_rules.off: {style: bullet, text: "{regla}: regla desactivada ({motivo}); sin umbral no se inventan alertas"}
+  meta.alert_rules.provisional: {style: line, text: "Umbrales provisionales, pendientes de validar por negocio."}
+  meta.reconciliation.not_measured: {style: headline, text: "Reconciliación no medida para esta carga: no se puede afirmar que cuadre con el PRD."}
+  meta.reconciliation.top: {style: headline, text: "Cuadre con el PRD: {F_ok} de {F_hojas} hojas alcanzan el objetivo de {F_target}"}
+  meta.headline.top: {style: headline, text: "Así va {perimetro}: los cuatro KPI del cierre frente a plan"}
+  meta.headline.line_pct: {style: bullet, text: "{kpi}: {F_valor}; {F_abs} frente a plan ({F_pct}); {severidad}"}
+  meta.headline.line_split: {style: bullet, text: "{kpi}: {F_valor}; {F_abs} frente a plan ({F_pct}), de los que {F_small} son plan sin mapear (pequeñas cuentas); rendimiento {F_perf} · {severidad}"}
+  meta.headline.line_abs: {style: bullet, text: "{kpi}: {F_valor}; {F_abs} frente a plan; {severidad}"}
+  meta.headline.line_plain: {style: bullet, text: "{kpi}: {F_valor}; {severidad}"}
+  meta.headline.kpi_pct: {style: bullet, text: "{kpi}: {F_valor}; {F_abs} frente a plan ({F_pct})"}
+  meta.headline.kpi_abs: {style: bullet, text: "{kpi}: {F_valor}; {F_abs} frente a plan"}
+  meta.headline.kpi_no_plan: {style: bullet, text: "{kpi}: {F_valor}; sin plan"}
+  meta.headline.kpi_plain: {style: bullet, text: "{kpi}: {F_valor}"}
+  meta.headline.no_light: {style: line, text: "*Sin semáforo: las reglas de alerta son por lente.*"}
+  meta.headline.severity: {style: line, text: "Severidad según las reglas de alerta del portal (OK, REVISAR o ALERTA), las mismas que usan las lentes."}
+  meta.reconciliation.stale: {style: headline, text: "Reconciliación no medida: el informe disponible es de otra carga, así que no se puede afirmar que esta cuadre con el PRD."}
+  meta.reconciliation.source: {style: line, text: "Fuente: informe de reconciliación de esta carga, comparado con {referencia}."}
+  meta.reconciliation.sheet: {style: bullet, text: "{hoja}: cuadra {F_pct} ({F_matched} de {F_cells} celdas), {objetivo}; {veredicto}"}
+  meta.reconciliation.cause: {style: bullet, text: "{hoja}, causa de las diferencias: {causa} ({F_n})"}
+  meta.reconciliation.root_cause: {style: line, text: "{texto}"}
+  meta.data_quality.top: {style: headline, text: "Calidad de la carga: {F_bloqueos} bloqueos y {F_avisos} avisos ({veredicto})"}
+  meta.data_quality.issue: {style: bullet, text: "{titulo} ({severidad}): {F_n} casos"}
+  meta.data_quality.issue_text: {style: bullet, text: "{titulo} ({severidad})"}
+  meta.load.top: {style: headline, text: "Carga {carga} ({periodo}): {F_filas} filas de {libro}"}
+  meta.load.rows_by_type: {style: bullet, text: "Filas {tipo}: {F_n}"}
+  meta.load.file: {style: para, text: "Archivo: {archivo} (huella SHA {sha})."}
+  meta.load.when: {style: para, text: "Cargada el {cuando}."}
+  meta.load.when_unknown: {style: para, text: "La fecha de carga no queda registrada en el cierre."}
+  meta.load.columns: {style: para, text: "{libro} trae {F_cols} columnas."}
+  meta.missing_rev_tracking.top: {style: headline, text: "Missing Rev en seguimiento en {perimetro}: {F_n} partidas por {F_importe}; {F_si} recuperables, {F_parcial} parciales, {F_no} no recuperables y {F_sin} sin revisar"}
+  meta.missing_rev_tracking.fields: {style: para, text: "Tienen fecha prevista de facturación {F_fecha} partidas y comentario {F_coment}."}
+  meta.missing_rev_tracking.where: {style: line, text: "El seguimiento (¿recuperable?, fecha prevista y comentario) se anota a mano en la página Missing Rev del portal; no viene en {libro}."}
+  meta.owners.top: {style: headline, text: "{perimetro}: el código de responsable es {codigo}"}
+  meta.owners.no_names: {style: para, text: "Los nombres de las personas no están en los datos: {libro} solo trae códigos de bloque, no nombres, y no los invento."}
+  meta.owners.named: {style: para, text: "Los nombres salen de Usuarios y bloques del portal, no de {libro}."}
+  meta.owners.items_top: {style: headline, text: "El cierre no trae nombres de personas; el responsable es el bloque de cada uno de los {F_n} elementos:"}
+  meta.owners.item: {style: bullet, text: "{item}: bloque {codigo}"}
+  meta.owners.no_items: {style: headline, text: "No hay elementos en la respuesta anterior de los que decir el responsable. El cierre no trae nombres de personas, solo el bloque responsable."}
+  meta.provenance.top: {style: headline, text: "Procedencia de {perimetro}: {F_filas} filas de {libro} en la carga {carga}"}
+  meta.provenance.measure: {style: bullet, text: "{medida} = {formula} (columnas de {libro}: {columnas})"}
+  meta.provenance.row_type: {style: bullet, text: "Filas {tipo} de toda la carga: {F_n}"}
+  meta.provenance.source: {style: para, text: "Fuente: {archivo} (huella SHA {sha})."}
+
+  # ---- definicion / aclarar / sin_fuente
+  definicion.headline: {style: headline, text: "{texto}"}
+  definicion.also: {style: para, text: "{texto}"}  # the second term of «diferencia entre X y Y»
+  aclarar.headline: {style: headline, text: "¿{pregunta}?"}
+  aclarar.text: {style: headline, text: "{texto}"}
+  aclarar.option: {style: bullet, text: "{label}"}
+  sin_fuente.headline: {style: headline, text: "{texto}"}
+  sin_fuente.alt: {style: para, text: "Lo que sí puedo darte: {alternativa}."}
+  sin_fuente.entity: {style: headline, text: "No encuentro {tipo} llamado «{nombre}»."}
+  sin_fuente.near: {style: para, text: "Los más parecidos son: {cercanas}."}
+  unavailable.headline: {style: headline, text: "{texto}"}
+  unavailable.alt: {style: para, text: "{texto}"}
+
+  # ---- rechazo (§9.3): el texto fijo sale de policies.yaml (refusal.rules)
+  refusal.message: {style: headline, text: "{texto}"}
+  refusal.offer: {style: para, text: "{texto}"}
+
+  # ---- supuestos, exclusiones, avisos y pie (los constructores los piden por id; el texto sale de aquí)
+  assumption.measure: {style: line, text: "Asumo {medida}."}
+  assumption.overview: {style: line, text: "Asumo el resumen del cierre."}
+  assumption.lens: {style: line, text: "Asumo el resumen de tu lente {lente}."}
+  assumption.reading: {style: line, text: "Asumo {lectura}."}
+  assumption.other_reading: {style: line, text: "Asumo {lectura}; la otra lectura ({otra}) daría {F_otra}."}
+  exclusion.small_accounts: {style: line, text: "Excluye las pequeñas cuentas (sin cliente)."}
+  exclusion.generic: {style: line, text: "Excluye {que}."}
+  caveat.zero_display: {style: line, text: "{F_n} {que}."}  # ISSUE-064: rows a sign test leaves out because they show 0,00
+  caveat.small_accounts: {style: line, text: "Incluye Pequeñas cuentas (sin cliente): {F_valor}."}
+  caveat.no_activity: {style: line, text: "{perimetro} no tiene actividad en {periodo}."}
+  caveat.no_rows: {style: headline, text: "{perimetro} no tiene filas en {periodo}."}
+  caveat.no_entry: {style: line, text: "No hay partidas de {metrica} para {perimetro} en el cierre {periodo} (sí tiene actividad en {fuente})."}
+  caveat.zero_measure: {style: line, text: "{perimetro} no tiene {metrica} en {periodo}."}
+  caveat.not_significant: {style: line, text: "n/s: {motivo}."}
+  caveat.dominant_node: {style: line, text: "{label} concentra {F_share} de la desviación."}
+  caveat.missing_data: {style: line, text: "Este extracto no incluye {dato}."}
+  caveat.near_reading: {style: line, text: "Lectura cercana: he entendido «{label}»."}
+  footer.perimeter: {style: line, text: "*Perímetro: {perimetro}*"}
+  note.k_eur_unconverted: {style: line, text: "El año pasado solo existe en k€ (Restated frente a Prior Year): lo muestro en su unidad, sin convertir."}
+  footer.shown_sum: {style: line, text: "*{eje}: {alcance}*"}
+
+  # ---- presentación pedida (ADR-0043): una frase, sin cifras; el plan y las cifras no cambian
+  presentation.ack.bar: {style: para, text: "Te lo pongo en barras."}
+  presentation.ack.pie: {style: para, text: "Te lo pongo en tarta."}
+  presentation.ack.line: {style: para, text: "Te lo pongo en línea."}
+  presentation.ack.table: {style: para, text: "Te lo pongo en tabla."}
+  presentation.kept.bar: {style: para, text: "Sigo en barras."}
+  presentation.kept.pie: {style: para, text: "Sigo en tarta."}
+  presentation.kept.line: {style: para, text: "Sigo en línea."}
+  presentation.kept.table: {style: para, text: "Sigo en tabla."}
+  presentation.no_pie.signed: {style: para, text: "Una tarta no sirve para desviaciones con signo: lo dejo en barras."}
+  presentation.no_pie.ratio: {style: para, text: "Una tarta no sirve para un ratio: sus partes no suman un total. Lo dejo en barras."}
+  presentation.no_pie.cut: {style: para, text: "Una tarta necesita todas las partes del total y esta lista está recortada: lo dejo en barras."}
+  presentation.no_pie.parts: {style: para, text: "Una tarta necesita partes que sumen un total: lo dejo en barras."}
+  presentation.no_line.time: {style: para, text: "Una línea necesita una serie en el tiempo; lo dejo en barras."}
+  presentation.no_chart.single: {style: para, text: "Un solo valor no se dibuja como gráfico: lo dejo en su tarjeta."}
+  presentation.no_chart.keep: {style: para, text: "Con una sola parte, un gráfico no compara nada: lo dejo como está."}
+  presentation.no_table: {style: para, text: "Esta respuesta no se presta a una tabla: la dejo como está."}
+
+  # ---- fallback honesto (§8.6)
+  fallback.understood: {style: para, text: "He entendido: {describe}."}
+  fallback.reason: {style: para, text: "No puedo confirmar que esto responda a tu pregunta: {motivo}."}
+  fallback.ask: {style: para, text: "¿Querías decir…?"}
+  fallback.option: {style: bullet, text: "{label}"}
+  fallback.reformulate: {style: bullet, text: "Reformular"}
+
+# Política visual de v3 (§7.3): salida -> componente. Suelo duro: un gráfico necesita >= 2 puntos dibujados; con 1 es
+# una tarjeta KPI. Las reglas con `min_points` / `max_groups` se evalúan en orden; la primera que cumple gana.
+visual:
+  valor: [{rule: v3-valor-kpi, type: kpi, reason: "Valor puntual: tarjeta KPI con la variación frente a plan y LFY; nunca un gráfico para un solo número."}]
+  ranking:
+    - {rule: v3-ranking-bar, type: chart, kind: bar, min_points: 2, reason: "Ranking: barras ordenadas para ver quién más aporta."}
+    - {rule: v3-ranking-kpi, type: kpi, min_points: 1, max_points: 1, reason: "Un ranking de un solo grupo es un valor: tarjeta KPI, nunca un gráfico de 1 punto."}
+  conteo: [{rule: v3-conteo-table, type: table, reason: "Conteo: tabla de miembros con su valor."}]
+  composicion:
+    - {rule: v3-composicion-stacked, type: chart, kind: stacked_bar, min_points: 2, max_groups: 12, requires_shares: true, reason: "Composición: una barra apilada con la cuota de cada grupo."}
+    - {rule: v3-composicion-table, type: table, reason: "Más de 12 grupos o signos mixtos: tabla (un apilado sería ilegible o engañoso)."}
+  puente: [{rule: v3-puente-waterfall, type: chart, kind: waterfall, min_points: 2, reason: "Puente de desviación: Plan, pequeñas cuentas, principales grupos, resto y Real."}]
+  drivers: [{rule: v3-drivers-table, type: table, reason: "Drivers: tabla real / plan / desviación calculada por el motor."}]
+  contribucion: [{rule: v3-contribucion-table, type: table, reason: "Contribución: tabla con tasa y mezcla por fila."}]
+  comparar:
+    - {rule: v3-comparar-table, type: table, max_groups: 2, reason: "Comparación entre dos lados: tabla medida a medida."}
+    - {rule: v3-comparar-bar, type: chart, kind: bar, min_points: 2, max_groups: 6, reason: "Comparación entre 3 y 6 lados: barras."}
+    - {rule: v3-comparar-table-many, type: table, reason: "Más de 6 lados: tabla."}
+  acciones: [{rule: v3-acciones-table, type: table, reason: "Acciones: las alertas del perímetro con su valor, tal como las muestra el Diagnóstico."}]
+  meta: [{rule: v3-meta-table, type: table, reason: "Fuente meta: tabla."}]

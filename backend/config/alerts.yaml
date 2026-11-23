@@ -1,0 +1,132 @@
+# Diagnóstico: reglas de alerta por excepción (FR-09, FR-10). Una regla nueva = una entrada, cero código (NFR-08).
+# TODOS los umbrales son PROVISIONALES (D5, ISSUE-002): vienen del PRD §15 D5 y no están validados por negocio.
+# `min_abs` (k$) es la palanca anti-ruido (06-EVALUATION §1): ignora desviaciones irrelevantes en k$ y NO se
+# ajusta para "pasar" el backtest; cada valor se justifica en `min_abs_note`.
+#
+# metric           : medida registrada en app/agents/diagnostico/metrics.py
+# threshold        : lt (alerta si la medida < lt) o gt (alerta si la medida > gt), en la unidad de la medida
+#                    (rev/sales: fracción del plan; cci: pp como fracción; missing/unmapped: k$)
+# severity_bands   : ALERTA si la medida cruza `alerta`; REVISAR si solo cruza `threshold`
+# levels           : niveles donde se evalúa (los nombra config/lenses.yaml por profundidad). `sub_ind` y `client`
+#                    quedan fuera a propósito: duplican su nivel padre (S5, ruido); se ven en el desglose.
+# explain          : children = top-3 hijos del árbol; dimension = top-3 grupos de `explain_by` en las filas de Book1
+# card             : tarjeta de la lente cuya severidad alimenta
+# severity_bands se evalúa igual en TODAS las lentes: la misma regla da ALERTA o REVISAR según la CIFRA del nodo
+# (p. ej. Missing Rev: ALERTA >= 500 k$, REVISAR entre 100 y 500 k$), no según la lente; cada alerta lleva
+# `severity_reason` con la banda que la explica (revisión 2026-10-27, A4a).
+# suppress_unmapped: no alertar en un nodo "0" (cartera de pequeñas cuentas, plan sin cliente): lo cubre la regla `unmapped`
+# Rendimiento vs pequeñas cuentas (F-01, ISSUE-013): las reglas rev/sales/cci miden el B/(W) Plan SIN el nodo "0"
+# (desviación de rendimiento, cuentas asignadas); el plan de pequeñas cuentas solo lo alerta `unmapped`.
+version: 1
+status: provisional
+rules:
+  - id: rev-vs-plan
+    name: "Revenue B/(W) Plan < -5 % del plan"
+    metric: rev_bw_plan_pct
+    levels: [summary, sub_cg, cluster, mm_cluster, responsable_block, top_clients]
+    threshold: {lt: -0.05}
+    severity_bands: {alerta: -0.10, revisar: -0.05}
+    min_abs: 500
+    min_abs_note: "0,7 % del Revenue total (68.491 k$); por debajo es ruido de redondeo de cartera"
+    explain: children
+    action_template: "{owner}: revisar el gap de {scope} ({gap2} k$ vs plan, {pct} del plan de Revenue); mayor aportación: {top1}."
+    card: Revenue
+    suppress_unmapped: true
+    status: provisional
+  - id: sales-vs-plan
+    name: "Sales B/(W) Plan < -25 % del plan"
+    metric: sales_bw_plan_pct
+    levels: [summary, sub_cg, cluster, mm_cluster, responsable_block, top_clients]
+    threshold: {lt: -0.25}
+    severity_bands: {alerta: -0.50, revisar: -0.25}
+    min_abs: 2500
+    min_abs_note: "3,5 % del Sales Plan total (71.470 k$); el Sales del trimestre es muy discontinuo por contrato"
+    explain: children
+    action_template: "{owner}: revisar la cartera de Sales de {scope}: gap de {gap2} k$ vs plan ({pct} del plan); mayor aportación: {top1}."
+    card: Sales
+    suppress_unmapped: true
+    status: provisional
+  - id: cci-vs-plan
+    name: "CCI% B/(W) Plan < -2 pp"
+    metric: cci_bw_plan_pp
+    levels: [summary, sub_cg, cluster, mm_cluster, responsable_block, top_clients]
+    threshold: {lt: -0.02}
+    severity_bands: {alerta: -0.05, revisar: -0.02}
+    min_abs: 200
+    min_abs_note: "equivalente en k$ de CCI (pp x Revenue); 200 k$ deja pasar I&S (-7,5 pp = 218 k$)"
+    explain: children
+    action_template: "{owner}: revisar el margen de {scope}: CCI% {pp} vs plan, equivale a {gap2} k$ de CCI; mayor aportación: {top1}."
+    card: "CCI%"
+    suppress_unmapped: true
+    status: provisional
+  - id: cci-vs-lfy
+    name: "CCI% B/(W) LFY"
+    metric: cci_bw_lfy_pp
+    levels: [summary]
+    threshold: {lt: null}
+    severity_bands: {alerta: null, revisar: null}
+    min_abs: 200
+    explain: children
+    action_template: "{owner}: revisar el margen de {scope}: CCI% {pp} vs año anterior; mayor aportación: {top1}."
+    enabled: false
+    disabled_reason: "D5 no define umbral para CCI% vs LFY; sin umbral validado no se inventa uno"
+    status: provisional
+  - id: missing-rev
+    name: "Missing Rev > 100 k$"
+    metric: missing_rev_abs
+    levels: [summary, top_clients, responsable_block]
+    threshold: {gt: 100}
+    severity_bands: {alerta: 500, revisar: 100}
+    min_abs: 0
+    explain: dimension
+    explain_by: [Service Group]
+    action_template: "{owner}: reclamar los {value2} k$ de Missing Rev de {scope} por Service Group ({breakdown}), empezando por {top_sgs}; fijar fecha de facturación en el seguimiento."
+    card: Missing Rev
+    status: provisional
+  - id: missing-rev-client
+    name: "Missing Rev por cliente > 100 k$"
+    metric: missing_rev_abs
+    levels: [client]
+    threshold: {gt: 100}
+    severity_bands: {alerta: 500, revisar: 100}
+    min_abs: 0
+    explain: dimension
+    explain_by: [Service Group]
+    action_template: "{owner}: reclamar a {label} los {value2} k$ de Missing Rev ({breakdown}); principal grupo: {top1}."
+    enabled: false
+    disabled_reason: "Desactivada en F1: las 4 filas > 100 k$ ya salen como contribuyentes de missing-rev y duplicarlas rompe S5 (3-10 por lente)"
+    status: provisional
+  - id: unmapped
+    name: "Plan de pequeñas cuentas sin realizar"
+    metric: unmapped_plan
+    levels: [sub_cg, cluster, mm_cluster]
+    threshold: {gt: 0}
+    severity_bands: {alerta: 1000, revisar: 0}
+    min_abs: 100
+    min_abs_note: "ignora restos de mapeo < 100 k$ de plan"
+    explain: children
+    action_template: "{owner}: revisar la conversión del plan de pequeñas cuentas: {gap} k$ de Sales Plan sin cliente; mayores filas: {top1}, {top2} y {top3}."
+    card: null
+    status: provisional
+# Cumplimiento del plan (Revenue / plan) de la tabla de Mid Market: severidad por banda, sin min_abs (un cluster con
+# 13,9 % de cumplimiento no es "OK" por tener poco plan). < anomalous_lt = más probable error de mapeo/plan que rendimiento.
+compliance:
+  id: mm-compliance
+  name: "Cumplimiento de Revenue frente a plan"
+  alerta_lt: 0.80
+  revisar_lt: 0.95
+  anomalous_lt: 0.50
+  anomalous_note: "cumplimiento anómalo: revisar mapeo/plan"
+  status: provisional
+coherence:
+  id: bw-coherence
+  name: "B/(W) Plan: Operations (Summary/SG) vs estándar (resto)"
+  tolerance: 0.05
+  action_template: "Negocio debe fijar la variante oficial de B/(W) (D2): Revenue {standard} k$ estándar frente a {operations} k$ Operations (diferencia {delta} k$)."
+  status: provisional
+reconciliation:
+  id: reconciliation-gap
+  name: "Reconciliación bajo el 98 %"
+  target: 0.98
+  action_template: "Revisar las {n} diferencias de la hoja {sheet} ({pct} de coincidencia); causa dominante: {cause}."
+  status: provisional

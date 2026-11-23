@@ -1,0 +1,15 @@
+# Non-destructive label normalisation (TDS §4, K-007).
+# Applied AFTER strip + whitespace collapse. The unmodified value is kept in <column>_raw.
+# Reconciliation against the PRD compares RAW labels (Excel pivots group case-insensitively,
+# keeping trailing spaces such as "Consumer ").
+global_aliases:
+  International Managed: Internat. Managed
+by_column:
+  Industry:
+    Industrials: INDUSTRIALS
+  Service Dimension:
+    Technology Services: TECHNOLOGY SERVICES
+    Strategy & Consulting: STRATEGY & CONSULTING
+    Operations: OPERATIONS
+  New Growth Strategy:
+    Other: OTHER

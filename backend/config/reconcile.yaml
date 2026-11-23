@@ -1,0 +1,6 @@
+# Known label equivalences between the reference PRD and Book1 (reported as "label" differences).
+# K-017: the MM-Cluster "Consumer " (trailing space) of Book1 is displayed as "0" in the PRD.
+# Keyed by view id; value maps sheet label -> Book1 label.
+label_equivalences:
+  mm:
+    "0": "Consumer "

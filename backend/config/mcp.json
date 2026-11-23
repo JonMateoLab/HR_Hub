@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "spp": {
+      "type": "http",
+      "url": "http://localhost:${SPP_MCP_PORT}/mcp"
+    }
+  }
+}

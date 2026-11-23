@@ -1,0 +1,56 @@
+# Alertas por excepción de cargable (spec §6). Una regla nueva = una entrada, cero código.
+# TODOS los umbrales son PROVISIONALES: no están validados por negocio (duda abierta 4 de la especificación).
+#
+# metric      : var_pp_exact  (pp de chargeability frente al objetivo efectivo, SIN redondear; ADR A7)
+#               mon_var_kusd  (variación monetizada de la fuente, $K; contra el objetivo dinámico)
+#               var_prev_cut_pp (pp frente al corte anterior, exacto, desde horas; necesita el corte anterior)
+# threshold   : alerta / revisar, en la unidad de la métrica. ALERTA si la medida es <= alerta; REVISAR si solo es <= revisar
+# scopes      : service (L3), unit (nodos L4 y más profundos hasta max_depth) y level (nivel de gestión)
+# max_depth   : profundidad máxima de nodo evaluada (1 = servicio, 2 = L4...); los niveles más profundos duplican a su padre
+# min_fte     : ignora nodos pequeños: con pocas personas un par de ausencias mueve la chargeability varios pp
+# min_abs     : $K mínimos de impacto (valor absoluto de la monetizada) por periodo: palanca anti-ruido; NO se ajusta
+#               para "pasar" un backtest y cada valor se justifica en min_abs_note
+# requires_goal: si es true, un nodo sin objetivo ("Sin objetivo") no se evalúa y se cuenta como omitido
+version: 1
+status: provisional
+rules:
+  - id: chg-vs-goal
+    name: "Chargeability por debajo del objetivo"
+    metric: var_pp_exact
+    scopes: [service, unit, level]
+    max_depth: 2
+    threshold: {alerta: -3.0, revisar: -1.0}
+    min_fte: 20
+    min_abs: {PTD: 10, QTD: 50}
+    min_abs_note: "PTD: 10 $K es ~5 % de la desviación total de Iberia (-195 $K); QTD: 50 $K es ~1,7 % de -3.022 $K. Por debajo es ruido de cartera"
+    requires_goal: true
+    action_template: "{scope}: revisar la chargeability ({chg} frente a {goal} de objetivo {source}, {var} pp); impacto {mon} $K; mayor aportación: {top1}."
+  - id: mon-drag
+    name: "Variación monetizada negativa elevada"
+    metric: mon_var_kusd
+    scopes: [service, unit]
+    max_depth: 2
+    threshold: {alerta: {PTD: -75, QTD: -400}, revisar: {PTD: -25, QTD: -150}}
+    min_fte: 0
+    min_abs: {PTD: 0, QTD: 0}
+    min_abs_note: "El umbral ya es en $K: ALERTA si un nodo explica >~38 % (PTD) o >~13 % (QTD) del impacto total de Iberia"
+    requires_goal: false
+    action_template: "{scope}: impacto monetizado de {mon} $K ({chg} de chargeability); mayor aportación: {top1}."
+  - id: chg-vs-prev-cut
+    name: "Caída de chargeability frente al corte anterior"
+    # metric var_prev_cut_pp: cambio de la chargeability del nodo frente a SU PROPIO valor exacto en el corte anterior
+    # (recalculado desde horas, válido para cualquier nodo; el 'Prev Chg %' de la fuente solo es exacto en servicios y total).
+    # Necesita el corte anterior: en el primer corte la regla no se evalúa y se avisa en summary.rules_not_evaluated.
+    metric: var_prev_cut_pp
+    scopes: [service, unit, level]
+    max_depth: 2
+    threshold: {alerta: {PTD: -4.0, QTD: -1.5}, revisar: {PTD: -2.0, QTD: -0.75}}
+    min_fte: 30
+    min_abs: {PTD: 0, QTD: 0}
+    min_abs_note: "En el histórico de Iberia el PTD se mueve entre -0,2 y +1,2 pp por corte y el QTD entre +0,2 y +0,7 pp: una caída de 2 pp (PTD) o 0,75 pp (QTD) en un nodo es excepcional. min_fte alto porque con pocas personas el corte quincenal es ruidoso"
+    requires_goal: false
+    action_template: "{scope}: la chargeability cae {var_prev} pp frente al corte anterior ({chg} frente a {prev_chg}); mayor caída: {top1}; {cat}."
+category_cause:
+  # la causa "tiempo no cargable" solo se menciona si la categoría supera a Iberia en al menos estos pp
+  min_diff_pp: 0.5
+top_children: 3

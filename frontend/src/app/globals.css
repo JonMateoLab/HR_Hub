@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  --color-canvas: rgb(var(--rgb-canvas));
+  --color-surface: rgb(var(--rgb-surface));
+  --color-sunken: rgb(var(--rgb-sunken));
+  --color-hairline: rgb(var(--rgb-hairline));
+  --color-border: rgb(var(--rgb-border));
+  --color-ink: rgb(var(--rgb-ink));
+  --color-muted: rgb(var(--rgb-muted));
+  --color-faint: rgb(var(--rgb-faint));
+  --color-accent: rgb(var(--rgb-accent));
+  --color-accent-bright: rgb(var(--rgb-accent-bright));
+  --color-accent-soft: rgb(var(--rgb-accent-soft));
+  --color-on-accent: rgb(var(--rgb-on-accent));
+  --color-positive: rgb(var(--rgb-positive));
+  --color-negative: rgb(var(--rgb-negative));
+  --color-warning: rgb(var(--rgb-warning));
+  --color-status-strong: rgb(var(--rgb-status-strong));
+  --color-status-on-strong: rgb(var(--rgb-status-on-strong));
+  --color-status-mid: rgb(var(--rgb-status-mid));
+  --color-status-soft: rgb(var(--rgb-status-soft));
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-2xl: var(--radius-2xl);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  /* 4-level scale: caption / body / title / display (hero figure only) */
+  --text-caption: 0.75rem;
+  --text-body: 0.875rem;
+  --text-title: 1.25rem;
+  --text-display: 2.75rem;
+}
+
+html { color-scheme: light; }
+body {
+  background: rgb(var(--rgb-canvas));
+  color: rgb(var(--rgb-ink));
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--rgb-muted)); }
+
+/* Visible focus ring for keyboard only (WCAG 2.4.7). */
+:focus-visible {
+  outline: 2px solid rgb(var(--rgb-accent));
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Skeleton shimmer, disabled under reduced motion. */
+@keyframes shimmer { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+.skeleton { animation: shimmer 1.6s ease-in-out infinite; background: rgb(var(--rgb-sunken)); border-radius: var(--radius-md); }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+  * { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi panel · 4 tarjetas</title>
+<link rel="stylesheet" href="mi-panel.css">
+</head>
+<body class="board">
+
+<template id="t-panel">
+  <header class="phead">
+    <div class="txt">
+      <p class="eyebrow">Panel</p>
+      <h1 class="h1">Mi panel</h1>
+      <p class="lede-p">Lo que has guardado desde Consulta y desde las lentes. Cada tarjeta guarda la pregunta o la vista, no las cifras: se recalcula con el cierre cargado cada vez que abres esta página.</p>
+    </div>
+    <div class="act">
+      <span class="pill" title="Todas las cifras de esta página salen de este cierre"><i class="mk">2</i>Cierre Sep FY27</span>
+      <span class="cap muted count">4 de 50 tarjetas</span>
+    </div>
+  </header>
+  <p class="live" role="status" aria-live="polite"></p>
+
+  <ol class="cards" aria-label="Tarjetas de Mi panel">
+    <!-- 1 · Consulta · bar chart -->
+    <li class="pcard">
+      <div class="pc-head">
+        <div class="t">
+          <p class="eyebrow kind" data-ic="bubble">Consulta <i class="mk">3</i></p>
+          <h2 class="pc-title">Gap de Revenue vs plan por Sub-CG</h2>
+          <div class="rename"><input class="input" aria-label="Nombre de la tarjeta" maxlength="120"><button type="button" class="btn sm pri" data-act="rename-save">Guardar</button><button type="button" class="btn sm ghost" data-act="rename-cancel">Cancelar</button></div>
+          <p class="origin">De tu pregunta: «¿Cuál es el gap de Revenue frente a plan por Sub-CG?»</p>
+        </div>
+        <i class="mk">4</i>
+        <div class="has-menu">
+          <button type="button" class="iconbtn sm" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de la tarjeta «Gap de Revenue vs plan por Sub-CG»" data-ic="dots"></button>
+          <div class="menu" role="menu">
+            <button type="button" class="mi" role="menuitem" data-act="rename" data-ic="edit">Cambiar nombre</button>
+            <button type="button" class="mi" role="menuitem" data-act="up" data-ic="up">Subir</button>
+            <button type="button" class="mi" role="menuitem" data-act="down" data-ic="down">Bajar</button>
+            <div class="msep" role="separator"></div>
+            <button type="button" class="mi" role="menuitem" data-act="del" data-ic="trash">Quitar del panel</button>
+          </div>
+        </div>
+      </div>
+      <div class="confirm" role="group" aria-label="Confirmar quitar"><p>¿Quitar esta tarjeta de tu panel? Solo se borra la tarjeta: la conversación sigue en tu historial de Consulta.</p><button type="button" class="btn sm" data-act="del-ok">Quitar del panel</button> <button type="button" class="btn sm ghost" data-act="del-cancel">Cancelar</button></div>
+      <div class="pc-body">
+        <div class="loading"><div class="sk" style="height:16px;width:40%"></div><div class="sk" style="height:120px;margin-top:12px"></div><p class="cap muted" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><span class="spin" aria-hidden="true"></span>Recalculando con el cierre Sep FY27…</p></div>
+        <p class="cap" style="margin:0 0 12px;font-weight:600">Revenue B/(W) Plan por Sub-CG (k$)</p>
+        <div class="chart" role="img" aria-label="Gráfico de barras: Revenue B/(W) Plan por Sub-CG, 5 puntos, unidad k$. Usa «Ver datos» para la tabla.">
+          <span class="lb">Life Sciences</span><span class="tr"><span class="b" style="right:40%;width:56%"></span></span><span class="v num">−1.842</span>
+          <span class="lb">Consumer</span><span class="tr"><span class="b" style="right:40%;width:33.6%"></span></span><span class="v num">−1.106</span>
+          <span class="lb">I&amp;S</span><span class="tr"><span class="b" style="right:40%;width:18.6%"></span></span><span class="v num">−612</span>
+          <span class="lb">Portugal</span><span class="tr"><span class="b" style="left:60%;width:6.5%"></span></span><span class="v num">+214</span>
+          <span class="lb">Top Client</span><span class="tr"><span class="b" style="left:60%;width:12.1%"></span></span><span class="v num">+398</span>
+          <span></span><span class="axis"><span>peor que plan</span><span>0 = plan</span><span>mejor que plan</span></span><span></span>
+        </div>
+        <details style="margin-top:8px"><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Ver datos</summary>
+          <div class="hscroll" style="margin-top:8px"><table class="tbl"><thead><tr><th>Sub-CG</th><th class="r">Revenue B/(W) Plan (k$)</th></tr></thead><tbody>
+            <tr><td>Life Sciences</td><td class="r num neg">▼ −1.842,00 k$</td></tr><tr><td>Consumer</td><td class="r num neg">▼ −1.106,00 k$</td></tr><tr><td>I&amp;S</td><td class="r num neg">▼ −612,00 k$</td></tr><tr><td>Portugal</td><td class="r num pos">▲ +214,00 k$</td></tr><tr><td>Top Client</td><td class="r num pos">▲ +398,00 k$</td></tr>
+          </tbody></table></div>
+        </details>
+      </div>
+      <div class="pc-foot"><span>Cierre Sep FY27 · recalculada hoy, 09:14</span><span class="sp"></span><a class="link" href="consulta-anadir.html">Abrir en Consulta <svg class="i s12" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <details class="how" open><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Cómo se calculó <i class="mk">5</i></summary>
+        <dl>
+          <dt>Entendido</dt><dd>Revenue B/(W) Plan por Sub-CG, todo SPP PRD, cierre cargado</dd>
+          <dt>Supuesto</dt><dd>B/(W) Plan estándar (real − plan). La hoja Summary del PRD usa Operations.</dd>
+          <dt>Perímetro</dt><dd>Todo SPP PRD · sin filtros (sigue al cierre cargado)</dd>
+          <dt>Medida</dt><dd>Revenue B/(W) Plan (k$)</dd>
+          <dt>Filas</dt><dd class="num">4.812 filas de Book1</dd>
+          <dt>Fuente</dt><dd>Vista Sub CG del motor · carga <span class="num">book1-sep-fy27 (14 oct)</span></dd>
+          <dt>Llamadas al motor</dt><dd><code>1 consulta · query {"measure":"Revenue B/(W) Plan","by":"Sub-CG"}</code></dd>
+          <dt>Guardada</dt><dd>3 oct 2026, desde Consulta (la definición, no las cifras)</dd>
+        </dl>
+      </details>
+    </li>
+
+    <!-- 2 · Consulta · table -->
+    <li class="pcard">
+      <div class="pc-head">
+        <div class="t">
+          <p class="eyebrow kind" data-ic="bubble">Consulta</p>
+          <h2 class="pc-title">¿Qué clientes explican la caída de Sales vs plan en Life Sciences?</h2>
+          <div class="rename"><input class="input" aria-label="Nombre de la tarjeta" maxlength="120"><button type="button" class="btn sm pri" data-act="rename-save">Guardar</button><button type="button" class="btn sm ghost" data-act="rename-cancel">Cancelar</button></div>
+          <p class="origin">De tu pregunta (título original)</p>
+        </div>
+        <div class="has-menu">
+          <button type="button" class="iconbtn sm" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de la tarjeta" data-ic="dots"></button>
+          <div class="menu" role="menu">
+            <button type="button" class="mi" role="menuitem" data-act="rename" data-ic="edit">Cambiar nombre</button>
+            <button type="button" class="mi" role="menuitem" data-act="up" data-ic="up">Subir</button>
+            <button type="button" class="mi" role="menuitem" data-act="down" data-ic="down">Bajar</button>
+            <div class="msep" role="separator"></div>
+            <button type="button" class="mi" role="menuitem" data-act="del" data-ic="trash">Quitar del panel</button>
+          </div>
+        </div>
+      </div>
+      <div class="confirm" role="group" aria-label="Confirmar quitar"><p>¿Quitar esta tarjeta de tu panel? Solo se borra la tarjeta: la conversación sigue en tu historial de Consulta.</p><button type="button" class="btn sm" data-act="del-ok">Quitar del panel</button> <button type="button" class="btn sm ghost" data-act="del-cancel">Cancelar</button></div>
+      <div class="pc-body">
+        <div class="loading"><div class="sk" style="height:32px"></div><div class="sk" style="height:32px;margin-top:4px"></div><div class="sk" style="height:32px;margin-top:4px"></div><p class="cap muted" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><span class="spin" aria-hidden="true"></span>Recalculando con el cierre Sep FY27…</p></div>
+        <div class="hscroll">
+          <table class="tbl">
+            <caption class="sr">Clientes de Life Sciences ordenados por Sales B/(W) Plan</caption>
+            <thead><tr><th>Cliente</th><th class="r">Sales (k$)</th><th class="r">Sales B/(W) Plan (k$)</th><th class="r" title="B2B = Sales / Revenue. Es un número, no un porcentaje.">B2B</th></tr></thead>
+            <tbody>
+              <tr><td>Cliente A</td><td class="r num">1.204,50</td><td class="r num neg">▼ −842,10</td><td class="r num">0,45</td></tr>
+              <tr><td>Cliente B</td><td class="r num">986,00</td><td class="r num neg">▼ −512,40</td><td class="r num">0,61</td></tr>
+              <tr><td>Cliente C</td><td class="r num">610,25</td><td class="r num neg">▼ −301,75</td><td class="r num">0,38</td></tr>
+              <tr><td>Cliente D</td><td class="r num">402,80</td><td class="r num neg">▼ −188,20</td><td class="r num">0,52</td></tr>
+              <tr><td>Cliente E</td><td class="r num">355,10</td><td class="r num neg">▼ −97,60</td><td class="r num">0,71</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cap muted" style="margin:8px 0 0">5 de 23 clientes de Life Sciences, de peor a mejor B/(W) Plan · B2B = Sales / Revenue (número, no %)</p>
+      </div>
+      <div class="pc-foot"><span>Cierre Sep FY27 · recalculada hoy, 09:14</span><span class="sp"></span><a class="link" href="consulta-anadir.html">Abrir en Consulta <svg class="i s12" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <details class="how"><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Cómo se calculó</summary>
+        <dl><dt>Perímetro</dt><dd>Sub-CG = Life Sciences</dd><dt>Medidas</dt><dd>Sales (k$) · Sales B/(W) Plan (k$) · B2B (número)</dd><dt>Filas</dt><dd class="num">1.377 filas de Book1</dd><dt>Guardada</dt><dd>21 oct 2026, desde Consulta</dd></dl>
+      </details>
+    </li>
+
+    <!-- 3 · Lente Responsable = NS -->
+    <li class="pcard">
+      <div class="pc-head">
+        <div class="t">
+          <p class="eyebrow kind" data-ic="lens">Lente · Responsable <i class="mk">6</i></p>
+          <h2 class="pc-title">Cartera de NS</h2>
+          <div class="rename"><input class="input" aria-label="Nombre de la tarjeta" maxlength="120"><button type="button" class="btn sm pri" data-act="rename-save">Guardar</button><button type="button" class="btn sm ghost" data-act="rename-cancel">Cancelar</button></div>
+          <p class="origin" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Lente Responsable · cabecera <span class="chip"><span class="k">Responsable:</span> NS</span></p>
+        </div>
+        <div class="has-menu">
+          <button type="button" class="iconbtn sm" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de la tarjeta «Cartera de NS»" data-ic="dots"></button>
+          <div class="menu" role="menu">
+            <button type="button" class="mi" role="menuitem" data-act="rename" data-ic="edit">Cambiar nombre</button>
+            <button type="button" class="mi" role="menuitem" data-act="up" data-ic="up">Subir</button>
+            <button type="button" class="mi" role="menuitem" data-act="down" data-ic="down">Bajar</button>
+            <div class="msep" role="separator"></div>
+            <button type="button" class="mi" role="menuitem" data-act="del" data-ic="trash">Quitar del panel</button>
+          </div>
+        </div>
+      </div>
+      <div class="confirm" role="group" aria-label="Confirmar quitar"><p>¿Quitar esta tarjeta de tu panel? La lente no cambia: solo se borra la tarjeta.</p><button type="button" class="btn sm" data-act="del-ok">Quitar del panel</button> <button type="button" class="btn sm ghost" data-act="del-cancel">Cancelar</button></div>
+      <div class="pc-body">
+        <div class="loading"><div class="sk" style="height:72px"></div><p class="cap muted" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><span class="spin" aria-hidden="true"></span>Recalculando con el cierre Sep FY27…</p></div>
+        <div class="kpis">
+          <article class="kpi" aria-label="Revenue"><p class="eyebrow">Revenue</p><p class="val num">4.812,40 k$</p>
+            <dl><div><dt>vs plan (estándar)</dt><dd class="num neg">▼ −386,20 k$ · −7,43 %</dd></div><div><dt>vs LFY</dt><dd class="num pos">▲ +3,10 %</dd></div><div><dt class="cap">GILC en moneda local (+138,90 k€)</dt></div></dl></article>
+          <article class="kpi" aria-label="CCI%"><p class="eyebrow">CCI%</p><p class="val num">27,80 %</p>
+            <dl><div><dt>vs plan</dt><dd class="num neg">▼ −1,40 pp</dd></div><div><dt>vs LFY</dt><dd class="num neg">▼ −0,60 pp</dd></div></dl></article>
+          <article class="kpi" aria-label="Sales"><p class="eyebrow">Sales</p><p class="val num">2.140,00 k$</p>
+            <dl><div><dt>vs plan (estándar)</dt><dd class="num neg">▼ −640,00 k$ · −23,02 %</dd></div><div><dt>vs LFY</dt><dd class="num pos">▲ +5,20 %</dd></div><div><dt class="cap">GILC en moneda local (+102,30 k€)</dt></div></dl></article>
+          <article class="kpi" aria-label="Missing Rev"><p class="eyebrow">Missing Rev</p><p class="val num">96,50 k$</p>
+            <dl><div><dt>pendiente en</dt><dd class="num">3 clientes</dd></div></dl></article>
+        </div>
+      </div>
+      <div class="pc-foot"><span>Cierre Sep FY27 · recalculada hoy, 09:14</span><span class="sp"></span><a class="link" href="lens-anadir.html">Abrir la lente con estos filtros <svg class="i s12" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <details class="how"><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Cómo se calculó</summary>
+        <dl><dt>Perímetro</dt><dd>Lente Responsable · Responsable = NS</dd><dt>Sección</dt><dd>Cabecera (4 KPI de la lente)</dd><dt>Notas</dt><dd>vs LFY = GILC en moneda local (k€). Umbrales de alerta provisionales (D5).</dd><dt>Filas</dt><dd class="num">1.126 filas de Book1</dd><dt>Guardada</dt><dd>9 oct 2026, desde la lente</dd></dl>
+      </details>
+    </li>
+
+    <!-- 4 · stale -->
+    <li class="pcard">
+      <div class="pc-head">
+        <div class="t">
+          <p class="eyebrow kind" data-ic="bubble">Consulta</p>
+          <h2 class="pc-title">¿Cómo va Cliente F frente a plan este año?</h2>
+          <div class="rename"><input class="input" aria-label="Nombre de la tarjeta" maxlength="120"><button type="button" class="btn sm pri" data-act="rename-save">Guardar</button><button type="button" class="btn sm ghost" data-act="rename-cancel">Cancelar</button></div>
+          <p class="origin">De tu pregunta (título original)</p>
+        </div>
+        <div class="has-menu">
+          <button type="button" class="iconbtn sm" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de la tarjeta" data-ic="dots"></button>
+          <div class="menu" role="menu">
+            <button type="button" class="mi" role="menuitem" data-act="rename" data-ic="edit">Cambiar nombre</button>
+            <button type="button" class="mi" role="menuitem" data-act="up" data-ic="up">Subir</button>
+            <button type="button" class="mi" role="menuitem" data-act="down" data-ic="down">Bajar</button>
+            <div class="msep" role="separator"></div>
+            <button type="button" class="mi" role="menuitem" data-act="del" data-ic="trash">Quitar del panel</button>
+          </div>
+        </div>
+      </div>
+      <div class="confirm" role="group" aria-label="Confirmar quitar"><p>¿Quitar esta tarjeta de tu panel?</p><button type="button" class="btn sm" data-act="del-ok">Quitar del panel</button> <button type="button" class="btn sm ghost" data-act="del-cancel">Cancelar</button></div>
+      <div class="pc-body">
+        <div class="loading"><div class="sk" style="height:56px"></div><p class="cap muted" style="display:flex;gap:8px;align-items:center;margin:12px 0 0"><span class="spin" aria-hidden="true"></span>Recalculando con el cierre Sep FY27…</p></div>
+        <div class="stale-box" role="note">
+          <svg class="i s20" aria-hidden="true"><use href="#i-info"/></svg>
+          <div>
+            <p style="margin:0"><b>Esta tarjeta ya no se puede recalcular: «Cliente F» no está en el cierre Sep FY27.</b> <i class="mk">7</i></p>
+            <p class="cap" style="margin:4px 0 12px">No mostramos la última cifra conocida, porque sería de otro cierre. Si el cliente ha cambiado de nombre o de perímetro, pregúntalo de nuevo y guarda la respuesta nueva.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="consulta-anadir.html">Preguntar de nuevo en Consulta</a><button type="button" class="btn sm ghost" data-act="del">Quitar del panel</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="pc-foot"><span>Cierre Sep FY27 · último intento hoy, 09:14</span></div>
+      <details class="how"><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Qué guarda esta tarjeta</summary>
+        <dl><dt>Perímetro</dt><dd>Cliente = Cliente F</dd><dt>Medidas</dt><dd>Revenue B/(W) Plan (k$) · Sales B/(W) Plan (k$)</dd><dt>Guardada</dt><dd>2 sep 2026, desde Consulta, con el cierre Ago FY27</dd></dl>
+      </details>
+    </li>
+  </ol>
+  <p class="cap muted" style="margin-top:16px"><i class="mk">8</i>El orden es el tuyo: cámbialo con «Subir» y «Bajar» en el menú de cada tarjeta.</p>
+</template>
+
+<section class="art">
+  <div class="art-main">
+    <p class="plate"><b>1 · Mi panel con 4 tarjetas</b><code>/mi-panel</code><span>entra desde la barra lateral: Panel › Mi panel</span>
+      <span class="statesw" role="group" aria-label="Estado del wireframe">Estado:
+        <button type="button" data-act="state" data-state="ok" aria-pressed="true">Recalculado</button>
+        <button type="button" data-act="state" data-state="loading" aria-pressed="false">Recalculando</button></span></p>
+    <div class="frames">
+      <div class="fw"><p class="cap-chrome">1440 · escritorio</p><div class="frame w1440" data-tpl="t-panel" data-shell="page" data-active="mipanel" data-navmk="1"></div></div>
+      <div class="fw"><p class="cap-chrome">390 · móvil (pulsa «Menú»)</p><div class="frame w390" data-tpl="t-panel" data-shell="page" data-active="mipanel" data-navmk="1"></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>1 · Mi panel con 4 tarjetas</h4>
+    <ol>
+      <li>«Mi panel» es la primera fila del grupo «Panel» que ya existe. No hay sección ni barra nueva, y está a un clic desde cualquier página (el CG Lead abandona con más de 2). <span class="ref">P-01, P-02</span></li>
+      <li>El cierre aparece una vez arriba, en una píldora, y otra en cada pie: ninguna tarjeta parece una foto. El contador «n de 50» anuncia el límite antes de llegar a él. <span class="ref">P-12, ADR-0042 §4</span></li>
+      <li>Tipo + título renombrable + <b>línea de origen inmutable</b>. Si renombras (prueba con el menú), el origen sigue diciendo de qué pregunta salió la tarjeta. Si el título es la pregunta, el origen se acorta a «De tu pregunta (título original)». <span class="ref">P-08</span></li>
+      <li>Las acciones van en un menú «⋯» (con icono SVG): Cambiar nombre (en línea; Intro guarda, Esc cancela) · Subir · Bajar · Quitar del panel (confirmación dentro de la tarjeta, sin modal). Subir está desactivado en la primera tarjeta y Bajar en la última. <span class="ref">P-11</span></li>
+      <li>«Cómo se calculó» usa el mismo desplegable que una respuesta: entendido, supuesto (B/(W) estándar frente a Operations), perímetro, medida, filas, fuente y llamadas al motor. La fecha de guardado solo aparece aquí, nunca junto a una cifra. <span class="ref">ADR-0042 §6</span></li>
+      <li>La tarjeta de lente se distingue por la forma: icono de rejilla, chips de filtro de solo lectura (sin ×), los 4 KPI en banda, a tamaño de título, con vs plan y vs LFY, sin cifra héroe, y «Abrir la lente con estos filtros». vs LFY lleva siempre «GILC en moneda local (k€)», nunca junto a un k$. <span class="ref">P-09</span></li>
+      <li>Tarjeta que no se puede recalcular: el mensaje del backend tal cual, la frase «No mostramos la última cifra conocida» y <b>ninguna cifra</b>. Usa la caja discontinua de las lentes vacías, no colores de alerta ni de dinero. La tarjeta conserva su posición. <span class="ref">P-10</span></li>
+      <li>Una sola columna en el orden del usuario. Subir y Bajar anuncian «movida a la posición n de N» (región en vivo). Con dos columnas, «subir» sería ambiguo y la tabla no cabría. <span class="ref">P-11</span></li>
+      <li>Estado «Recalculando» (botón del rótulo): cada tarjeta se recalcula por separado (una ejecución del motor por tarjeta, ISSUE-182), así que cada una tiene su esqueleto y su etiqueta honesta. Nunca se bloquea la página entera. <span class="ref">P-12</span></li>
+      <li>Gráfico: la serie va en el acento (no se usan colores de dinero, regla de ChartBlock), las etiquetas son compactas y la cifra exacta, con 2 decimales y su unidad, está en «Ver datos». B2B se muestra como número (0,45), nunca como %.</li>
+    </ol>
+  </aside>
+</section>
+
+<p class="board-foot">PLACEHOLDER: todas las cifras, los nombres de cliente («Cliente A»…), las horas y los recuentos de filas se han inventado para este wireframe y no proceden del cierre real. Diseño: <a href="mi-panel-placement.md">mi-panel-placement.md</a>.</p>
+<script src="mi-panel.js"></script>
+</body>
+</html>

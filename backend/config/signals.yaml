@@ -1,0 +1,65 @@
+# Señales de lente (ADR-0026, docs/design/16-LENS-DESIGNS.md): reglas DETERMINISTAS por cuenta / cluster / bloque.
+# Una señal nueva = una entrada aquí, cero código (mismo criterio que alerts.yaml, NFR-08).
+# Todas son "señal, no predicción" y PROVISIONALES: umbrales de la v1 del diseño, sin validar por negocio (D5).
+#
+# applies_to : account | cluster | block   (a qué sujetos se evalúa la señal)
+# all / any  : condiciones {metric, op, value}; metric del catálogo de abajo; op: < <= > >= ==; se cumplen todas / alguna
+# severity   : REVISAR | ALERTA (fija por señal en v1)
+# detail     : plantilla; {<metric>} = cifra con unidad (V.display), {t0},{t1}.. = umbral de la condición n con su unidad
+#
+# Catálogo de métricas (las calcula app/lenses/signals.py a partir del motor, nunca el frontend):
+#   cci_pct, cci_bw_plan_pp (fracción = pp), b2b (ratio), backlog_months (Current FY Backlog / Revenue del mes, aprox.),
+#   missing_rev (k$), rev_gilc (ratio, solo con GILC significativo), top3_share / top5_share (ratio), revenue (k$),
+#   rev_bw_plan_pct (Revenue B/(W) Plan / plan, ratio; el mismo cociente que la regla rev-vs-plan)
+version: 1
+status: provisional
+disclaimer: "señal, no predicción"
+months_basis: "aprox., con el Revenue de Sep"
+signals:
+  - id: margin-down
+    label: "Margen bajo plan"
+    applies_to: [account, cluster]
+    severity: REVISAR
+    all:
+      - {metric: cci_bw_plan_pp, op: "<", value: -0.02}
+    detail: "CCI% {cci_pct}: {cci_bw_plan_pp} frente a plan (umbral {t0})"
+  - id: rev-below-plan
+    label: "Revenue bajo plan"
+    applies_to: [account, cluster]
+    severity: REVISAR
+    # mismo umbral que la regla rev-vs-plan de alerts.yaml (-5 %); sin min_abs: a nivel cuenta las alertas están
+    # desactivadas (S5) y esta señal es la que evita que una cuenta a -24 % salga "Sin señales" (A4c)
+    all:
+      - {metric: rev_bw_plan_pct, op: "<", value: -0.05}
+    detail: "Revenue {rev_bw_plan_pct} frente al plan (umbral {t0})"
+  - id: weak-book
+    label: "Cartera débil"
+    applies_to: [account]
+    severity: REVISAR
+    all:
+      - {metric: b2b, op: "<", value: 0.5}
+      - {metric: backlog_months, op: "<", value: 6}
+    detail: "B2B {b2b} (umbral {t0}) y {backlog_months} de backlog (umbral {t1}, aprox., con el Revenue de Sep)"
+  - id: unbilled
+    label: "Facturación pendiente"
+    applies_to: [account, block]
+    severity: REVISAR
+    all:
+      - {metric: missing_rev, op: ">", value: 100}
+    detail: "Missing Rev {missing_rev} (umbral {t0})"
+  - id: no-growth
+    label: "Sin crecimiento"
+    applies_to: [account]
+    severity: REVISAR
+    all:
+      - {metric: rev_gilc, op: "<", value: 0}
+    detail: "Rev GILC% {rev_gilc} con base significativa"
+  - id: concentration
+    label: "Concentración"
+    applies_to: [cluster]
+    severity: REVISAR
+    # El mínimo de cuentas con Revenue (con menos, "las 3 primeras pesan > 60 %" es aritmética, no un hallazgo) es el
+    # parámetro general `concentration_min_accounts` de params.yaml, editable en /config (lo aplica app/lenses/clusters.py)
+    all:
+      - {metric: top3_share, op: ">", value: 0.6}
+    detail: "Las 3 primeras cuentas pesan {top3_share} del Revenue (umbral {t0})"

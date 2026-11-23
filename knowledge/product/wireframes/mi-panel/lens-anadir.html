@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lente · Añadir a mi panel</title>
+<link rel="stylesheet" href="mi-panel.css">
+</head>
+<body class="board">
+
+<template id="t-lens">
+  <nav class="ltabs" aria-label="Nivel de gestión">
+    <a href="#" data-nolink>CG Lead</a><a href="#" data-nolink>Top Clients</a><a href="#" data-nolink>Clusters</a><a href="#" data-nolink>Mid Market</a><a href="#" aria-current="page">Responsable</a>
+  </nav>
+
+  <div class="pinbox">
+    <header class="phead">
+      <div class="txt">
+        <p class="eyebrow">Resumen · Responsable</p>
+        <h1 class="h1">Mi cartera</h1>
+        <p style="margin:8px 0 0;max-width:80ch;font-weight:500">El bloque <span class="blk">NS</span> va <span class="num">−386,20 k$</span> de Revenue frente a plan; la caída de Sales (<span class="num">−640,00 k$</span>) es la primera tarea de la semana.</p>
+        <p class="lede-p">¿Qué tengo que hacer esta semana en mi cartera?</p>
+      </div>
+      <div class="act">
+        <i class="mk">1</i>
+        <button type="button" class="btn pin-idle" data-act="pin-lens" data-ic="pin">Añadir a mi panel</button>
+        <a class="btn on pin-done" href="mi-panel.html" data-ic="check" aria-label="En tu panel: abrir Mi panel">En tu panel</a>
+        <span class="cap muted pin-idle" style="max-width:28ch;text-align:right">Guarda la cabecera con los filtros de ahora</span>
+      </div>
+    </header>
+    <p class="status-line" role="status" style="margin:-12px 0 16px"><i class="mk">2</i><span>Añadida a Mi panel: <b class="what ink"></b> (cabecera). Se recalcula con cada cierre; no guarda las cifras de hoy.</span><a class="link" href="mi-panel.html">Abrir Mi panel <svg class="i s12" aria-hidden="true"><use href="#i-arrow"/></svg></a><button type="button" class="link" data-act="pin-undo">Deshacer</button></p>
+  </div>
+  <p class="live" role="status" aria-live="polite"></p>
+
+  <form class="fhead" role="search" aria-label="Filtros" onsubmit="return false" style="margin-bottom:24px">
+    <div class="fgroup" role="group" aria-label="Perímetro">
+      <div class="field"><span class="eyebrow">Responsable <i class="mk">3</i></span>
+        <div class="seg" role="radiogroup" aria-label="Responsable" data-key="block">
+          <button type="button" role="radio" aria-checked="true" tabindex="0">NS</button><button type="button" role="radio" aria-checked="false" tabindex="-1">JMP</button><button type="button" role="radio" aria-checked="false" tabindex="-1">AM</button><button type="button" role="radio" aria-checked="false" tabindex="-1">JC</button><button type="button" role="radio" aria-checked="false" tabindex="-1">RG</button><button type="button" role="radio" aria-checked="false" tabindex="-1">LV</button><button type="button" role="radio" aria-checked="false" tabindex="-1">MT</button>
+        </div></div>
+      <div class="field"><label class="eyebrow">Sub-Ind</label><select class="select"><option>Todos</option><option>Sub-Ind 1</option><option>Sub-Ind 2</option></select></div>
+    </div>
+    <div class="fgroup" role="group" aria-label="Periodo">
+      <div class="field"><span class="eyebrow">Trimestre / Mes</span>
+        <div class="seg" role="radiogroup" aria-label="Trimestre / Mes" data-key="period">
+          <button type="button" role="radio" aria-checked="true" tabindex="0">Todos</button><button type="button" role="radio" aria-checked="false" tabindex="-1">Q1</button><button type="button" role="radio" aria-checked="false" tabindex="-1">Jul</button><button type="button" role="radio" aria-checked="false" tabindex="-1">Ago</button><button type="button" role="radio" aria-checked="false" tabindex="-1">Sep</button>
+        </div></div>
+    </div>
+    <div class="fgroup"><button type="button" class="btn" data-ic="chevd">Más filtros</button></div>
+    <span class="cap muted" style="margin-left:auto;padding-bottom:10px">Sin filtros</span>
+  </form>
+
+  <section class="sec" aria-label="Indicadores clave" style="border-top:0;padding-top:0">
+    <p class="eyebrow" style="margin-bottom:12px">Cabecera · lo que guarda «Añadir a mi panel» <i class="mk">4</i></p>
+    <div class="kpis">
+      <article class="kpi"><p class="eyebrow">Revenue</p><p class="num hero">4.812,40 k$</p>
+        <dl><div><dt>vs plan (estándar)</dt><dd class="num neg">▼ −386,20 k$ · −7,43 %</dd></div><div><dt>vs LFY</dt><dd class="num pos">▲ +3,10 %</dd></div><div><dt class="cap">GILC en moneda local (+138,90 k€)</dt></div></dl></article>
+      <article class="kpi"><p class="eyebrow">CCI%</p><p class="val num">27,80 %</p><dl><div><dt>vs plan</dt><dd class="num neg">▼ −1,40 pp</dd></div><div><dt>vs LFY</dt><dd class="num neg">▼ −0,60 pp</dd></div></dl></article>
+      <article class="kpi"><p class="eyebrow">Sales</p><p class="val num">2.140,00 k$</p><dl><div><dt>Rendimiento</dt><dd class="num neg">▼ −640,00 k$ (−23,02 %)</dd></div><div><dt>vs LFY</dt><dd class="num pos">▲ +5,20 %</dd></div></dl></article>
+      <article class="kpi"><p class="eyebrow">Missing Rev</p><p class="val num">96,50 k$</p><dl><div><dt>pendiente en</dt><dd class="num">3 clientes</dd></div></dl></article>
+    </div>
+  </section>
+
+  <div class="lanes">
+    <div>
+      <section class="sec"><h2>Mis clientes</h2><p class="cap muted" style="margin:2px 0 12px">Clientes del bloque <span class="blk">NS</span>, de peor a mejor Revenue vs plan</p>
+        <div class="hscroll"><table class="tbl"><thead><tr><th>Cliente</th><th class="r">Revenue (k$)</th><th class="r">vs plan (k$)</th><th class="r">Missing Rev (k$)</th></tr></thead><tbody>
+          <tr><td>Cliente G</td><td class="r num">1.310,20</td><td class="r num neg">▼ −214,60</td><td class="r num">48,00</td></tr>
+          <tr><td>Cliente H</td><td class="r num">902,75</td><td class="r num neg">▼ −120,30</td><td class="r num">32,50</td></tr>
+          <tr><td>Cliente J</td><td class="r num">688,40</td><td class="r num neg">▼ −51,30</td><td class="r num">16,00</td></tr>
+          <tr><td>Cliente K</td><td class="r num">540,00</td><td class="r num pos">▲ +12,40</td><td class="r num">0,00</td></tr>
+        </tbody></table></div>
+        <details style="margin-top:8px"><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Cómo se calcula</summary></details>
+      </section>
+      <section class="sec"><h2>Mis acciones</h2>
+        <ul class="list" style="margin-top:12px"><li><span>Rellenar Missing Rev de Cliente G</span><span class="num muted">48,00 k$</span></li><li><span>Revisar la caída de Sales de Cliente H</span><span class="num neg">▼ −120,30 k$</span></li></ul>
+      </section>
+    </div>
+    <div>
+      <section class="sec"><h2>Mi bloque frente al total</h2>
+        <ul class="list" style="margin-top:12px"><li><span>Revenue del bloque sobre SPP PRD</span><span class="num">7,02 %</span></li><li><span>Sales del bloque sobre SPP PRD</span><span class="num">6,88 %</span></li><li><span>B2B del bloque</span><span class="num">0,44</span></li></ul>
+      </section>
+    </div>
+  </div>
+  <p class="cap muted" style="margin-top:16px">Umbrales de alerta provisionales (D5), pendientes de validar por negocio. <a class="link" href="#" data-nolink>Explorar el árbol completo →</a></p>
+</template>
+
+<section class="art">
+  <div class="art-main">
+    <p class="plate"><b>6 · Lente con filtros y «Añadir a mi panel»</b><code>/lens/responsable?block=NS</code><span>entra desde Panel › Resumen › pestaña Responsable</span></p>
+    <div class="frames">
+      <div class="fw"><p class="cap-chrome">1440 · escritorio (añade NS y cambia a JC)</p><div class="frame w1440" data-tpl="t-lens" data-shell="page" data-active="resumen" data-user="ns.responsable"></div></div>
+      <div class="fw"><p class="cap-chrome">390 · móvil</p><div class="frame w390" data-tpl="t-lens" data-shell="page" data-active="resumen" data-user="ns.responsable"></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>6 · Lente antes de añadir</h4>
+    <ol>
+      <li>El botón va en la cabecera de la página, a la derecha del título (en el móvil, a todo el ancho debajo de la pregunta). Debajo, una línea dice qué guarda: «la cabecera con los filtros de ahora». No va en la barra de filtros porque es compartida con Alertas, Explorador y Missing Rev, y el botón se colaría en páginas sin lente. <span class="ref">P-06</span></li>
+      <li>(Ver paso 7.) La confirmación es la misma que en Consulta: un patrón, dos sitios. <span class="ref">P-07</span></li>
+      <li>La definición depende de los filtros. Prueba: añade con NS, cambia a JC (o el periodo a Q1) y el botón vuelve a «Añadir a mi panel»; vuelve a NS y dice «En tu panel». Así se enseña que se guarda <i>esta vista con estos filtros</i>, sin explicarlo en un texto. <span class="ref">P-06</span></li>
+      <li>Se guarda <b>una sección</b>, la cabecera (<code>section_id</code> = cabecera por defecto). No se guarda la lente entera: el panel no debe ser una copia peor de la lente. La cifra héroe de Revenue solo existe aquí; en el panel, los KPI van a tamaño de título. <span class="ref">P-09, riesgo 1</span></li>
+      <li>Supuesto, señalado: el enunciado hablaba de «lente CG Lead filtrada por NS», pero en el código el filtro Responsable = NS solo existe en la lente Responsable (<code>LENS_FILTERS</code>). CG Lead solo tiene Sub-CG. Lo dibujamos sobre Responsable. Ver la pregunta abierta 1.</li>
+    </ol>
+  </aside>
+</section>
+
+<section class="art">
+  <div class="art-main">
+    <p class="plate"><b>7 · Lente: añadida a Mi panel</b><code>/lens/responsable?block=NS</code><span>tras pulsar «Añadir a mi panel»</span></p>
+    <div class="frames">
+      <div class="fw"><p class="cap-chrome">1440 · escritorio</p><div class="frame w1440" data-tpl="t-lens" data-shell="page" data-active="resumen" data-user="ns.responsable" data-pins="Responsable = NS" data-pinned="Lente Responsable · Responsable = NS"></div></div>
+      <div class="fw"><p class="cap-chrome">390 · móvil</p><div class="frame w390" data-tpl="t-lens" data-shell="page" data-active="resumen" data-user="ns.responsable" data-pins="Responsable = NS" data-pinned="Lente Responsable · Responsable = NS"></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>7 · Confirmación en la lente</h4>
+    <ol>
+      <li>«En tu panel» (estado de selección, enlace a Mi panel) sustituye al botón; la ayuda «Guarda la cabecera…» desaparece. <span class="ref">P-07</span></li>
+      <li>La línea de estado repite la línea de origen exacta que verá la tarjeta («Lente Responsable · Responsable = NS»): lo que confirmas es lo que te encontrarás. Debajo están «Abrir Mi panel» y «Deshacer». <span class="ref">P-07, P-08</span></li>
+      <li>Si se fijan filtros de periodo (p. ej. Q1), salen en la línea de origen y la tarjeta se queda en Q1 aunque cambie el cierre. Sin periodo, sigue al cierre. <span class="ref">riesgo 4</span></li>
+    </ol>
+  </aside>
+</section>
+
+<p class="board-foot">PLACEHOLDER: cifras, clientes («Cliente G»…) y los códigos de bloque JMP/AM/JC/RG/LV/MT son ejemplos; los 7 bloques reales salen de K-018 y los nombres de Usuarios y bloques. Diseño: <a href="mi-panel-placement.md">mi-panel-placement.md</a>.</p>
+<script src="mi-panel.js"></script>
+</body>
+</html>

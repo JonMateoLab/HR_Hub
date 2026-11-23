@@ -1,0 +1,92 @@
+# Lentes del portal (FR-06, TDS §8). Una lente = una o más partes (vistas del motor) + niveles con nombre por profundidad.
+# composite: true  -> la raíz agrupa varias partes y el primer segmento de la ruta es la etiqueta de la parte.
+# base_path        -> la lente es el subárbol de la vista en ese nodo (Top Clients = Sub-CG "Top Client" x Master Client).
+# card_source      -> parte (o "sum") de la que salen las tarjetas; siempre la variante estándar de B/(W) (ADR-0003).
+# layout/title/question/total_label -> página por lente (ADR-0026, docs/design/16-LENS-DESIGNS.md); {block} = bloque elegido
+# evaluate         -> si Diagnóstico evalúa las reglas sobre esa parte.
+lenses:
+  cg-lead:
+    layout: cg-lead
+    title: "Briefing de comité"
+    question: "¿Dónde estamos frente al plan, qué se tuerce y qué llevo al comité?"
+    total_label: "Total SPP PRD"
+    label: CG Lead
+    composite: true
+    card_source: Sub CG
+    root_label: CG Lead
+    coherence: {standard: Sub CG, operations: Summary}
+    reconciliation_sheets: [Summary, Sub CG]
+    parts:
+      - label: Sub CG
+        view: sub-cg
+        levels: [summary, sub_cg, client]
+        evaluate: true
+      - label: Summary
+        view: summary
+        levels: [summary_operations, service_dimension, service_group]
+        evaluate: false
+  top-clients:
+    layout: top-clients
+    title: "Salud de cuentas"
+    question: "¿Qué cuenta necesita atención y por qué?"
+    total_label: "Total Top Clients"
+    label: Top Clients
+    composite: false
+    card_source: Top Client
+    root_label: Top Client
+    reconciliation_sheets: [Sub CG]
+    parts:
+      - label: Top Client
+        view: sub-cg
+        base_path: [Top Client]
+        levels: [top_clients, client]
+        evaluate: true
+  clusters:
+    layout: clusters
+    title: "Posición por industria"
+    question: "¿Dónde gana y dónde pierde cada industria, y de qué depende?"
+    total_label: "Total Clusters"
+    label: Clusters
+    composite: false
+    card_source: Cluster
+    root_label: Cluster
+    reconciliation_sheets: [Cluster]
+    parts:
+      - label: Cluster
+        view: cluster
+        levels: [summary, sub_ind, cluster, client]
+        evaluate: true
+  mid-market:
+    layout: mid-market
+    title: "Cumplimiento y eficiencia"
+    question: "¿Cumplimos plan en la cola larga, dónde se escapa y qué hay que perseguir?"
+    total_label: "Total Mid Market"
+    label: Mid Market
+    composite: false
+    card_source: MM
+    root_label: Mid Market
+    reconciliation_sheets: [MM]
+    parts:
+      - label: MM
+        view: mm
+        levels: [summary, mm_cluster, segment, client]
+        evaluate: true
+  responsable:
+    layout: responsable
+    title: "Mi cartera"
+    question: "¿Cómo va mi cartera, qué clientes la explican y qué tengo que hacer esta semana?"
+    total_label: "Total {block}"
+    label: Responsable
+    composite: true
+    card_source: sum
+    root_label: Responsables (7 bloques)
+    block_order: [NS, JMP, AM, JC, BP, AG, MO]  # selector order; the first is the default block
+    reconciliation_sheets: [Responsable]
+    parts:
+      - {label: AG, view: responsable-ag, levels: [responsable_block, sub_ind, client], evaluate: true}
+      - {label: AM, view: responsable-am, levels: [responsable_block, sub_ind, client], evaluate: true}
+      - {label: BP, view: responsable-bp, levels: [responsable_block, sub_ind, client], evaluate: true}
+      - {label: JC, view: responsable-jc, levels: [responsable_block, sub_ind, client], evaluate: true}
+      - {label: JMP, view: responsable-jmp, levels: [responsable_block, sub_ind, client], evaluate: true}
+      - {label: MO, view: responsable-mo, levels: [responsable_block, sub_ind, client], evaluate: true}
+      - {label: NS, view: responsable-ns, levels: [responsable_block, sub_ind, client], evaluate: true}

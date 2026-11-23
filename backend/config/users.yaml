@@ -1,0 +1,14 @@
+# Roles locales (ADR-0027). Solo "admin" puede abrir /config y cambiar umbrales; el resto es "viewer".
+# SPP_ADMINS=usuario1,usuario2 (variable de entorno) sustituye a esta lista.
+# En Azure el rol sale de un grupo de seguridad de Entra (p. ej. SPP-Monitor-Admins) vía los claims `groups` / `roles`
+# del token (Easy Auth); este fichero solo rige en local.
+admins:
+  - k.telleria.kennedy
+
+# Perímetro del buzón de avisos (ADR-0033), por usuario: users.<login>.perimeter = all | lista de
+#   lens:<id> | block:<bloque de Responsable> | cluster:<etiqueta> | client:<etiqueta> | path:<etiqueta>
+# Sin `perimeter`, `lens` / `block` (ADR-0029) son el perímetro por defecto. Quien no figura aquí no recibe avisos.
+users:
+  k.telleria.kennedy:
+    role: admin
+    perimeter: all

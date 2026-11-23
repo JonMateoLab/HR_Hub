@@ -1,0 +1,288 @@
+source: Book1.xlsx / Sheet1, header row 1 (K-001)
+expected_columns: 95
+columns:
+- name: Industry
+  dtype: string
+  role: dimension
+- name: Growth Strategy
+  dtype: string
+  role: dimension
+- name: New Growth Strategy
+  dtype: string
+  role: dimension
+- name: Portfolio
+  dtype: string
+  role: dimension
+- name: G Bucket
+  dtype: string
+  role: dimension
+- name: Mid Market PRD Iberia
+  dtype: string
+  role: dimension
+- name: Sub-CG
+  dtype: string
+  role: dimension
+- name: Ind
+  dtype: string
+  role: dimension
+- name: Sub-Ind
+  dtype: string
+  role: dimension
+- name: Cluster
+  dtype: string
+  role: dimension
+- name: Segment
+  dtype: string
+  role: dimension
+- name: Segment Classification-NEW
+  dtype: string
+  role: dimension
+- name: Client Designation H1 Official (Acc Edge/Edge Gov)
+  dtype: string
+  role: dimension
+- name: MM-Cluster
+  dtype: string
+  role: dimension
+- name: Client Designation SepFY27 Review
+  dtype: string
+  role: dimension
+- name: B
+  dtype: string
+  role: dimension
+- name: Quarter
+  dtype: string
+  role: dimension
+- name: Month
+  dtype: string
+  role: dimension
+- name: Country/ Location
+  dtype: string
+  role: dimension
+- name: Client Group
+  dtype: string
+  role: dimension
+- name: Industry Segment
+  dtype: string
+  role: dimension
+- name: Industry oficial
+  dtype: string
+  role: dimension
+- name: Service Dimension
+  dtype: string
+  role: dimension
+- name: Type of Work
+  dtype: string
+  role: dimension
+- name: Service Group
+  dtype: string
+  role: dimension
+- name: Client Classification
+  dtype: string
+  role: dimension
+- name: Responsible Delivery
+  dtype: string
+  role: dimension
+- name: Master Client Level 1#
+  dtype: string
+  role: dimension
+- name: Master Client Level 1 Name
+  dtype: string
+  role: dimension
+- name: 'Master Client Level 2 #'
+  dtype: string
+  role: dimension
+- name: Master Client L2 Name
+  dtype: string
+  role: dimension
+- name: 'Customer #'
+  dtype: string
+  role: dimension
+- name: Customer Name
+  dtype: string
+  role: dimension
+- name: 'Master Contract #'
+  dtype: string
+  role: dimension
+- name: Master Contract Name
+  dtype: string
+  role: dimension
+- name: Contract Number
+  dtype: string
+  role: dimension
+- name: Contract Name
+  dtype: string
+  role: dimension
+- name: Business Activity L1
+  dtype: string
+  role: dimension
+- name: 'Parent WBS #'
+  dtype: string
+  role: dimension
+- name: Parent WBS
+  dtype: string
+  role: dimension
+- name: Sales
+  dtype: float
+  role: metric
+- name: Sales Restated
+  dtype: float
+  role: metric
+- name: Sales Prior Year
+  dtype: float
+  role: metric
+- name: Sales GILC
+  dtype: float
+  role: metric
+- name: Sales Plan
+  dtype: float
+  role: metric
+- name: Sales B/(W) Plan
+  dtype: float
+  role: metric
+- name: Sales B/(W) Plan Operations
+  dtype: float
+  role: metric
+- name: Sales Forecast
+  dtype: float
+  role: metric
+- name: Sales Gilc $ Variance Forecast
+  dtype: float
+  role: metric
+- name: Book to Bill
+  dtype: float
+  role: metric
+- name: Total Backlog
+  dtype: float
+  role: metric
+- name: Current FY Backlog
+  dtype: float
+  role: metric
+- name: Current FYQ1 Backlog
+  dtype: float
+  role: metric
+- name: Current FYQ2 Backlog
+  dtype: float
+  role: metric
+- name: Current FYQ3 Backlog
+  dtype: float
+  role: metric
+- name: Current FYQ4 Backlog
+  dtype: float
+  role: metric
+- name: Next FY Backlog
+  dtype: float
+  role: metric
+- name: Revenue
+  dtype: float
+  role: metric
+- name: Revenue Restated
+  dtype: float
+  role: metric
+- name: Revenue Prior Year
+  dtype: float
+  role: metric
+- name: Revenue GILC
+  dtype: float
+  role: metric
+- name: Revenue. Sharing
+  dtype: float
+  role: metric
+- name: Revenue Plan
+  dtype: float
+  role: metric
+- name: Revenue B/(W) Plan
+  dtype: float
+  role: metric
+- name: Revenue B/(W) Plan Operations
+  dtype: float
+  role: metric
+- name: Revenue Forecast
+  dtype: float
+  role: metric
+- name: Revenue Gilc $ Variance Forecast
+  dtype: float
+  role: metric
+- name: Contract CI
+  dtype: float
+  role: metric
+- name: Contract CI Prior Year
+  dtype: float
+  role: metric
+- name: Contract CI Plan
+  dtype: float
+  role: metric
+- name: Contract CI B/(W) Plan
+  dtype: float
+  role: metric
+- name: Contract CI B/(W) Plan Operations
+  dtype: float
+  role: metric
+- name: Contract CI Forecast
+  dtype: float
+  role: metric
+- name: Contract CI B/(W) Forecast
+  dtype: float
+  role: metric
+- name: Contract CI B/(W) Forecast Operations
+  dtype: float
+  role: metric
+- name: Total CCI % Backlog
+  dtype: float
+  role: metric
+- name: Current FY CCI % Backlog
+  dtype: float
+  role: metric
+- name: Current FYQ1 CCI % Backlog
+  dtype: float
+  role: metric
+- name: Current FYQ2 CCI % Backlog
+  dtype: float
+  role: metric
+- name: Current FYQ3 CCI % Backlog
+  dtype: float
+  role: metric
+- name: Current FYQ4 CCI % Backlog
+  dtype: float
+  role: metric
+- name: Next FY CCI % Backlog
+  dtype: float
+  role: metric
+- name: Business Development
+  dtype: float
+  role: metric
+- name: Overhead
+  dtype: float
+  role: metric
+- name: Market Unit Controllable Income
+  dtype: float
+  role: metric
+- name: Status
+  dtype: string
+  role: dimension
+- name: Contract review
+  dtype: string
+  role: dimension
+- name: Missing Revenues
+  dtype: float
+  role: metric
+- name: Missing CCI
+  dtype: float
+  role: metric
+- name: CTD Rev
+  dtype: float
+  role: metric
+- name: CTD Contract CI
+  dtype: float
+  role: metric
+- name: EAC Rev
+  dtype: float
+  role: metric
+- name: EAC Contract CI
+  dtype: float
+  role: metric
+- name: BD Plan
+  dtype: float
+  role: metric
+- name: BD Actual restated
+  dtype: float
+  role: metric

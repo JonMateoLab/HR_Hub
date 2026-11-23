@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta · Añadir a mi panel</title>
+<link rel="stylesheet" href="mi-panel.css">
+</head>
+<body class="board">
+
+<!-- Shared answer body: the verified v3 answer with a chart and its data (pin_formats = all, chart, table) -->
+<template id="t-chat">
+  <div class="chat">
+    <aside class="convs" aria-label="Conversaciones">
+      <button type="button" class="btn" style="width:100%;margin-bottom:12px">Nueva conversación</button>
+      <a class="conv on" href="#" data-nolink>Gap de Revenue por Sub-CG</a>
+      <a class="conv" href="#" data-nolink>Missing Rev por Service Group</a>
+      <a class="conv" href="#" data-nolink>Life Sciences: caída de Sales</a>
+      <a class="conv" href="#" data-nolink>Transportation en Mid Market</a>
+    </aside>
+    <div class="thread">
+      <div class="thead"><div class="col"><h1 style="margin:0;font-size:14px;font-weight:600">Consulta</h1><span class="cap muted">Cierre Sep FY27</span></div></div>
+      <div class="scroller">
+        <div class="col" style="padding-top:24px;padding-bottom:24px">
+          <p class="live" role="status" aria-live="polite"></p>
+          <ol class="list" style="display:flex;flex-direction:column;gap:16px;list-style:none" aria-label="Conversación">
+            <li style="display:flex;flex-direction:column;gap:16px;border:0;padding:0">
+              <div class="bubble">¿Cuál es el gap de Revenue frente a plan por Sub-CG?</div>
+              <article class="answer">
+                <details class="cap"><summary>He entendido…</summary><p class="cap muted" style="border-left:1px solid rgb(var(--rgb-hairline));padding-left:12px">Revenue B/(W) Plan por Sub-CG, todo SPP PRD, cierre Sep FY27.</p></details>
+                <p>En el cierre Sep FY27, Revenue va <b class="num">−2.948,00 k$</b> frente a plan en todo SPP PRD. Life Sciences explica la mayor parte (<span class="num">−1.842,00 k$</span>); Portugal y Top Client están por encima de plan.</p>
+                <div class="pcard" style="box-shadow:none;border-radius:8px;padding:16px">
+                  <p class="cap" style="margin:0 0 12px;font-weight:600">Revenue B/(W) Plan por Sub-CG (k$)</p>
+                  <div class="chart" role="img" aria-label="Gráfico de barras: Revenue B/(W) Plan por Sub-CG, 5 puntos, unidad k$.">
+                    <span class="lb">Life Sciences</span><span class="tr"><span class="b" style="right:40%;width:56%"></span></span><span class="v num">−1.842</span>
+                    <span class="lb">Consumer</span><span class="tr"><span class="b" style="right:40%;width:33.6%"></span></span><span class="v num">−1.106</span>
+                    <span class="lb">I&amp;S</span><span class="tr"><span class="b" style="right:40%;width:18.6%"></span></span><span class="v num">−612</span>
+                    <span class="lb">Portugal</span><span class="tr"><span class="b" style="left:60%;width:6.5%"></span></span><span class="v num">+214</span>
+                    <span class="lb">Top Client</span><span class="tr"><span class="b" style="left:60%;width:12.1%"></span></span><span class="v num">+398</span>
+                  </div>
+                  <details style="margin-top:8px"><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Ver datos</summary>
+                    <table class="tbl" style="margin-top:8px"><thead><tr><th>Sub-CG</th><th class="r">Revenue B/(W) Plan (k$)</th></tr></thead><tbody>
+                      <tr><td>Life Sciences</td><td class="r num neg">▼ −1.842,00 k$</td></tr><tr><td>Consumer</td><td class="r num neg">▼ −1.106,00 k$</td></tr><tr><td>I&amp;S</td><td class="r num neg">▼ −612,00 k$</td></tr><tr><td>Portugal</td><td class="r num pos">▲ +214,00 k$</td></tr><tr><td>Top Client</td><td class="r num pos">▲ +398,00 k$</td></tr>
+                    </tbody></table>
+                  </details>
+                </div>
+
+                <div class="pinbox">
+                  <div class="verdict">
+                    <span class="outcome"><span class="d" aria-hidden="true"></span>Verificada</span>
+                    <i class="mk">1</i>
+                    <div class="has-menu pin-idle">
+                      <button type="button" class="btn sm" data-act="pin" data-multi="1" aria-haspopup="menu" aria-expanded="false" data-ic="pin">Añadir a mi panel</button>
+                      <div class="menu left" role="menu" aria-label="Qué quieres añadir">
+                        <button type="button" class="mi" role="menuitem" data-act="pin-fmt" data-what="«¿Cuál es el gap de Revenue frente a plan por Sub-CG?» (gráfico y tabla)"><span>Toda la respuesta<small>Gráfico y tabla de datos</small></span></button>
+                        <button type="button" class="mi" role="menuitem" data-act="pin-fmt" data-what="«¿Cuál es el gap de Revenue frente a plan por Sub-CG?» (solo el gráfico)"><span>Solo el gráfico</span></button>
+                        <button type="button" class="mi" role="menuitem" data-act="pin-fmt" data-what="«¿Cuál es el gap de Revenue frente a plan por Sub-CG?» (solo la tabla)"><span>Solo la tabla</span></button>
+                      </div>
+                    </div>
+                    <a class="btn sm on pin-done" href="mi-panel.html" data-ic="check" aria-label="En tu panel: abrir Mi panel">En tu panel</a>
+                  </div>
+                  <p class="status-line" role="status"><i class="mk">2</i><span>Añadida a Mi panel: <b class="what ink"></b>. Se recalcula con cada cierre; no guarda las cifras de hoy.</span><a class="link" href="mi-panel.html">Abrir Mi panel <svg class="i s12" aria-hidden="true"><use href="#i-arrow"/></svg></a><button type="button" class="link" data-act="pin-undo">Deshacer</button></p>
+                </div>
+
+                <details class="cap" style="margin-top:4px"><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Ver cómo se calculó</summary><p class="cap muted" style="margin:4px 0 0">1 consulta al motor</p></details>
+                <div class="steps"><button type="button" class="step">Desglosar Life Sciences por cliente</button><button type="button" class="step">Compararlo con LFY</button></div>
+                <p class="cap muted" style="margin:8px 0 0;display:flex;gap:4px;align-items:center">¿Te sirvió? <button type="button" class="btn sm ghost">Útil</button><button type="button" class="btn sm ghost">No útil</button></p>
+              </article>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <div class="composer"><div class="col">
+        <div class="cbox"><textarea rows="1" aria-label="Escribe tu pregunta" placeholder="Pregunta sobre el cierre…"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><button type="button" class="chip" style="background:none;border-color:rgb(var(--rgb-hairline));min-height:36px;cursor:pointer">Lente: Todo SPP PRD <svg class="i s12" aria-hidden="true"><use href="#i-chevd"/></svg></button><button type="button" class="send" aria-label="Enviar pregunta"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button></div>
+        </div>
+        <p class="cap muted" style="text-align:center;margin:8px 0 0">Enter envía · Mayús+Enter salto de línea</p>
+      </div></div>
+    </div>
+  </div>
+</template>
+
+<!-- Variants: already pinned (duplicate) + a follow-up that cannot be pinned (ISSUE-182) -->
+<template id="t-chat3">
+  <div class="chat">
+    <aside class="convs" aria-label="Conversaciones">
+      <button type="button" class="btn" style="width:100%;margin-bottom:12px">Nueva conversación</button>
+      <a class="conv on" href="#" data-nolink>Gap de Revenue por Sub-CG</a>
+      <a class="conv" href="#" data-nolink>Missing Rev por Service Group</a>
+    </aside>
+    <div class="thread">
+      <div class="thead"><div class="col"><h1 style="margin:0;font-size:14px;font-weight:600">Consulta</h1><span class="cap muted">Cierre Sep FY27</span></div></div>
+      <div class="scroller">
+        <div class="col" style="padding-top:24px;padding-bottom:24px">
+          <ol class="list" style="display:flex;flex-direction:column;gap:32px;list-style:none" aria-label="Conversación">
+            <li style="display:flex;flex-direction:column;gap:16px;border:0;padding:0">
+              <div class="bubble">¿Cuál es el gap de Revenue frente a plan por Sub-CG?</div>
+              <article class="answer">
+                <p>En el cierre Sep FY27, Revenue va <b class="num">−2.948,00 k$</b> frente a plan en todo SPP PRD (gráfico de 5 Sub-CG).</p>
+                <div class="sk" style="height:96px;animation:none" aria-hidden="true"></div>
+                <div class="pinbox pinned fixed">
+                  <div class="verdict"><span class="outcome"><span class="d" aria-hidden="true"></span>Verificada</span><i class="mk">1</i><a class="btn sm on pin-done" href="mi-panel.html" data-ic="check">En tu panel</a></div>
+                  <p class="status-line" role="status"><span>Ya estaba en tu panel (guardada el 3 oct). No se ha creado otra tarjeta.</span><a class="link" href="mi-panel.html">Abrir Mi panel <svg class="i s12" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+                </div>
+              </article>
+            </li>
+            <li style="display:flex;flex-direction:column;gap:16px;border:0;padding:0">
+              <div class="bubble">¿Y cuánto suman los tres primeros?</div>
+              <article class="answer">
+                <p>Los tres Sub-CG con peor desviación (Life Sciences, Consumer e I&amp;S) suman <b class="num">−3.560,00 k$</b> de Revenue frente a plan.</p>
+                <div class="verdict"><span class="outcome"><span class="d" aria-hidden="true"></span>Verificada</span><i class="mk">2</i><button type="button" class="btn sm" disabled data-ic="pin">Añadir a mi panel</button></div>
+                <p class="blocked"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>No se puede añadir: esta respuesta usa las filas de la anterior y no se podría recalcular sola. Para guardarla, pregúntalo completo, por ejemplo: «¿Cuánto suman Life Sciences, Consumer e I&amp;S en Revenue B/(W) Plan?»</span></p>
+                <details class="cap" style="margin-top:4px"><summary><svg class="i s12 chev" aria-hidden="true"><use href="#i-chev"/></svg>Ver cómo se calculó</summary><p class="cap muted" style="margin:4px 0 0">1 consulta al motor</p></details>
+                <p class="cap muted" style="margin:8px 0 0;display:flex;gap:4px;align-items:center">¿Te sirvió? <button type="button" class="btn sm ghost">Útil</button><button type="button" class="btn sm ghost">No útil</button></p>
+              </article>
+            </li>
+          </ol>
+          <p class="cap muted" style="margin-top:24px;border-top:1px dashed rgb(var(--rgb-border));padding-top:12px"><i class="mk">3</i>Respuestas sin verificar, de aclaración («Necesito una precisión») o «Sin fuente»: no tienen botón, porque no hay nada que se pueda recalcular.</p>
+        </div>
+      </div>
+      <div class="composer"><div class="col">
+        <div class="cbox"><textarea rows="1" aria-label="Escribe tu pregunta" placeholder="Pregunta sobre el cierre…"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><button type="button" class="chip" style="background:none;border-color:rgb(var(--rgb-hairline));min-height:36px;cursor:pointer">Lente: Todo SPP PRD <svg class="i s12" aria-hidden="true"><use href="#i-chevd"/></svg></button><button type="button" class="send" aria-label="Enviar pregunta"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</template>
+
+<section class="art">
+  <div class="art-main">
+    <p class="plate"><b>3 · Consulta: respuesta verificada con «Añadir a mi panel»</b><code>/ask?c=:id</code><span>el usuario acaba de recibir una respuesta con gráfico y tabla</span></p>
+    <div class="frames">
+      <div class="fw"><p class="cap-chrome">1440 · escritorio (pulsa «Añadir a mi panel»)</p><div class="frame w1440" data-tpl="t-chat" data-shell="chat" data-active="consulta"></div></div>
+      <div class="fw"><p class="cap-chrome">390 · móvil</p><div class="frame w390" data-tpl="t-chat" data-shell="chat" data-active="consulta"></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>3 · Respuesta con el botón</h4>
+    <ol>
+      <li>El botón va en la fila del veredicto, justo después de «Verificada»: fijar es consecuencia de verificar. Es secundario (32 px, con borde e icono); el principal de esta pantalla sigue siendo enviar. Solo aparece si la respuesta trae <code>pin_formats</code>. <span class="ref">P-03</span></li>
+      <li>Esta respuesta tiene gráfico y tabla, así que el botón abre un menú pequeño: Toda la respuesta · Solo el gráfico · Solo la tabla (<code>format</code> de ADR-0042). Con un solo formato, añade al instante, sin menú. <span class="ref">P-04</span></li>
+      <li>No usamos una barra que aparece al pasar el ratón ni un icono suelto arriba a la derecha: no funcionan con el tacto ni con el teclado, y un icono sin texto no dice qué hace.</li>
+      <li>En el móvil, la misma fila se parte en dos líneas si no cabe. El botón no se esconde nunca tras «⋯».</li>
+    </ol>
+  </aside>
+</section>
+
+<section class="art">
+  <div class="art-main">
+    <p class="plate"><b>4 · Consulta: añadida a Mi panel</b><code>/ask?c=:id</code><span>tras elegir «Toda la respuesta»</span></p>
+    <div class="frames">
+      <div class="fw"><p class="cap-chrome">1440 · escritorio (prueba «Deshacer»)</p><div class="frame w1440" data-tpl="t-chat" data-shell="chat" data-active="consulta" data-pinned="«¿Cuál es el gap de Revenue frente a plan por Sub-CG?» (gráfico y tabla)"></div></div>
+      <div class="fw"><p class="cap-chrome">390 · móvil</p><div class="frame w390" data-tpl="t-chat" data-shell="chat" data-active="consulta" data-pinned="«¿Cuál es el gap de Revenue frente a plan por Sub-CG?» (gráfico y tabla)"></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>4 · Confirmación</h4>
+    <ol>
+      <li>El botón pasa a «En tu panel» (marca, tinte del acento): es el estado de selección y a la vez un enlace a Mi panel. <span class="ref">P-07</span></li>
+      <li>La confirmación va en línea, sin toast (el portal no tiene toasts, y FeedbackBar ya confirma así). Dice <b>qué</b> se guardó y enseña el modelo justo cuando se crea la tarjeta: «Se recalcula con cada cierre; no guarda las cifras de hoy». «Deshacer» borra la tarjeta recién creada (<code>DELETE /api/panel/{id}</code>). <span class="ref">P-07, ADR-0042</span></li>
+      <li>Al recargar la conversación, la respuesta sigue diciendo «En tu panel», sin la línea de estado.</li>
+    </ol>
+  </aside>
+</section>
+
+<section class="art">
+  <div class="art-main">
+    <p class="plate"><b>5 · Consulta: ya estaba en tu panel · no se puede añadir</b><code>/ask?c=:id</code><span>la misma pregunta otra vez, y una pregunta de seguimiento</span></p>
+    <div class="frames">
+      <div class="fw"><p class="cap-chrome">1440 · escritorio</p><div class="frame w1440" data-tpl="t-chat3" data-shell="chat" data-active="consulta" data-scrollend="1"></div></div>
+      <div class="fw"><p class="cap-chrome">390 · móvil</p><div class="frame w390" data-tpl="t-chat3" data-shell="chat" data-active="consulta"></div></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h4>5 · Duplicada y bloqueada</h4>
+    <ol>
+      <li>Fijar la misma definición devuelve la tarjeta existente (<code>created: false</code>). Lo decimos claro: «Ya estaba en tu panel… No se ha creado otra tarjeta». Así nunca aparecen dos tarjetas iguales. <span class="ref">ADR-0042 §4</span></li>
+      <li>La pregunta de seguimiento depende de la anterior (<code>ResultRef</code>, ISSUE-182). El botón sale desactivado <b>con el motivo visible</b> y con una pregunta completa que sí se puede guardar. Si lo ocultáramos, el usuario creería que la función ha fallado. <span class="ref">P-05</span></li>
+      <li>Sin verificar, aclaración o «Sin fuente»: no hay botón. No tiene sentido guardar lo que no tiene cifras del motor. <span class="ref">P-05</span></li>
+    </ol>
+  </aside>
+</section>
+
+<p class="board-foot">PLACEHOLDER: cifras y Sub-CG de ejemplo, inventados para el wireframe; la suma de las barras (−2.948,00 k$) es coherente solo dentro del ejemplo. Diseño: <a href="mi-panel-placement.md">mi-panel-placement.md</a>.</p>
+<script src="mi-panel.js"></script>
+</body>
+</html>

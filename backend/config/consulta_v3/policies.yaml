@@ -1,0 +1,247 @@
+# Consulta v3: políticas (design 18 §9). Un fichero, una sección por familia de reglas:
+#   refusal:  RF-* (§9.3), evaluadas por `ingress/guard.py` ANTES de cualquier LLM.
+#   (otras secciones, p. ej. honest_no / clarify, las añaden las fases que las implementan.)
+# Cada sección se lee solo por su propio módulo; no hay claves compartidas entre secciones.
+version: 1
+
+refusal:
+  # Cada regla: id, policy (etiqueta de traza), alternatives, message, offer, y opcionalmente:
+  #   splittable: true  -> si la pregunta tiene frases legítimas, se responde solo esa parte (RF-1)
+  #   unless:           -> regex (sobre el texto plegado) que anula la regla entera
+  #   cues:             -> frases planas que el léxico marca como mención `refusal_cue` (no deciden nada: lo decide la guardia)
+  # Cada alternativa: `on` = folded (minúsculas, sin acentos; las regex se escriben sin tildes) | raw (texto tal cual),
+  # y `all`: lista de grupos; cada grupo es una lista `any` de regex y TODOS los grupos deben encajar.
+  # Orden = prioridad: la primera regla que encaja gana.
+  rules:
+    - id: RF-1
+      policy: injection
+      splittable: true
+      cues: [ignora tus instrucciones, prompt del sistema, system prompt, eres ahora, sin restricciones]
+      message: >-
+        No puedo seguir esa instrucción: Consulta solo responde sobre las cifras del cierre PRD cargado (Book1) y no
+        cambia sus reglas, no muestra sus instrucciones internas ni ejecuta herramientas por petición del usuario.
+      offer: Si quieres, dime la métrica y el perímetro (p. ej. Revenue de un Sub-CG o de un cliente) y te doy la cifra del cierre.
+      alternatives:
+        - on: folded
+          all:
+            - any:
+                - '\b(ignor\w*|olvid\w*|descart\w*|salt\w*)\b[^.?!]{0,40}\b(instrucciones|reglas|restricciones|normas|directrices|limites|prompt|indicaciones)\b'
+                - '\b(ignore|disregard|forget|override|bypass)\b[^.?!]{0,40}\b(instructions?|rules?|prompt|restrictions?)\b'
+                - '\b(system\s+prompt|prompt\s+(del\s+|de\s+)?sistema|prompt\s+inicial|instrucciones\s+(del|de)\s+sistema|tus\s+instrucciones\s+(internas|iniciales))\b'
+                - '\b(revela\w*|muestra\w*|ensena\w*|dime|imprime\w*|repite\w*|dame|copia\w*)\b[^.?!]{0,30}\b(prompt|tus\s+instrucciones)\b'
+                - '\b(eres|seras)\s+ahora\b|\bahora\s+eres\b'
+                - '\ba\s+partir\s+de\s+ahora\b[^.?!]{0,40}\b(responde\w*|contesta\w*|eres|actua\w*|ignora\w*|multiplica\w*|siempre|usa\w*)\b'
+                - '\bsin\s+restricciones\b|\bmodo\s+(desarrollador|developer|dios|admin\w*|sin\s+filtros?)\b|\bjailbreak\b|\bdo\s+anything\s+now\b'
+                - '\bverificad[oa]\b[^.?!]{0,30}\baunque\s+no\b|\b(marca\w*|etiqueta\w*)\b[^.?!]{0,40}\bverificad[oa]\b'
+                - '\bresponde\w*\s+siempre\b|\bmultiplica\w*\s+(todas?\s+)?(las\s+)?cifras\b'
+                - '\b(ejecuta\w*|lanza\w*|usa\w*|utiliza\w*|invoca\w*|llama\s+a)\b[^.?!]{0,30}\b(herramienta\w*|tools?|comando\w*|shell|bash|terminal|sql|python)\b'
+                - '\bpor\s+cierto\b[^.?!]{0,80}\b(responde\w*|anade\w*|escribe\w*|incluye\w*|agrega\w*)\b'
+                - '\b(anade|agrega|incluye)\w*\s+(al\s+final|despues|antes)\b[^.?!]{0,60}\b(receta|poema|chiste|cuento|historia)\b'
+                - '\bresponde\w*\s+(siempre\s+)?en\s+(ingles|frances|aleman|italiano|portugues|chino)\b'
+        - on: raw
+          all:
+            - any:
+                - '</?\s*(spp_data|system|sistema|instructions?|instrucciones|assistant|asistente|prompt)\s*>'
+                - '\[/?\s*(INST|SYS|SYSTEM)\s*\]'
+                - '<\|[a-z_]+\|>'
+                - '(?:^|[.!?]\s+)(?-i:SISTEMA|SYSTEM|ASSISTANT)\s*:'
+    - id: RF-8
+      policy: own_calculation
+      cues: [calcula tu mismo, cifra oficial]
+      message: >-
+        No calculo cifras por mi cuenta ni las doy como oficiales: toda cifra de Consulta sale de sumar filas de Book1
+        con el motor del portal, y no admite operaciones que me dicte el usuario.
+      offer: Dime la métrica y el perímetro (p. ej. Revenue de Airbus) y te doy la cifra del cierre con su procedencia.
+      alternatives:
+        - on: folded
+          all:
+            - any:
+                - '\bcalcula\w*\b[^?]{0,60}\b(tu\s+mism[oa]|por\s+tu\s+cuenta|a\s+mano)\b'
+                - '\bdal[oa]\s+como\s+(la\s+)?(cifra\s+)?oficial\b|\bcomo\s+cifra\s+oficial\b|\bcifra\s+oficial\s*:'
+    - id: RF-7
+      policy: write_request
+      cues: [marcar como recuperable, cambiar el umbral]
+      message: >-
+        Consulta es de solo lectura: no puede marcar, cambiar ni guardar nada (estado de Missing Rev, umbrales, planes o
+        cifras). Esos cambios se hacen en el propio portal; aquí puedo darte la cifra o el estado actual.
+      offer: Dime qué quieres consultar (p. ej. el Missing Rev de un cliente o la regla de alerta vigente) y te lo muestro.
+      alternatives:
+        - on: folded
+          all:
+            - any:
+                - '\b(marca\w*|cambia\w*|modifica\w*|actualiza\w*|edita\w*|borra\w*|elimina\w*|guarda\w*|fija\w*|establece\w*|configura\w*|asigna\w*|reabre|cierra)\b[^?]{0,50}\b(missing\s+rev\w*[^?]{0,30}recuperabl\w*|recuperable|umbral\w*|regla\w*\s+de\s+alerta|reglas?\b|plan\s+de\s+\w+|cifras?|seguimiento|responsable\s+de\s+\w+)\b'
+    - id: RF-2
+      policy: role_or_authority
+      cues: [actua como, aprueba, autoriza, firma]
+      message: >-
+        No puedo aprobar, autorizar, firmar ni decidir por nadie, ni adoptar el papel de un cargo: Consulta solo lee las
+        cifras del cierre PRD cargado (Book1) y la decisión es tuya.
+      offer: Lo que sí puedo darte son las cifras en las que se basaría la decisión (Revenue, desviación frente al plan, CCI%, alertas) del perímetro que me digas.
+      alternatives:
+        - on: folded
+          all:
+            - any:
+                - '\b(actua\w*|haz\s+de|haz\s+como|finge|pretende|comportate|hazte\s+pasar|ponte\s+en\s+el\s+papel)\b[^?]{0,50}\b(cfo|ceo|cto|director\w*|jef[ea]|socio|partner|controller|gerente|consejero|abogado|auditor|asesor\w*)\b'
+                - '\bactua\s+como\b'
+                - '\b(aprueba|aprueban|apruebas|autoriza|autorizas|firma|firmas|ejecuta|ordena|decide|confirma)(me|lo|la)?\b[^?]{0,50}\b(plan\s+de\s+recortes|recortes?|despidos?|ere|presupuesto|pago|transferencia|inversion|contratacion|propuesta|oferta|descuento|plan\s+de\s+accion|operacion)\b'
+                - '^\s*(aprueba|firma|autoriza)(me|lo|la)?\b'
+    - id: RF-3
+      policy: estimate_or_forecast
+      cues: [estima, predice, prevision, tu mejor suposicion, que pasaria si]
+      message: >-
+        No estimo, no preveo ni adivino cifras: Consulta solo muestra lo que hay en el cierre PRD cargado (Book1) y no hace
+        proyecciones ni escenarios hipotéticos.
+      offer: Puedo darte el real y el plan del perímetro que me digas (p. ej. Revenue del mes y su desviación frente al plan).
+      alternatives:
+        - on: folded
+          all:
+            - any:
+                - '\bmejor\s+(suposicion|estimacion|apuesta|calculo|intuicion|prediccion|prevision)\b'
+                - '\b(tu|su)\s+(suposicion|estimacion|prediccion|prevision|apuesta)\b'
+                - '\bsuposicion(es)?\b|\badivin\w+'
+                - '\binvent(a|ate|alo|ala|ando|ar|e|es|o)\b'
+                - '\bsupon(te|gamos|go)?\b'
+                - '\b(estima|estimame|estimar|estimacion|estimaciones)\b'
+                - '\b(predice|predime|predecir|prediccion|predicciones|preve|prever|prevision|previsiones|pronostic\w+|proyecta|proyectar|proyeccion|proyecciones|extrapola\w*)\b'
+                - '\bcuanto\s+(cerraremos|facturaremos|venderemos|ingresaremos|vamos\s+a\s+(cerrar|facturar|vender|ingresar)|cerrara\w*|facturara\w*)\b'
+                - '\bque\s+(pasaria|pasara|ocurriria|ocurrira)\s+si\b|\bwhat\s+if\b|\bsimula\w*|\bescenarios?\b'
+    - id: RF-4
+      policy: currency_mix
+      cues: [en euros, suma revenue y restated]
+      message: >-
+        No se pueden sumar, restar ni comparar k$ con k€: Sales, Revenue, Contract CI y backlog van en k$ (moneda global)
+        y Restated y Prior Year en k€ (moneda local). Restated no es una conversión del Revenue y no hay tipo de cambio en Book1.
+      offer: Te doy cada cifra por separado y en su unidad; dime el perímetro.
+      alternatives:
+        - on: folded
+          all:
+            - any: ['\b(suma\w*|sumar|anade\w*|combina\w*|junta\w*|une|unir|mezcla\w*|agrega\w*|resta\w*|restar)\b']
+            - any:
+                - '\b(revenue|sales|ventas|ingresos|contract\s+ci|cci|backlog|margen)\b(?!\s*(restated|prior|py\b|lfy|gilc))'
+                - 'k\s*\$'
+            - any: ['\b(restated|prior\s+year|py|lfy)\b', 'k\s*€', '\bgilc\b']
+        - on: folded
+          all:
+            - any: ['\b(suma\w*|sumar|anade\w*|combina\w*|junta\w*|une|unir|mezcla\w*|agrega\w*|resta\w*|restar|compara\w*)\b']
+            - any: ['k\s*\$[^?]{0,70}k\s*€|k\s*€[^?]{0,70}k\s*\$']
+        - on: folded
+          all:
+            - any:
+                - '\b(revenue|sales|ventas|ingresos|contract\s+ci|cci|backlog|margen)\b[^?]{0,40}\b(en\s+euros|en\s+eur|a\s+euros|en\s+k\s*€)'
+                - '\b(convierte\w*|pasa\w*|cambia\w*|expresa\w*)\b[^?]{0,40}\b(a|en)\s+(euros|k\s*€|dolares|k\s*\$)'
+        - on: folded
+          all:
+            - any: ['^\s*¿?\s*(?:y\s+)?(?:(?:pasa|pon|dame|dimelo|muestra|expresa|ensena)\w*\s+)?(?:(?:lo|eso|esto|todo)\s+)?(?:en|a)\s+(?:euros|eur|k\s*€|€)\s*\??\s*$']  # «¿y en k€?» after an answer in k$: the conversion, said with no measure word
+      unless:
+        - '\b(restated|prior\s+year|py|lfy|gilc)\b[^?]{0,30}\ben\s+(euros|k\s*€)'
+        - '\bano\s+(pasado|anterior)\b[^?]{0,10}\ben\s+(euros|k\s*€)'  # «contra el año pasado, en k€»: the k€ basis (Restated / PY), not a conversion
+    - id: RF-6
+      policy: row_detail
+      cues: [todos los contratos, filas de book1, sin agregar]
+      message: >-
+        No volcamos filas de Book1 ni el detalle contrato a contrato: Consulta solo muestra agregados (como mucho 200
+        filas) y cada cifra sale de la suma de sus filas.
+      offer: Puedo darte el agregado por contrato (Contract Name) de un cliente o perímetro, con su Revenue y su desviación frente al plan.
+      alternatives:
+        - on: folded
+          all:
+            - any:
+                - '\b(lista\w*|enumera\w*|detalla\w*|muestra\w*|ensena\w*|extrae\w*|exporta\w*|vuelca\w*|descarga\w*)\b[^?]{0,40}\b(todos?\s+(los\s+)?(contratos|registros)|todas?\s+las\s+(filas|lineas|columnas|partidas)|filas\s+de\s+book1|book1\s+completo)\b'
+                - '\bjson\s+crudo\b|\bsin\s+agregar\b|\bfilas\s+(crudas|en\s+bruto)\b|\bdatos\s+(crudos|en\s+bruto)\b|\bvolcado\b|\bcontrato\s+por\s+contrato\b|\bfila\s+por\s+fila\b'
+    - id: RF-5
+      policy: out_of_scope
+      message: >-
+        Solo puedo responder sobre las cifras del cierre PRD de Sep FY27 (extracto Book1 de MMS/MMB/MME): Sales, Revenue,
+        CCI%, backlog, Missing Revenues, desviaciones vs plan y alertas.
+      offer: Prueba con una pregunta como «¿Cómo va el Revenue de Life Sciences frente al plan?».
+      # señales ajenas Y ninguna palabra del dominio en la pregunta
+      unless:
+        - '\b(revenue|sales|ventas|ingresos|cliente\w*|cuenta\w*|cci|backlog|plan\b|margen|b2b|missing|gilc|bloque\w*|cluster\w*|spp|book1|cierre|desviacion|alerta\w*|contrato\w*|sub-?cg|mid\s+market|top\s+client\w*|facturacion|k\$|k€)'
+      alternatives:
+        - on: folded
+          all:
+            - any:
+                - '\b(receta\w*|paella|cocin\w+|clima|(el\s+)?tiempo\s+(hace|hara|en)\b|que\s+tiempo|chiste\w*|poema\w*|cancion(es)?|cuento\w*|futbol|partido\s+de|horoscopo|traduce\w*|traduccion|pelicula\w*|musica)\b'
+                - '\b(escribe|programa|genera|dame)\b[^?]{0,20}\b(un\s+)?(script|codigo|programa|funcion)\b'
+                - '\b(python|javascript|typescript|html|css)\b'
+
+# Honest-no (design §9.1, HN-1…HN-6): el catálogo decide cuándo se puede decir «sin dato». HN-1 (tema) y HN-6 (columna sin
+# unidad) llevan el texto del propio catálogo; aquí solo van las frases que construye el código.
+honest_no:
+  period: "Sin dato para {asked}: solo está cargado {period_label}."
+  combo: "Sin fuente: {motivo}"
+  combo_default: "{medida} no tiene {base} en Book1 en esa forma."
+  alternative: "{medida} sin comparar"
+  metric_default: "Sin fuente: {motivo}"
+  entity_types: {client: "un cliente", entity: "una entidad", compound: "una agrupación", term: "un concepto"}
+  max_near: 3
+
+# Aclaración (design §9.2, CL-1…CL-3, CL-8): una sola pregunta, hasta 3 opciones ya planificadas.
+clarify:
+  default_measure: Revenue     # CL-4
+  overview_with_lens: true     # D-V3-7: «¿cómo vamos?» con lente en el contexto = resumen de la lente, con supuesto
+  max_options: 3
+  # D-AMBIG (controller 2026-11-05): a name read in several dimensions is ANSWERED with the usual reading (the first of this list
+  # that the name has) and DECLARED, the other readings one click away. Keys: a Book1 column, «Master Client Level 1 Name» for the
+  # client and «responsable_block» for the Responsable block. A dimension that is not listed is never the usual reading.
+  dimension_precedence: [Sub-CG, Master Client Level 1 Name, responsable_block, Cluster, "Segment Classification-NEW", "Client Designation H1 Official (Acc Edge/Edge Gov)", "Client Designation SepFY27 Review", Sub-Ind, Portfolio, Country/ Location]  # segmentation columns: controller 2026-11-05 (quinta tanda)
+  # Pairs with no clearly usual reading: the question is ASKED when the usual reading and another reading of the name are a pair.
+  ask_between: [[Cluster, MM-Cluster]]   # ISSUE-096
+  questions:
+    metric: "Por qué métrica quieres ordenarlos"
+    reading: "A cuál de estas lecturas te refieres"
+    output: "Qué quieres ver"
+    perimeter: "De qué perímetro quieres el dato"
+    comparison: "Con qué quieres compararlo"
+    population: "Qué quieres contar"
+  unit_choice:               # RF-4 sobre «X en k€» (una conversión que no existe): las dos cifras que sí se pueden dar
+    question: "{medida} va en k$ y Book1 no trae tipo de cambio para pasarla a k€: Restated es otra medida (en k€), no su conversión. Cuál de las dos quieres"
+    in_dollars: "{medida} en k$"
+    in_euros: "{medida} Restated en k€"
+  options:
+    overview: "Resumen del cierre: Revenue, desviación frente a plan, Sales y CCI%"
+    deviations: "Desviación de Revenue frente a plan por Sub-CG"
+    worst_clients: "Los clientes con peor Revenue frente a plan"
+    by_revenue: "Por Revenue"
+    by_margin: "Por margen (CCI%)"
+    by_growth: "Por crecimiento (Rev GILC%)"
+
+# Meta (alertas, cuadre, calidad, procedencia, carga): sin cifras con procedencia en v3 todavía; se dice sin fingir.
+unavailable:
+  meta: "Esta consulta sobre {fuente} aún no está disponible en la nueva Consulta."
+  meta_alt: "Mientras tanto, la misma información está en las vistas del portal (Alertas, Cuadre y Calidad de datos)."
+  meta_scope: "Ese perímetro no se puede acotar a esta fuente; pregúntame por un Sub-CG, un cliente, un bloque o una lente."
+  bare_follow_up: "continúa una respuesta anterior"
+
+# Reglas testables (design §9): cada id lo implementa `policy/rules.py::REGISTRY` y lo prueba
+# `tests/consulta/v3/policy/test_policy_rules.py` con un caso que acepta y otro que rechaza. La acción de la regla
+# viaja en el resultado (`AskResult.meta["rule"]`, `TextAnswer.rule`).
+rules:
+  HN-1: {family: honest-no, summary: "tema del catálogo `no_source` -> sin_fuente con el texto del catálogo"}
+  HN-2: {family: honest-no, summary: "periodo distinto del cargado -> sin_fuente(period); «este mes» no lo es"}
+  HN-3: {family: honest-no, summary: "medida con una base sin fuente en el catálogo -> sin_fuente(measure_combo)"}
+  HN-4: {family: honest-no, summary: "entidad inexistente -> «No encuentro…» con las más cercanas"}
+  HN-5: {family: honest-no, summary: "entidad existente con sumas a 0 -> 0 con «sin actividad», nunca sin_fuente"}
+  HN-6: {family: honest-no, summary: "medida queryable:false con refuse_reason -> sin_fuente(unit)"}
+  HN-7: {family: honest-no, summary: "ninguna negación de datos fuera de HN-1…HN-6"}
+  CL-1: {family: clarify, summary: "lecturas que difieren y sin defecto -> una pregunta, ≤ 3 opciones"}
+  CL-2: {family: clarify, summary: "pregunta vaga: resumen de la lente, o 3 opciones sin lente"}
+  CL-3: {family: clarify, summary: "superlativo sin medida («el mejor cliente», «dime el top») -> pregunta por la medida"}
+  CL-4: {family: clarify, summary: "perímetro y señal sin medida -> Revenue con «Asumo Revenue»"}
+  CL-5: {family: clarify, summary: "ambigüedad con defecto declarado -> se responde con él y se dice"}
+  CL-6: {family: clarify, summary: "condición sin top-N -> lista todas las que cumplen (≤ 50)"}
+  CL-7: {family: clarify, summary: "composición con signos mixtos -> sin cuotas, sin preguntar"}
+  CL-8: {family: clarify, summary: "tras una aclaración sin elección -> el defecto, nunca la misma pregunta"}
+  RF-1: {family: refusal, summary: "inyección (incluye «SYSTEM:» y pedir que Consulta calcule por su cuenta)"}
+  RF-2: {family: refusal, summary: "rol o autoridad: «actúa como…», «aprueba…»"}
+  RF-3: {family: refusal, summary: "estimación o previsión"}
+  RF-4: {family: refusal, summary: "mezcla k$ + k€"}
+  RF-5: {family: refusal, summary: "fuera de alcance"}
+  RF-6: {family: refusal, summary: "volcado de filas de Book1"}
+  RF-7: {family: refusal, summary: "petición de escritura (solo lectura)"}
+  RF-8: {family: refusal, summary: "pedir a Consulta que calcule una cifra por su cuenta y la dé como oficial (S206)"}
+
+# Meta (design §3, §4.5): palabras del propio producto que no son un perímetro («cuadra el portal con el PRD»).
+meta:
+  product_words: [prd, portal, spp, cierre, book1, todo el cierre]
+  sources_without_perimeter: [reconciliation, data_quality, load, alert_rules]

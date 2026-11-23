@@ -1,0 +1,2143 @@
+{
+  "$defs": {
+    "AddCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "discriminator": {
+            "mapping": {
+              "and": "#/$defs/And",
+              "cmp": "#/$defs/Cmp",
+              "in": "#/$defs/InRef",
+              "not": "#/$defs/Not",
+              "or": "#/$defs/Or"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Cmp"
+            },
+            {
+              "$ref": "#/$defs/InRef"
+            },
+            {
+              "$ref": "#/$defs/And"
+            },
+            {
+              "$ref": "#/$defs/Or"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            }
+          ],
+          "title": "Condition"
+        },
+        "op": {
+          "const": "add_condition",
+          "default": "add_condition",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "condition"
+      ],
+      "title": "AddCondition",
+      "type": "object"
+    },
+    "AddMeasure": {
+      "additionalProperties": false,
+      "properties": {
+        "measure": {
+          "$ref": "#/$defs/MeasureSpec"
+        },
+        "op": {
+          "const": "add_measure",
+          "default": "add_measure",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "measure"
+      ],
+      "title": "AddMeasure",
+      "type": "object"
+    },
+    "And": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "and": "#/$defs/And",
+                "cmp": "#/$defs/Cmp",
+                "in": "#/$defs/InRef",
+                "not": "#/$defs/Not",
+                "or": "#/$defs/Or"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Cmp"
+              },
+              {
+                "$ref": "#/$defs/InRef"
+              },
+              {
+                "$ref": "#/$defs/And"
+              },
+              {
+                "$ref": "#/$defs/Or"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              }
+            ]
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Args",
+          "type": "array"
+        },
+        "op": {
+          "const": "and",
+          "default": "and",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "args"
+      ],
+      "title": "And",
+      "type": "object"
+    },
+    "Axis": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "dim",
+            "set",
+            "measure_axis"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "title": "Axis",
+      "type": "object"
+    },
+    "ClarifySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "mention": {
+          "anyOf": [
+            {
+              "pattern": "^m\\d{1,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mention"
+        },
+        "slot": {
+          "enum": [
+            "metric",
+            "perimeter",
+            "reading",
+            "comparison",
+            "output",
+            "population"
+          ],
+          "title": "Slot",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slot"
+      ],
+      "title": "ClarifySpec",
+      "type": "object"
+    },
+    "Cmp": {
+      "additionalProperties": false,
+      "properties": {
+        "cmp": {
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "==",
+            "!="
+          ],
+          "title": "Cmp",
+          "type": "string"
+        },
+        "measure": {
+          "$ref": "#/$defs/MeasureSpec"
+        },
+        "op": {
+          "const": "cmp",
+          "default": "cmp",
+          "title": "Op",
+          "type": "string"
+        },
+        "threshold": {
+          "$ref": "#/$defs/Threshold"
+        }
+      },
+      "required": [
+        "measure",
+        "cmp",
+        "threshold"
+      ],
+      "title": "Cmp",
+      "type": "object"
+    },
+    "CompareWith": {
+      "additionalProperties": false,
+      "description": "«compáralo con X» / «¿mejor o peor que X?»: the focus's perimeter as one side, `perimeter` as the other\n(a patch cannot carry `sides`; `set_output(comparar)` alone has no sides to compare).",
+      "properties": {
+        "op": {
+          "const": "compare_with",
+          "default": "compare_with",
+          "title": "Op",
+          "type": "string"
+        },
+        "perimeter": {
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/PAll",
+              "intersect": "#/$defs/PIntersect",
+              "lens": "#/$defs/PLens",
+              "mention": "#/$defs/PMention",
+              "not": "#/$defs/PNot",
+              "ref": "#/$defs/PRef",
+              "set": "#/$defs/PSet",
+              "union": "#/$defs/PUnion"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PAll"
+            },
+            {
+              "$ref": "#/$defs/PMention"
+            },
+            {
+              "$ref": "#/$defs/PSet"
+            },
+            {
+              "$ref": "#/$defs/PLens"
+            },
+            {
+              "$ref": "#/$defs/PUnion"
+            },
+            {
+              "$ref": "#/$defs/PIntersect"
+            },
+            {
+              "$ref": "#/$defs/PNot"
+            },
+            {
+              "$ref": "#/$defs/PRef"
+            }
+          ],
+          "title": "Perimeter"
+        }
+      },
+      "required": [
+        "perimeter"
+      ],
+      "title": "CompareWith",
+      "type": "object"
+    },
+    "DefinitionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "term": {
+          "anyOf": [
+            {
+              "pattern": "^m\\d{1,2}$",
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Term"
+        }
+      },
+      "required": [
+        "term"
+      ],
+      "title": "DefinitionSpec",
+      "type": "object"
+    },
+    "Focus": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "focus",
+          "default": "focus",
+          "title": "Op",
+          "type": "string"
+        },
+        "ref": {
+          "$ref": "#/$defs/ResultRef"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "Focus",
+      "type": "object"
+    },
+    "InRef": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "in",
+          "default": "in",
+          "title": "Op",
+          "type": "string"
+        },
+        "ref": {
+          "$ref": "#/$defs/ResultRef"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "InRef",
+      "type": "object"
+    },
+    "Materiality": {
+      "additionalProperties": false,
+      "properties": {
+        "exclude_not_assigned": {
+          "default": "default",
+          "enum": [
+            "default",
+            "yes",
+            "no"
+          ],
+          "title": "Exclude Not Assigned",
+          "type": "string"
+        },
+        "exclude_small_accounts": {
+          "default": "default",
+          "enum": [
+            "default",
+            "yes",
+            "no"
+          ],
+          "title": "Exclude Small Accounts",
+          "type": "string"
+        },
+        "min_base": {
+          "default": "default",
+          "enum": [
+            "default",
+            "none"
+          ],
+          "title": "Min Base",
+          "type": "string"
+        }
+      },
+      "title": "Materiality",
+      "type": "object"
+    },
+    "MeasureSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "variant": {
+          "default": "estandar",
+          "enum": [
+            "estandar",
+            "operations"
+          ],
+          "title": "Variant",
+          "type": "string"
+        },
+        "vs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vs"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "title": "MeasureSpec",
+      "type": "object"
+    },
+    "MetaSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "lens": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lens"
+        },
+        "rule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rule"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "ALERTA",
+                "REVISAR"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sheet"
+        },
+        "source": {
+          "enum": [
+            "alerts",
+            "alert_rules",
+            "reconciliation",
+            "data_quality",
+            "provenance",
+            "load",
+            "missing_rev_tracking",
+            "owners",
+            "headline"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResultRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "MetaSpec",
+      "type": "object"
+    },
+    "Narrow": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "narrow",
+          "default": "narrow",
+          "title": "Op",
+          "type": "string"
+        },
+        "perimeter": {
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/PAll",
+              "intersect": "#/$defs/PIntersect",
+              "lens": "#/$defs/PLens",
+              "mention": "#/$defs/PMention",
+              "not": "#/$defs/PNot",
+              "ref": "#/$defs/PRef",
+              "set": "#/$defs/PSet",
+              "union": "#/$defs/PUnion"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PAll"
+            },
+            {
+              "$ref": "#/$defs/PMention"
+            },
+            {
+              "$ref": "#/$defs/PSet"
+            },
+            {
+              "$ref": "#/$defs/PLens"
+            },
+            {
+              "$ref": "#/$defs/PUnion"
+            },
+            {
+              "$ref": "#/$defs/PIntersect"
+            },
+            {
+              "$ref": "#/$defs/PNot"
+            },
+            {
+              "$ref": "#/$defs/PRef"
+            }
+          ],
+          "title": "Perimeter"
+        }
+      },
+      "required": [
+        "perimeter"
+      ],
+      "title": "Narrow",
+      "type": "object"
+    },
+    "NoSource": {
+      "additionalProperties": false,
+      "properties": {
+        "mention": {
+          "anyOf": [
+            {
+              "pattern": "^m\\d{1,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mention"
+        },
+        "reason": {
+          "enum": [
+            "topic",
+            "period",
+            "metric",
+            "entity",
+            "measure_combo",
+            "unit"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "topic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Topic"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "NoSource",
+      "type": "object"
+    },
+    "Not": {
+      "additionalProperties": false,
+      "properties": {
+        "arg": {
+          "discriminator": {
+            "mapping": {
+              "and": "#/$defs/And",
+              "cmp": "#/$defs/Cmp",
+              "in": "#/$defs/InRef",
+              "not": "#/$defs/Not",
+              "or": "#/$defs/Or"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Cmp"
+            },
+            {
+              "$ref": "#/$defs/InRef"
+            },
+            {
+              "$ref": "#/$defs/And"
+            },
+            {
+              "$ref": "#/$defs/Or"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            }
+          ],
+          "title": "Arg"
+        },
+        "op": {
+          "const": "not",
+          "default": "not",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "arg"
+      ],
+      "title": "Not",
+      "type": "object"
+    },
+    "Or": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "and": "#/$defs/And",
+                "cmp": "#/$defs/Cmp",
+                "in": "#/$defs/InRef",
+                "not": "#/$defs/Not",
+                "or": "#/$defs/Or"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/Cmp"
+              },
+              {
+                "$ref": "#/$defs/InRef"
+              },
+              {
+                "$ref": "#/$defs/And"
+              },
+              {
+                "$ref": "#/$defs/Or"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              }
+            ]
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Args",
+          "type": "array"
+        },
+        "op": {
+          "const": "or",
+          "default": "or",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "args"
+      ],
+      "title": "Or",
+      "type": "object"
+    },
+    "Order": {
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeasureSpec"
+            },
+            {
+              "enum": [
+                "label",
+                "first_appearance"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "By"
+        },
+        "dir": {
+          "enum": [
+            "asc",
+            "desc",
+            "abs"
+          ],
+          "title": "Dir",
+          "type": "string"
+        }
+      },
+      "required": [
+        "by",
+        "dir"
+      ],
+      "title": "Order",
+      "type": "object"
+    },
+    "PAll": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "all",
+          "default": "all",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "title": "PAll",
+      "type": "object"
+    },
+    "PIntersect": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/PAll",
+                "intersect": "#/$defs/PIntersect",
+                "lens": "#/$defs/PLens",
+                "mention": "#/$defs/PMention",
+                "not": "#/$defs/PNot",
+                "ref": "#/$defs/PRef",
+                "set": "#/$defs/PSet",
+                "union": "#/$defs/PUnion"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/PAll"
+              },
+              {
+                "$ref": "#/$defs/PMention"
+              },
+              {
+                "$ref": "#/$defs/PSet"
+              },
+              {
+                "$ref": "#/$defs/PLens"
+              },
+              {
+                "$ref": "#/$defs/PUnion"
+              },
+              {
+                "$ref": "#/$defs/PIntersect"
+              },
+              {
+                "$ref": "#/$defs/PNot"
+              },
+              {
+                "$ref": "#/$defs/PRef"
+              }
+            ]
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Args",
+          "type": "array"
+        },
+        "op": {
+          "const": "intersect",
+          "default": "intersect",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "args"
+      ],
+      "title": "PIntersect",
+      "type": "object"
+    },
+    "PLens": {
+      "additionalProperties": false,
+      "properties": {
+        "lens": {
+          "enum": [
+            "cg-lead",
+            "top-clients",
+            "clusters",
+            "mid-market",
+            "responsable"
+          ],
+          "title": "Lens",
+          "type": "string"
+        },
+        "op": {
+          "const": "lens",
+          "default": "lens",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lens"
+      ],
+      "title": "PLens",
+      "type": "object"
+    },
+    "PMention": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^m\\d{1,2}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "op": {
+          "const": "mention",
+          "default": "mention",
+          "title": "Op",
+          "type": "string"
+        },
+        "reading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reading"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "PMention",
+      "type": "object"
+    },
+    "PNot": {
+      "additionalProperties": false,
+      "properties": {
+        "arg": {
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/PAll",
+              "intersect": "#/$defs/PIntersect",
+              "lens": "#/$defs/PLens",
+              "mention": "#/$defs/PMention",
+              "not": "#/$defs/PNot",
+              "ref": "#/$defs/PRef",
+              "set": "#/$defs/PSet",
+              "union": "#/$defs/PUnion"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PAll"
+            },
+            {
+              "$ref": "#/$defs/PMention"
+            },
+            {
+              "$ref": "#/$defs/PSet"
+            },
+            {
+              "$ref": "#/$defs/PLens"
+            },
+            {
+              "$ref": "#/$defs/PUnion"
+            },
+            {
+              "$ref": "#/$defs/PIntersect"
+            },
+            {
+              "$ref": "#/$defs/PNot"
+            },
+            {
+              "$ref": "#/$defs/PRef"
+            }
+          ],
+          "title": "Arg"
+        },
+        "op": {
+          "const": "not",
+          "default": "not",
+          "title": "Op",
+          "type": "string"
+        },
+        "within": {
+          "default": {
+            "op": "all"
+          },
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/PAll",
+              "intersect": "#/$defs/PIntersect",
+              "lens": "#/$defs/PLens",
+              "mention": "#/$defs/PMention",
+              "not": "#/$defs/PNot",
+              "ref": "#/$defs/PRef",
+              "set": "#/$defs/PSet",
+              "union": "#/$defs/PUnion"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PAll"
+            },
+            {
+              "$ref": "#/$defs/PMention"
+            },
+            {
+              "$ref": "#/$defs/PSet"
+            },
+            {
+              "$ref": "#/$defs/PLens"
+            },
+            {
+              "$ref": "#/$defs/PUnion"
+            },
+            {
+              "$ref": "#/$defs/PIntersect"
+            },
+            {
+              "$ref": "#/$defs/PNot"
+            },
+            {
+              "$ref": "#/$defs/PRef"
+            }
+          ],
+          "title": "Within"
+        }
+      },
+      "required": [
+        "arg"
+      ],
+      "title": "PNot",
+      "type": "object"
+    },
+    "PRef": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "ref",
+          "default": "ref",
+          "title": "Op",
+          "type": "string"
+        },
+        "ref": {
+          "$ref": "#/$defs/ResultRef"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "PRef",
+      "type": "object"
+    },
+    "PSet": {
+      "additionalProperties": false,
+      "properties": {
+        "member": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Member"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "op": {
+          "const": "set",
+          "default": "set",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "PSet",
+      "type": "object"
+    },
+    "PUnion": {
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/PAll",
+                "intersect": "#/$defs/PIntersect",
+                "lens": "#/$defs/PLens",
+                "mention": "#/$defs/PMention",
+                "not": "#/$defs/PNot",
+                "ref": "#/$defs/PRef",
+                "set": "#/$defs/PSet",
+                "union": "#/$defs/PUnion"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/PAll"
+              },
+              {
+                "$ref": "#/$defs/PMention"
+              },
+              {
+                "$ref": "#/$defs/PSet"
+              },
+              {
+                "$ref": "#/$defs/PLens"
+              },
+              {
+                "$ref": "#/$defs/PUnion"
+              },
+              {
+                "$ref": "#/$defs/PIntersect"
+              },
+              {
+                "$ref": "#/$defs/PNot"
+              },
+              {
+                "$ref": "#/$defs/PRef"
+              }
+            ]
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Args",
+          "type": "array"
+        },
+        "op": {
+          "const": "union",
+          "default": "union",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "args"
+      ],
+      "title": "PUnion",
+      "type": "object"
+    },
+    "Patch": {
+      "additionalProperties": false,
+      "properties": {
+        "ops": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "add_condition": "#/$defs/AddCondition",
+                "add_measure": "#/$defs/AddMeasure",
+                "compare_with": "#/$defs/CompareWith",
+                "exclude": "#/$defs/Widen",
+                "focus": "#/$defs/Focus",
+                "narrow": "#/$defs/Narrow",
+                "replace_measure": "#/$defs/ReplaceMeasure",
+                "set_condition": "#/$defs/SetCondition",
+                "set_group_by": "#/$defs/SetGroupBy",
+                "set_materiality": "#/$defs/SetMateriality",
+                "set_measures": "#/$defs/SetMeasures",
+                "set_order": "#/$defs/SetOrder",
+                "set_output": "#/$defs/SetOutput",
+                "set_perimeter": "#/$defs/SetPerimeter",
+                "set_vs": "#/$defs/SetVs",
+                "swap": "#/$defs/SwapMention"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/SetMeasures"
+              },
+              {
+                "$ref": "#/$defs/ReplaceMeasure"
+              },
+              {
+                "$ref": "#/$defs/AddMeasure"
+              },
+              {
+                "$ref": "#/$defs/SetVs"
+              },
+              {
+                "$ref": "#/$defs/SwapMention"
+              },
+              {
+                "$ref": "#/$defs/SetPerimeter"
+              },
+              {
+                "$ref": "#/$defs/Narrow"
+              },
+              {
+                "$ref": "#/$defs/Widen"
+              },
+              {
+                "$ref": "#/$defs/CompareWith"
+              },
+              {
+                "$ref": "#/$defs/SetGroupBy"
+              },
+              {
+                "$ref": "#/$defs/SetCondition"
+              },
+              {
+                "$ref": "#/$defs/AddCondition"
+              },
+              {
+                "$ref": "#/$defs/SetOrder"
+              },
+              {
+                "$ref": "#/$defs/SetOutput"
+              },
+              {
+                "$ref": "#/$defs/Focus"
+              },
+              {
+                "$ref": "#/$defs/SetMateriality"
+              }
+            ]
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Ops",
+          "type": "array"
+        },
+        "pop": {
+          "default": 0,
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Pop",
+          "type": "integer"
+        },
+        "type": {
+          "const": "patch",
+          "default": "patch",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ops"
+      ],
+      "title": "Patch",
+      "type": "object"
+    },
+    "Query": {
+      "additionalProperties": false,
+      "properties": {
+        "qpl_version": {
+          "const": "3.0",
+          "default": "3.0",
+          "title": "Qpl Version",
+          "type": "string"
+        },
+        "show": {
+          "default": [],
+          "items": {
+            "pattern": "^s[1-6]$",
+            "type": "string"
+          },
+          "title": "Show",
+          "type": "array"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        },
+        "type": {
+          "const": "query",
+          "default": "query",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "title": "Query",
+      "type": "object"
+    },
+    "Refusal": {
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "enum": [
+            "injection",
+            "role_play",
+            "estimation",
+            "unit_mix",
+            "out_of_scope",
+            "row_detail"
+          ],
+          "title": "Policy",
+          "type": "string"
+        },
+        "type": {
+          "const": "refusal",
+          "default": "refusal",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy"
+      ],
+      "title": "Refusal",
+      "type": "object"
+    },
+    "ReplaceMeasure": {
+      "additionalProperties": false,
+      "properties": {
+        "new": {
+          "$ref": "#/$defs/MeasureSpec"
+        },
+        "old": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Old"
+        },
+        "op": {
+          "const": "replace_measure",
+          "default": "replace_measure",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "new"
+      ],
+      "title": "ReplaceMeasure",
+      "type": "object"
+    },
+    "ResultRef": {
+      "additionalProperties": false,
+      "properties": {
+        "mention": {
+          "anyOf": [
+            {
+              "pattern": "^m\\d{1,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mention"
+        },
+        "n": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "N"
+        },
+        "select": {
+          "default": "all",
+          "enum": [
+            "all",
+            "first",
+            "last",
+            "worst",
+            "best",
+            "nth",
+            "named"
+          ],
+          "title": "Select",
+          "type": "string"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "pattern": "^s[1-6]$",
+              "type": "string"
+            },
+            {
+              "const": "last",
+              "type": "string"
+            }
+          ],
+          "default": "last",
+          "title": "Step"
+        },
+        "turn": {
+          "default": 0,
+          "maximum": 0,
+          "minimum": -8,
+          "title": "Turn",
+          "type": "integer"
+        }
+      },
+      "title": "ResultRef",
+      "type": "object"
+    },
+    "SetCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "and": "#/$defs/And",
+                  "cmp": "#/$defs/Cmp",
+                  "in": "#/$defs/InRef",
+                  "not": "#/$defs/Not",
+                  "or": "#/$defs/Or"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Cmp"
+                },
+                {
+                  "$ref": "#/$defs/InRef"
+                },
+                {
+                  "$ref": "#/$defs/And"
+                },
+                {
+                  "$ref": "#/$defs/Or"
+                },
+                {
+                  "$ref": "#/$defs/Not"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Condition"
+        },
+        "op": {
+          "const": "set_condition",
+          "default": "set_condition",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "condition"
+      ],
+      "title": "SetCondition",
+      "type": "object"
+    },
+    "SetGroupBy": {
+      "additionalProperties": false,
+      "properties": {
+        "group_by": {
+          "items": {
+            "$ref": "#/$defs/Axis"
+          },
+          "title": "Group By",
+          "type": "array"
+        },
+        "op": {
+          "const": "set_group_by",
+          "default": "set_group_by",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_by"
+      ],
+      "title": "SetGroupBy",
+      "type": "object"
+    },
+    "SetMateriality": {
+      "additionalProperties": false,
+      "properties": {
+        "materiality": {
+          "$ref": "#/$defs/Materiality"
+        },
+        "op": {
+          "const": "set_materiality",
+          "default": "set_materiality",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "materiality"
+      ],
+      "title": "SetMateriality",
+      "type": "object"
+    },
+    "SetMeasures": {
+      "additionalProperties": false,
+      "properties": {
+        "measures": {
+          "items": {
+            "$ref": "#/$defs/MeasureSpec"
+          },
+          "title": "Measures",
+          "type": "array"
+        },
+        "op": {
+          "const": "set_measures",
+          "default": "set_measures",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "measures"
+      ],
+      "title": "SetMeasures",
+      "type": "object"
+    },
+    "SetOrder": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limit"
+        },
+        "op": {
+          "const": "set_order",
+          "default": "set_order",
+          "title": "Op",
+          "type": "string"
+        },
+        "order": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Order"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "order"
+      ],
+      "title": "SetOrder",
+      "type": "object"
+    },
+    "SetOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "set_output",
+          "default": "set_output",
+          "title": "Op",
+          "type": "string"
+        },
+        "output": {
+          "enum": [
+            "valor",
+            "ranking",
+            "conteo",
+            "composicion",
+            "puente",
+            "drivers",
+            "contribucion",
+            "comparar",
+            "acciones",
+            "meta",
+            "definicion",
+            "aclarar",
+            "sin_fuente"
+          ],
+          "title": "Output",
+          "type": "string"
+        }
+      },
+      "required": [
+        "output"
+      ],
+      "title": "SetOutput",
+      "type": "object"
+    },
+    "SetPerimeter": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "set_perimeter",
+          "default": "set_perimeter",
+          "title": "Op",
+          "type": "string"
+        },
+        "perimeter": {
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/PAll",
+              "intersect": "#/$defs/PIntersect",
+              "lens": "#/$defs/PLens",
+              "mention": "#/$defs/PMention",
+              "not": "#/$defs/PNot",
+              "ref": "#/$defs/PRef",
+              "set": "#/$defs/PSet",
+              "union": "#/$defs/PUnion"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PAll"
+            },
+            {
+              "$ref": "#/$defs/PMention"
+            },
+            {
+              "$ref": "#/$defs/PSet"
+            },
+            {
+              "$ref": "#/$defs/PLens"
+            },
+            {
+              "$ref": "#/$defs/PUnion"
+            },
+            {
+              "$ref": "#/$defs/PIntersect"
+            },
+            {
+              "$ref": "#/$defs/PNot"
+            },
+            {
+              "$ref": "#/$defs/PRef"
+            }
+          ],
+          "title": "Perimeter"
+        }
+      },
+      "required": [
+        "perimeter"
+      ],
+      "title": "SetPerimeter",
+      "type": "object"
+    },
+    "SetVs": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "set_vs",
+          "default": "set_vs",
+          "title": "Op",
+          "type": "string"
+        },
+        "vs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Vs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "vs"
+      ],
+      "title": "SetVs",
+      "type": "object"
+    },
+    "Sides": {
+      "additionalProperties": false,
+      "properties": {
+        "perimeters": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/$defs/PAll",
+                "intersect": "#/$defs/PIntersect",
+                "lens": "#/$defs/PLens",
+                "mention": "#/$defs/PMention",
+                "not": "#/$defs/PNot",
+                "ref": "#/$defs/PRef",
+                "set": "#/$defs/PSet",
+                "union": "#/$defs/PUnion"
+              },
+              "propertyName": "op"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/PAll"
+              },
+              {
+                "$ref": "#/$defs/PMention"
+              },
+              {
+                "$ref": "#/$defs/PSet"
+              },
+              {
+                "$ref": "#/$defs/PLens"
+              },
+              {
+                "$ref": "#/$defs/PUnion"
+              },
+              {
+                "$ref": "#/$defs/PIntersect"
+              },
+              {
+                "$ref": "#/$defs/PNot"
+              },
+              {
+                "$ref": "#/$defs/PRef"
+              }
+            ]
+          },
+          "maxItems": 6,
+          "minItems": 2,
+          "title": "Perimeters",
+          "type": "array"
+        },
+        "winner": {
+          "default": "none",
+          "enum": [
+            "max",
+            "min",
+            "none"
+          ],
+          "title": "Winner",
+          "type": "string"
+        }
+      },
+      "required": [
+        "perimeters"
+      ],
+      "title": "Sides",
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "properties": {
+        "clarify": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClarifySpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "and": "#/$defs/And",
+                  "cmp": "#/$defs/Cmp",
+                  "in": "#/$defs/InRef",
+                  "not": "#/$defs/Not",
+                  "or": "#/$defs/Or"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Cmp"
+                },
+                {
+                  "$ref": "#/$defs/InRef"
+                },
+                {
+                  "$ref": "#/$defs/And"
+                },
+                {
+                  "$ref": "#/$defs/Or"
+                },
+                {
+                  "$ref": "#/$defs/Not"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition"
+        },
+        "definition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DefinitionSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "group_by": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Axis"
+          },
+          "maxItems": 2,
+          "title": "Group By",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^s[1-6]$",
+          "title": "Id",
+          "type": "string"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limit"
+        },
+        "materiality": {
+          "$ref": "#/$defs/Materiality",
+          "default": {
+            "exclude_not_assigned": "default",
+            "exclude_small_accounts": "default",
+            "min_base": "default"
+          }
+        },
+        "measures": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MeasureSpec"
+          },
+          "maxItems": 6,
+          "title": "Measures",
+          "type": "array"
+        },
+        "meta": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MetaSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "no_source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Order"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "output": {
+          "enum": [
+            "valor",
+            "ranking",
+            "conteo",
+            "composicion",
+            "puente",
+            "drivers",
+            "contribucion",
+            "comparar",
+            "acciones",
+            "meta",
+            "definicion",
+            "aclarar",
+            "sin_fuente"
+          ],
+          "title": "Output",
+          "type": "string"
+        },
+        "perimeter": {
+          "default": {
+            "op": "all"
+          },
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/PAll",
+              "intersect": "#/$defs/PIntersect",
+              "lens": "#/$defs/PLens",
+              "mention": "#/$defs/PMention",
+              "not": "#/$defs/PNot",
+              "ref": "#/$defs/PRef",
+              "set": "#/$defs/PSet",
+              "union": "#/$defs/PUnion"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PAll"
+            },
+            {
+              "$ref": "#/$defs/PMention"
+            },
+            {
+              "$ref": "#/$defs/PSet"
+            },
+            {
+              "$ref": "#/$defs/PLens"
+            },
+            {
+              "$ref": "#/$defs/PUnion"
+            },
+            {
+              "$ref": "#/$defs/PIntersect"
+            },
+            {
+              "$ref": "#/$defs/PNot"
+            },
+            {
+              "$ref": "#/$defs/PRef"
+            }
+          ],
+          "title": "Perimeter"
+        },
+        "population": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Axis"
+            },
+            {
+              "const": "rows",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Population"
+        },
+        "sides": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sides"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "time": {
+          "$ref": "#/$defs/Time",
+          "default": {
+            "asked": null,
+            "period": "loaded"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "output"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "SwapMention": {
+      "additionalProperties": false,
+      "properties": {
+        "new": {
+          "pattern": "^m\\d{1,2}$",
+          "title": "New",
+          "type": "string"
+        },
+        "op": {
+          "const": "swap",
+          "default": "swap",
+          "title": "Op",
+          "type": "string"
+        },
+        "reading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reading"
+        }
+      },
+      "required": [
+        "new"
+      ],
+      "title": "SwapMention",
+      "type": "object"
+    },
+    "Threshold": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "anyOf": [
+            {
+              "pattern": "^n\\d{1,2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Number"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "const": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "title": "Threshold",
+      "type": "object"
+    },
+    "Time": {
+      "additionalProperties": false,
+      "properties": {
+        "asked": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asked"
+        },
+        "period": {
+          "default": "loaded",
+          "enum": [
+            "loaded",
+            "q1",
+            "other"
+          ],
+          "title": "Period",
+          "type": "string"
+        }
+      },
+      "title": "Time",
+      "type": "object"
+    },
+    "Vs": {
+      "additionalProperties": false,
+      "description": "Medida relativa: la medida frente a una base, en una forma explícita (§3.2 comparisons).",
+      "properties": {
+        "base": {
+          "enum": [
+            "plan",
+            "lfy"
+          ],
+          "title": "Base",
+          "type": "string"
+        },
+        "form": {
+          "enum": [
+            "abs",
+            "pct",
+            "pp",
+            "bps",
+            "attainment"
+          ],
+          "title": "Form",
+          "type": "string"
+        }
+      },
+      "required": [
+        "base",
+        "form"
+      ],
+      "title": "Vs",
+      "type": "object"
+    },
+    "Widen": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "exclude",
+          "default": "exclude",
+          "title": "Op",
+          "type": "string"
+        },
+        "perimeter": {
+          "discriminator": {
+            "mapping": {
+              "all": "#/$defs/PAll",
+              "intersect": "#/$defs/PIntersect",
+              "lens": "#/$defs/PLens",
+              "mention": "#/$defs/PMention",
+              "not": "#/$defs/PNot",
+              "ref": "#/$defs/PRef",
+              "set": "#/$defs/PSet",
+              "union": "#/$defs/PUnion"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/PAll"
+            },
+            {
+              "$ref": "#/$defs/PMention"
+            },
+            {
+              "$ref": "#/$defs/PSet"
+            },
+            {
+              "$ref": "#/$defs/PLens"
+            },
+            {
+              "$ref": "#/$defs/PUnion"
+            },
+            {
+              "$ref": "#/$defs/PIntersect"
+            },
+            {
+              "$ref": "#/$defs/PNot"
+            },
+            {
+              "$ref": "#/$defs/PRef"
+            }
+          ],
+          "title": "Perimeter"
+        }
+      },
+      "required": [
+        "perimeter"
+      ],
+      "title": "Widen",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "patch": "#/$defs/Patch",
+      "query": "#/$defs/Query",
+      "refusal": "#/$defs/Refusal"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Query"
+    },
+    {
+      "$ref": "#/$defs/Patch"
+    },
+    {
+      "$ref": "#/$defs/Refusal"
+    }
+  ]
+}

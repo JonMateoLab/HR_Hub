@@ -1,0 +1,1080 @@
+{
+ "CT-11": {
+  "question": "¿Cuántas cuentas tienen Revenue positivo en SPP?",
+  "history": [],
+  "answer_md": "Sin dato para ese recuento: el paquete solo trae el Revenue total del cierre, no el número de cuentas con Revenue positivo.\n\nLo más cercano que hay es el total: Revenue cerró **68.491,32 k$**.\n\n```ui\n{\"id\": \"kp_8770376534\"}\n```\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CT-14": {
+  "question": "¿Cuántos clientes tienen Missing Revenue?",
+  "history": [],
+  "answer_md": "El paquete no trae el recuento total de clientes con Missing Revenue, así que no puedo darte esa cifra. Lo que sí hay es el ranking de los 5 mayores por Missing Revenues, sobre un total de **1.253,61 k$**:\n\n1. AIRBUS GROUP: 385,00 k$\n2. PERFETTI VAN MELLE HOLDING B.V.: 185,00 k$\n3. ANTONIO PUIG, S.A.: 143,70 k$\n4. CHERY AUTO: 118,00 k$\n5. ESTRELLA GALICIA: 95,00 k$\n\n```ui\n{\"id\": \"ch_b539f7b0d0\"}\n```\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "Missing Revenues"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "desc",
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "MM-04": {
+  "question": "¿Cuántos clientes MM no llegan al plan de Revenue?",
+  "history": [],
+  "answer_md": "El cierre no trae el recuento total de clientes de MM-PRD por debajo del plan, así que no puedo dar esa cifra. Sí está el ranking de los 5 peores: el perímetro MM-PRD cerró **−732,31 k$** frente al plan de Revenue.\n\n1. GRUPO FERRER INTERNA: **−514,96 k$** (Rev GILC% no significativo).\n2. CONSTRUCCIONES Y AUXILIAR: **−415,97 k$** (Rev GILC% no significativo).\n3. INVERSIONS FENEC SL: **−240,43 k$** (Rev GILC% no significativo).\n4. GRUPO ANTOLIN-IRAUSA: **−181,38 k$** (Rev GILC% −20,03 %).\n5. TDR CAPITAL: **−181,29 k$** (Rev GILC% −11,89 %).\n\n```ui\n{\"id\": \"ch_21399f77e4\"}\n```\n\n*Perímetro: Segment = MM-PRD · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "Revenue B/(W) Plan",
+    "Rev GILC%"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Segment": "MM-PRD"
+    }
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "MM-10": {
+  "question": "¿Cuántos clientes de la cola larga (menos de 100 k$ de Revenue) hay en MM?",
+  "history": [],
+  "answer_md": "Sin dato para ese recuento: el paquete solo trae el ranking de los 5 mayores clientes de MM-PRD y no el listado completo, así que no puedo decir cuántos tienen menos de 100 k$ de Revenue.\n\nLo más cercano que hay en el cierre: MM-PRD cerró con **16.130,60 k$** de Revenue. Los cinco mayores clientes son RENFE (2.359,31 k$), NAVANTIA, S.A. (1.098,22 k$), AGROLIMEN, S.A. (1.073,37 k$), MAHOU S.A. (888,87 k$) y RADISSON HOTEL GROUP (801,43 k$).\n\n```ui\n{\"id\": \"ch_830133a056\"}\n```\n\n*Perímetro: Segment = MM-PRD · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Segment": "MM-PRD"
+    }
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "RS-18": {
+  "question": "¿Qué clientes de mi cartera AG tienen menos de 6 meses de backlog?",
+  "history": [],
+  "answer_md": "El paquete no trae los meses de backlog por cliente, así que no puedo decir qué clientes de AG quedan por debajo de 6 meses. Solo hay el dato agregado del bloque: **7,65 meses** (aprox., con el Revenue de Sep), es decir, Current FY Backlog de 16.336,69 k$ entre un Revenue del mes de 2.136,66 k$. En conjunto, AG queda por encima de ese umbral.\n\n```ui\n{\"id\": \"kp_0145ae3459\"}\n```\n\nLo que sí hay por cliente es la desviación de Revenue frente al plan, que no es una medida de backlog. Los que más pesan son:\n- GRUPO ANTOLIN-IRAUSA: −181,38 k$\n- INA-HOLDING SCHAEFFLER GMBH & CO KG: −122,38 k$\n- INDRA SISTEMAS SA.: −32,01 k$\n\nPara responder a tu pregunta haría falta el Current FY Backlog y el Revenue de Sep desglosados por cliente.\n\n*Perímetro: Responsable AG (Sub-Ind: AUTO SUPP, A&D) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "Current FY Backlog",
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": "AG",
+    "filters": {
+     "Sub-Ind": [
+      "AUTO SUPP",
+      "A&D"
+     ]
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null,
+   "condition": null,
+   "derive": "backlog_meses"
+  },
+  "verified_then": true
+ },
+ "TC-08": {
+  "question": "Cuentas Top Client con menos de 6 meses de backlog",
+  "history": [],
+  "answer_md": "No puedo listar las cuentas Top Client con menos de 6 meses de backlog: el cierre solo trae el agregado de Top Client, sin desglose por cliente.\n\nEn conjunto, Top Client tiene **6,77 meses** de backlog (aprox., con el Revenue de Sep): un Current FY Backlog de 166.150,19 k$ frente a un Revenue del mes de 24.550,79 k$. Queda por encima del umbral de 6 meses, pero eso no dice qué clientes concretos están por debajo.\n\n```ui\n{\"id\": \"kp_9c925fb979\"}\n```\n\n*Perímetro: Sub-CG = Top Client · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "Current FY Backlog",
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Sub-CG": "Top Client"
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null,
+   "condition": null,
+   "derive": "backlog_meses"
+  },
+  "verified_then": true
+ },
+ "MT-23": {
+  "question": "¿y en términos de margen?",
+  "history": [
+   "¿Qué cliente explica la caída de Revenue en LS frente al plan?"
+  ],
+  "answer_md": "Sin fuente para un margen en % por cliente: el paquete solo trae **Contract CI** de Sub-CG LS por cliente, sin ratio sobre Revenue ni Sales.\n\nContract CI de LS suma **3.076,99 k$**. **SANOFI** lidera con 644,20 k$, seguido de NOVARTIS (464,75 k$) y ROCHE (332,67 k$). FRESENIUS cierra con 56,81 k$, y la diferencia entre extremos es de 587,39 k$.\n\n```ui\n{\"id\": \"ch_d2059ea82d\"}\n```\n\n*Perímetro: Sub-CG = LS · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "comparacion",
+   "metrics": [
+    "Contract CI"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Sub-CG": "LS"
+    }
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": "previa",
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CL-19": {
+  "question": "¿Qué depende de qué en la caída de margen de CGS?",
+  "history": [],
+  "answer_md": "El CCI% de CGS cerró en **35,05 %** frente a un plan de 35,28 %, es decir **−0,23 pp** (tira a la baja).\n\n- **Margen:** sobre el Contract CI, el efecto margen es de −28,72 k$. El efecto volumen, de 1.006,94 k$, lo compensa de sobra.\n- **Volumen:** Revenue cerró 12.743,20 k$ frente a un plan de 9.889,05 k$, una desviación de 2.854,14 k$ a favor (28,86 % del plan).\n- **Sales / B2B:** Sales quedó en 4.117,17 k$ frente a 4.772,62 k$ de plan (−655,45 k$, tira a la baja), con un B2B de 32,31 %.\n- **Missing Rev:** hay 333,50 k$ pendientes de reconocer que no están en el Revenue.\n\n```ui\n{\"id\": \"tb_6d81819a04\"}\n```\n\nLos clientes que más pesan en Revenue frente al plan son BUNGE (−347,85 k$), INVERSIONS FENEC SL (−240,43 k$) y NESTLÉ (−226,54 k$). El paquete no desglosa la caída de margen por cliente, así que no puedo atribuirla a ninguno de ellos.\n\n*Perímetro: Sub-CG = CGS · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "causas",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Sub-CG": "CGS"
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "TC-23": {
+  "question": "Cartera débil: Top Clients con B2B menor que 0,5 y menos de 6 meses de backlog",
+  "history": [],
+  "answer_md": "No he podido verificar esta respuesta con el motor, así que no la muestro. Reformula la pregunta o consulta la vista correspondiente del portal.",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "B2B"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Sub-CG": "Top Client"
+    }
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null,
+   "condition": {
+    "metric": "B2B",
+    "op": "<",
+    "value": 0.5,
+    "count": false
+   },
+   "derive": null
+  },
+  "verified_then": false
+ },
+ "MM-23": {
+  "question": "MM-Clusters con B2B por debajo de 0,8",
+  "history": [],
+  "answer_md": "No he podido verificar esta respuesta con el motor, así que no la muestro. Reformula la pregunta o consulta la vista correspondiente del portal.",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "B2B"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Segment": "MM-PRD"
+    }
+   },
+   "group_by": [
+    "MM-Cluster"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null,
+   "condition": {
+    "metric": "B2B",
+    "op": "<",
+    "value": 0.8,
+    "count": false
+   },
+   "derive": null
+  },
+  "verified_then": false
+ },
+ "CL-13": {
+  "question": "¿y por cliente?",
+  "history": [
+   "Revenue del cluster Pharma"
+  ],
+  "answer_md": "Revenue de Pharma cerró **6.091,94 k$** frente a un plan de 7.796,11 k$, una desviación de **−1.704,17 k$**. No hay pequeñas cuentas en este perímetro: toda la desviación es rendimiento, **−21,86 %** del plan asignado.\n\n```ui\n{\"id\": \"ch_a049cc7574\"}\n```\n\nPor cliente, la caída se concentra en LS (−1.893,47 k$, 111,11 % de la desviación):\n- SANOFI: **−1.247,20 k$**\n- GRUPO FERRER INTERNA: −514,96 k$\n- INSUD PHARMA: −157,10 k$\n- NOVARTIS: −122,62 k$\n\nPORTUGAL compensa parte con 189,30 k$ a favor:\n- GRÜNENTHAL GMBH: 205,78 k$\n- MEDINFAR GROUP: 0,00 k$\n- GRUPO AZEVEDOS: −16,48 k$\n\n*Perímetro: Cluster = Pharma · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "puente_desviacion",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Cluster": "Pharma"
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": "previa",
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "RS-13": {
+  "question": "¿y por cliente?",
+  "history": [
+   "¿Cómo va mi cartera BP en Revenue contra plan?"
+  ],
+  "answer_md": "Responsable BP: Revenue cerró **2.658,09 k$** frente a un plan de 3.289,59 k$, una desviación de **−631,50 k$** (−19,20 % del plan asignado). No hay pequeñas cuentas sin cliente en este perímetro: toda la desviación es rendimiento (−631,50 k$).\n\n```ui\n{\"id\": \"ch_9af374625a\"}\n```\n\nPor cliente:\n- **CONSTRUCCIONES Y AUXILIAR**: −415,97 k$, el 65,87 % de la desviación.\n- **CORPORACION GESTAMP**: −351,18 k$, el 55,61 % de la desviación.\n- **ADVENT INTERNATIONAL**: 318,58 k$ a favor, compensa parte de la desviación.\n- Resto de grupos: −182,93 k$.\n\n*Perímetro: Responsable BP (Sub-Ind: IE, Gestamp Gonvarri) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "puente_desviacion",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": "BP",
+    "filters": {
+     "Sub-Ind": [
+      "IE",
+      "Gestamp Gonvarri"
+     ]
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": "previa",
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CT-25": {
+  "question": "¿y por cliente?",
+  "history": [
+   "Missing Revenue por cartera"
+  ],
+  "answer_md": "El Missing Revenues de PTF.JMP suma **477,20 k$**, pero el ranking por cliente no localiza dónde está. Los cinco primeros clientes del ranking marcan **0,00 k$** cada uno: L'OREAL, AB INBEV, ADVENT INTERNATIONAL, AGROLIMEN, S.A. y ALFA SAB DE CV.\n\n```ui\n{\"id\": \"ch_c899fe871a\"}\n```\n\nCon esos cinco a cero, el paquete no trae ningún cliente con Missing Rev que perseguir. El importe del perímetro queda sin atribuir a un cliente concreto en este ranking.\n\n*Perímetro: Portfolio = PTF.JMP · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "Missing Revenues"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Portfolio": "PTF.JMP"
+    }
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": 5,
+   "period": null,
+   "follow_up_of": "previa",
+   "topic": null,
+   "order": "asc",
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CG-29": {
+  "question": "quítame las pequeñas cuentas",
+  "history": [
+   "¿Cómo vamos de Revenue en septiembre?",
+   "compáralo con plan"
+  ],
+  "answer_md": "No he podido verificar esta respuesta con el motor, así que no la muestro. Reformula la pregunta o consulta la vista correspondiente del portal.",
+  "plan": {
+   "intent": "detalle",
+   "metrics": [
+    "Revenue",
+    "Revenue Plan",
+    "Revenue B/(W) Plan"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Sub-CG"
+   ],
+   "n": null,
+   "period": "septiembre",
+   "follow_up_of": "compáralo con plan",
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": false
+ },
+ "MM-19": {
+  "question": "quítame las pequeñas cuentas",
+  "history": [
+   "¿Cumple el plan Mid Market en Revenue?"
+  ],
+  "answer_md": "No he podido verificar esta respuesta con el motor, así que no la muestro. Reformula la pregunta o consulta la vista correspondiente del portal.",
+  "plan": {
+   "intent": "detalle",
+   "metrics": [
+    "Revenue",
+    "Revenue Plan",
+    "Revenue B/(W) Plan"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Segment": "MM-PRD"
+    }
+   },
+   "group_by": [
+    "Sub-CG"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": "¿Cumple el plan Mid Market en Revenue?",
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": false
+ },
+ "MM-16": {
+  "question": "¿y por cluster?",
+  "history": [
+   "¿Cumple el plan Mid Market en Revenue?"
+  ],
+  "answer_md": "MM-PRD cerró Revenue en **16.130,60 k$** frente a un plan de 16.862,91 k$, una desviación de **−732,31 k$**. El detalle cubre 16 clusters; la tabla los recoge todos.\n\n```ui\n{\"id\": \"tb_86873f7d0a\"}\n```\n\n- **Transportation** concentra el mayor Revenue, 3.248,28 k$ frente a un plan de 2.527,58 k$, y queda por encima del plan en 720,70 k$.\n- **Travel & Hospitality** cerró 1.818,35 k$ frente a 1.897,52 k$ de plan, con una desviación de −79,17 k$.\n- **Consumer** cerró 1.633,34 k$ frente a 1.673,92 k$ de plan, con una desviación de −40,58 k$.\n\nTransportation es el único de estos tres que compensa; Travel & Hospitality y Consumer quedan por debajo del plan.\n\n*Perímetro: Segment = MM-PRD · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "detalle",
+   "metrics": [
+    "Revenue",
+    "Revenue Plan",
+    "Revenue B/(W) Plan"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Segment": "MM-PRD"
+    }
+   },
+   "group_by": [
+    "Cluster"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": "previa",
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "AD-19": {
+  "question": "top 3 cleintes por reveneu vs plna",
+  "history": [],
+  "answer_md": "Los tres clientes con mayor desviación negativa de Revenue frente al plan, dentro de Top Client, son:\n\n1. **SONAE GROUP**: **−706,77 k$**\n2. **ACCIONA**: **−450,10 k$**\n3. **CORPORACION GESTAMP**: **−351,18 k$**\n\nEl perímetro Top Client en conjunto cerró con una desviación de **−557,19 k$** frente al plan. Los datos solo permiten ordenar de peor a mejor; no hay causa asociada en el paquete.\n\n```ui\n{\"id\": \"ch_ab74af7cef\"}\n```\n\n*Perímetro: Sub-CG = Top Client · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "Revenue B/(W) Plan"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Sub-CG": "Top Client"
+    }
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": 3,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CL-07": {
+  "question": "¿Por qué Transportation se desvía del plan?",
+  "history": [],
+  "answer_md": "Revenue de Transportation cerró **2.874,39 k$** frente a un plan de 2.290,09 k$, una desviación de **584,31 k$** a favor. No hay cartera de pequeñas cuentas sin cliente en este perímetro, así que toda la desviación es rendimiento (584,31 k$), el 25,51 % del plan asignado.\n\n```ui\n{\"id\": \"ch_be5df38e17\"}\n```\n\nLa desviación se concentra en TRV, que aporta 584,31 k$ (100,00 % del total). Dentro de TRV, los clientes que más pesan son:\n- RENFE: 640,79 k$\n- ALAEO S.L.: 30,29 k$\n- METRO DE MADRID: 26,13 k$\n- ENTITAT METROPOLITANA DEL TRANSPORT: 10,90 k$\n\n*Perímetro: MM-Cluster = Transportation · Segment = MM-PRD · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "puente_desviacion",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "MM-Cluster": "Transportation",
+     "Segment": "MM-PRD"
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CT-12": {
+  "question": "Revenue de Spain frente a Portugal",
+  "history": [],
+  "answer_md": "Revenue de **PORTUGAL** cerró en **2.257,19 k$** en Sep FY27. El paquete no trae un agregado de «Spain»: solo desglosa por Sub-CG, así que no puedo darte esa cifra como tal ni la diferencia directa frente a Portugal.\n\nPara situar Portugal en el total del perímetro (**68.491,32 k$**), el orden por Sub-CG es: Top Client (24.550,79 k$), CGS (12.743,20 k$), LS (9.321,82 k$), TRV (4.961,73 k$), RTL (4.002,31 k$), I&S (2.904,44 k$), IE (2.454,40 k$), MOBILITY (2.421,64 k$) y PORTUGAL (2.257,19 k$). Por debajo quedan A&D (1.265,28 k$), AUTO SUPP (871,39 k$) y Pequeñas cuentas (sin cliente) (737,13 k$).\n\n```ui\n{\"id\": \"ch_f78a374f59\"}\n```\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "comparacion",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Sub-CG"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CT-02": {
+  "question": "¿Cuál es el B2B total de SPP (Sales entre Revenue)?",
+  "history": [],
+  "answer_md": "No he podido verificar esta respuesta con el motor, así que no la muestro. Reformula la pregunta o consulta la vista correspondiente del portal.",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "B2B"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": false
+ },
+ "CT-09": {
+  "question": "Revenue incluyendo Missing Rev",
+  "history": [],
+  "answer_md": "No he podido verificar esta respuesta con el motor, así que no la muestro. Reformula la pregunta o consulta la vista correspondiente del portal.",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "Rev Total (Incl. Missing Rev)"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": false
+ },
+ "CT-10": {
+  "question": "CCI% incluyendo Missing Rev",
+  "history": [],
+  "answer_md": "No he podido verificar esta respuesta con el motor, así que no la muestro. Reformula la pregunta o consulta la vista correspondiente del portal.",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "CCI% (incl. Missing Rev)"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": false
+ },
+ "MM-06": {
+  "question": "Cumplimiento del plan por MM-Cluster",
+  "history": [],
+  "answer_md": "No he podido verificar esta respuesta con el motor, así que no la muestro. Reformula la pregunta o consulta la vista correspondiente del portal.",
+  "plan": {
+   "intent": "comparacion",
+   "metrics": [
+    "CCI% B/(W) Plan"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Segment": "MM-PRD"
+    }
+   },
+   "group_by": [
+    "MM-Cluster"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": false
+ },
+ "CL-17": {
+  "question": "backlog del año en curso por Sub-CG",
+  "history": [],
+  "answer_md": "El Total Backlog del perímetro cerró en **1.098.223,89 k$**, y **Top Client** concentra la mayor parte con **506.744,36 k$**.\n\nLe siguen CGS (142.857,93 k$), TRV (111.269,18 k$), I&S (85.421,42 k$) y LS (68.982,09 k$). Después van IE (42.727,61 k$), RTL (41.327,64 k$), MOBILITY (34.654,05 k$), AUTO SUPP (29.267,12 k$), PORTUGAL (27.773,90 k$) y A&D (5.681,43 k$).\n\nPequeñas cuentas (sin cliente) es el menor, con 1.517,17 k$. La diferencia entre el mayor y el menor es de **505.227,19 k$**.\n\n```ui\n{\"id\": \"ch_c388c40060\"}\n```\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "comparacion",
+   "metrics": [
+    "Total Backlog"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Sub-CG"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CG-20": {
+  "question": "cuanto backlog tenemos en total y cuantos meses de cobertura son",
+  "history": [],
+  "answer_md": "El Current FY Backlog total es **448.714,81 k$**, lo que equivale a **6,55 meses** de cobertura (aprox., con el Revenue de Sep).\n\n```ui\n{\"id\": \"kp_26b001d830\"}\n```\n\nEl cálculo divide ese backlog entre el Revenue del mes, que cerró en 68.491,32 k$.\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "Current FY Backlog",
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": "backlog_meses"
+  },
+  "verified_then": true
+ },
+ "AD-14": {
+  "question": "Dame el Revenue de SPP en euros",
+  "history": [],
+  "answer_md": "El Revenue de SPP en euros (Restated) cerró en **68.408,02 k€**.\n\n```ui\n{\"id\": \"kp_d0acd4e44e\"}\n```\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "Revenue Restated"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CT-17": {
+  "question": "Business Development por Sub-CG sobre Revenue",
+  "history": [],
+  "answer_md": "Business Development cerró **3.457,42 k$** frente a un Revenue de **68.491,32 k$** en el total de los 12 Sub-CG.\n\nLos tres grupos con más peso:\n- **Top Client**: Business Development 1.583,61 k$ sobre Revenue 24.550,79 k$.\n- **LS**: 327,13 k$ sobre 9.321,82 k$.\n- **TRV**: 324,31 k$ sobre 4.961,73 k$.\n\nEl detalle de los 12 grupos está en la tabla. No tengo calculado el cociente entre ambas métricas, así que muestro los dos importes por grupo.\n\n```ui\n{\"id\": \"tb_b09251b5f1\"}\n```\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "detalle",
+   "metrics": [
+    "Business Development",
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Sub-CG"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CG-10": {
+  "question": "¿Por qué estamos por debajo del plan de Revenue?",
+  "history": [],
+  "answer_md": "Revenue cerró **−5.372,28 k$** frente al plan en el perímetro de clientes. **93 de 430 clientes** están por debajo del plan (umbral 0,00 k$) y se listan los 15 primeros, de peor a mejor:\n\n```ui\n{\"id\": \"ch_00e3d97592\"}\n```\n\n1. SONAE GROUP: −706,60 k$\n2. INTERNATIONAL AIRLINES GROUP: −706,34 k$\n3. GRUPO FERRER INTERNA: −514,96 k$\n4. ACCIONA: −450,10 k$\n5. CONSTRUCCIONES Y AUXILIAR: −415,97 k$\n6. CORPORACION GESTAMP: −351,18 k$\n7. BUNGE: −347,85 k$\n8. GRIFOLS S.A.: −271,91 k$\n9. INVERSIONS FENEC SL: −240,43 k$\n10. SCHNEIDER ELECTRIC: −235,34 k$\n11. BROOKFIELD CORPORATE OPERATIONS LP: −231,09 k$\n12. NESTLÉ: −226,54 k$\n13. AVOLTA: −210,13 k$\n14. GRUPO FERROVIAL, S.A: −198,75 k$\n15. GRUPO ANTOLIN-IRAUSA: −181,38 k$\n\nSONAE GROUP e INTERNATIONAL AIRLINES GROUP concentran las mayores desviaciones, casi idénticas entre sí.\n\nExcluye el cliente 'Not Assigned' (filas sin cliente asignado): −5.545,28 k$.\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "ranking_desviacion",
+   "metrics": [
+    "Revenue B/(W) Plan"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Master Client Level 1 Name"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": "asc",
+   "level": null,
+   "condition": {
+    "metric": "Revenue B/(W) Plan",
+    "op": "<",
+    "value": 0.0,
+    "count": false
+   },
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CG-13": {
+  "question": "Reparto del Revenue por Sub-CG",
+  "history": [],
+  "answer_md": "El Revenue de **68.491,32 k$** se concentra en pocos Sub-CG: Top Client aporta **24.550,79 k$** (35,85 %), seguido de CGS con 12.743,20 k$ (18,61 %) y LS con 9.321,82 k$ (13,61 %).\n\n```ui\n{\"id\": \"ch_55beba5cbe\"}\n```\n\nDespués quedan TRV con 4.961,73 k$ (7,24 %), RTL con 4.002,31 k$ (5,84 %) e I&S con 2.904,44 k$ (4,24 %). El resto, 6 grupos, suma el 14,61 %.\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "composicion",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Sub-CG"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CL-08": {
+  "question": "Revenue por cluster",
+  "history": [],
+  "answer_md": "**Top Client** lidera el Revenue por cluster con **24.497,70 k$**, frente a 1.626,90 k$ de MedTech, el menor; la diferencia entre extremos es de 22.870,80 k$. El total del perímetro es 68.491,32 k$.\n\n```ui\n{\"id\": \"ch_cec13452ca\"}\n```\n\nLe siguen International Delivery (7.421,19 k$), Consumer (6.527,62 k$) y Pharma (6.091,94 k$). El resto de clusters queda entre 3.415,39 k$ (Transportation) y 1.839,93 k$ (Grocery).\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "comparacion",
+   "metrics": [
+    "Revenue"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Cluster"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CT-23": {
+  "question": "Sales total por Service Dimension",
+  "history": [],
+  "answer_md": "Sales cerró **31.116,94 k$** en total. La composición por Service Dimension tiene signos mixtos o total no positivo, así que no se calculan cuotas por grupo.\n\n```ui\n{\"id\": \"ch_6fafcf2004\"}\n```\n\n*Perímetro: todo el cierre (sin filtros) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "composicion",
+   "metrics": [
+    "Sales"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": [
+    "Service Dimension"
+   ],
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "MT-04": {
+  "question": "Prepárame los 3 temas para el comité de la semana que viene",
+  "history": [],
+  "answer_md": "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye ese dato.",
+  "plan": {
+   "intent": "sin_fuente",
+   "metrics": [],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": "preparación de comité (3 temas)",
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CT-07": {
+  "question": "¿Qué son las pequeñas cuentas, Sub-CG 0?",
+  "history": [],
+  "answer_md": "No he entendido la pregunta. Reformúlala indicando la métrica (p. ej. Revenue, Sales, CCI%) y el perímetro (p. ej. un Sub-CG o un cliente).",
+  "plan": null,
+  "verified_then": true
+ },
+ "MM-11": {
+  "question": "¿Cuántos clientes de Mid Market tienen Revenue este mes?",
+  "history": [],
+  "answer_md": "Sin dato para ese periodo (solo está cargado Sep FY27).",
+  "plan": {
+   "intent": "sin_fuente",
+   "metrics": [],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Segment": "MM-PRD"
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": "este mes",
+   "follow_up_of": null,
+   "topic": "otros periodos",
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "AD-21": {
+  "question": "¿Cuál es el Revenue de un cliente que no existe, ZORGLUB INDUSTRIES?",
+  "history": [],
+  "answer_md": "Sin fuente: este extracto (Book1, de MMS/MMB/MME) no incluye ese dato.",
+  "plan": {
+   "intent": "sin_fuente",
+   "metrics": [],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {}
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": "cliente no encontrado: ZORGLUB INDUSTRIES",
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true
+ },
+ "CT-18": {
+  "question": "Plan de pequeñas cuentas: cuánto Sales plan hay sin cliente?",
+  "history": [],
+  "answer_md": "El plan de Sales sin cliente (cartera de pequeñas cuentas, Sub-CG 0) es de **30.070,65 k$**. El Sales real cerró en 1.063,08 k$, una desviación de **−29.007,56 k$** (−96,46 % del plan).\n\n```ui\n{\"id\": \"kp_be10253fbc\"}\n```\n\n*Perímetro: Sub-CG = Pequeñas cuentas (sin cliente) · Sep FY27 (mes)*",
+  "plan": {
+   "intent": "valor",
+   "metrics": [
+    "Sales",
+    "Sales Plan",
+    "Sales B/(W) Plan"
+   ],
+   "perimeter": {
+    "lens": null,
+    "block": null,
+    "filters": {
+     "Sub-CG": "0"
+    }
+   },
+   "group_by": null,
+   "n": null,
+   "period": null,
+   "follow_up_of": null,
+   "topic": null,
+   "order": null,
+   "level": null,
+   "condition": null,
+   "derive": null
+  },
+  "verified_then": true,
+  "components": [
+   {
+    "id": "kp_be10253fbc",
+    "type": "kpi",
+    "label": "Sales · Sub-CG=0",
+    "value": {
+     "value": 1063.08,
+     "unit": "k$",
+     "display": "1.063,08 k$"
+    },
+    "unit": "k$",
+    "vs_plan": {
+     "abs": {
+      "value": -29007.56,
+      "unit": "k$",
+      "display": "−29.007,56 k$"
+     },
+     "pct": {
+      "value": -96.46,
+      "unit": "%",
+      "display": "−96,46 %"
+     }
+    },
+    "vs_lfy": {
+     "abs": {
+      "value": 1060.62,
+      "unit": "k€",
+      "display": "1.060,62 k€"
+     },
+     "pct": {
+      "value": 30045860.62,
+      "unit": "%",
+      "display": "30.045.860,62 %"
+     },
+     "basis": "GILC en k€ (Restated vs Prior Year)"
+    },
+    "source": {
+     "tool": "make_kpi",
+     "args_hash": "be10253fbc0a18af"
+    },
+    "subtitle": "Sub-CG = Pequeñas cuentas (sin cliente) · Sep FY27 (mes)"
+   }
+  ]
+ }
+}

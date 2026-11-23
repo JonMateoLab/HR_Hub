@@ -1,0 +1,16 @@
+# SPP Monitor: datos confidenciales y artefactos locales (nunca versionar)
+knowledge/books/
+sources/
+data/
+exports/
+reports/*.json
+.venv/
+node_modules/
+.next/
+*.xlsx
+*.parquet
+*.sqlite
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+reports/reconciliation.md

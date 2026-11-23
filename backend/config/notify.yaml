@@ -1,0 +1,46 @@
+# Correo de alertas (ADR-0029). SOLO DISEÑO: no se ejecuta hasta la migración a Azure (nada lo invoca hoy).
+# Local: LocalFileProvider escribe .eml (solo para pruebas). Azure: AcsEmailProvider (Azure Communication Services Email).
+version: 1
+status: design-only
+
+# Lista de permitidos: se aplica en código antes de construir o enviar cualquier mensaje.
+allowed_domains: [accenture.com]
+
+# URL base de los enlaces del correo (Azure: SPP_PORTAL_URL).
+portal_url: "http://localhost:3001"
+
+sender:
+  name: "SPP Monitor"
+  address: "spp-monitor@accenture.com"   # local: solo cabecera. Azure: el remitente verificado de ACS (acs.sender_address)
+
+# Decisión pendiente del data owner de SPP (ADR-0029, ISSUE-026): ¿pueden viajar cifras de Book1 por correo?
+# Mientras `figures_by_email` sea false, todo correo sale "solo_enlace" (asunto + enlace, sin cifras ni nombres de
+# cuenta) aunque `mode` diga "resumen".
+data_owner_approval:
+  figures_by_email: false
+  by: null
+  date: null
+
+# OJO: "off" va entre comillas (en YAML 1.1 `off` sin comillas es el booleano false).
+events:
+  alert_new:
+    label: "Nueva alerta grave"
+    description: "Alerta de severidad ALERTA nueva en tu perímetro (bloque de Responsable, cluster o cliente)."
+    mode: solo_enlace                       # solo_enlace | resumen
+    frequencies: [immediate, daily, "off"]  # inmediata, resumen diario opcional, o nada
+    default_frequency: "off"                # nadie recibe correo sin haberlo pedido
+
+# Eventos previstos, NO construidos (decisión del usuario: solo alertas por ahora):
+future: [close_loaded, missing_rev_reminder, config_changed]
+
+# Diseño de entrega (lo implementa el job de Azure, no este paquete): reintentos con espera exponencial y límite.
+delivery:
+  max_attempts: 5
+  backoff_seconds: 60
+  rate_limit_per_minute: 30
+
+# Azure Communication Services Email. Sin red en este repositorio: ver docs/design/09-AZURE-ARCHITECTURE.md §14.
+acs:
+  endpoint: ""                          # https://<recurso>.communication.azure.com (SPP_ACS_ENDPOINT)
+  sender_address: ""                    # DoNotReply@<guid>.azurecomm.net (dominio gestionado, dev) o dominio propio verificado (prod)
+  domain_mode: azure-managed            # azure-managed | custom-verified

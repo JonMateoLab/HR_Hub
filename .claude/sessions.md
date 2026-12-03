@@ -51,3 +51,12 @@
   - datos: varios meses, MME y MMS;
   - técnico: retirar Consulta v1 y ejecutar Playwright sobre build de producción.
 
+
+## 2026-12-03 — Benchmark EMEA + impacto con denominador fijo + trazabilidad · Jon + Claude (rama `evolucion-followup`)
+- **Punto de partida:** rama de pruebas `evolucion-followup` sobre `hub-hr`, con `hub-hr` y el tag `hub-hr-estable-20261203` intactos como vuelta atrás y un `git bundle` fuera del proyecto (no hay remoto).
+- **Benchmark de la herramienta EMEA «Chargeability Employee Follow-up»** (Tile, leída de la copia local; los ficheros se quedan en `~/Downloads`): `docs/design-cargable/01-BENCHMARK-EMEA-FOLLOWUP.md`. Mide por empleado, nosotros por unidad: son complementarias. Su núcleo (reglas 1-7) **no es reproducible** con el dato de Iberia, comprobado contra el pivot del Detalle, el `.xlsb` de ATP y `supply/source.py`. **Lo primero no es construir: es preguntar al dueño si existe o puede existir una instancia SPP** — su propia metodología nombra «SPP MU deployed».
+- **Mejora 1 (ADR-0057):** `impact_pp`, el desvío de cada fila en puntos de la chargeability del corte entero, con denominador fijo leído del fact sin filtrar. Las filas se pueden sumar; el resto que dejan los objetivos distintos se publica (`residual_pp`) en vez de taparse. Columna **Impact** junto a Monetized, a petición de Jon tras ver que tres columnas de pp seguidas confundían.
+- **Mejora 2 (ADR-0058):** la cadena **del fichero a la cifra publicada** en el manifiesto y en la página de metodología: recuento antes de las exclusiones, qué quita cada una, y el FTE publicado contra la fila de total que trae la propia hoja. Reingestados los cinco cortes para que la lleven.
+- **Aspecto:** «HR Hub» pasa a ser lo más grande de la portada, y los títulos de sección (`ui/PageHeader.tsx` → `Section`, un solo sitio para las cinco áreas) llevan el morado de la casa con una barrita; el `h1` y las cifras siguen en tinta.
+- **Verificación:** suite de backend sin datos, `test_cargable_ingest.py` (4 tests nuevos), ruff (queda un error de ordenación de imports **anterior**, de `8d39de1`, en `tests/consulta/test_v2_round6_denials.py`), tsc y eslint en verde, vault audit 0, y las tres pantallas vistas en un servidor de pruebas aparte (3005 / 8101, borrado después).
+- **Pendiente de la lista del benchmark:** umbral *Affordable LTA* 1,5 % (necesita pantallas en Supply, que está en pausa), puntuación de prioridad para `alerts.yaml`, y el resto del estado de la vista en la URL (orden, búsqueda, pestaña, «copiar enlace de esta vista»).

@@ -338,10 +338,46 @@ def build_dq_report(wide: pd.DataFrame, fact: pd.DataFrame) -> dict[str, Any]:
     return {"summary": summary, "checks": sorted(checks, key=lambda c: (order[c["status"]], c["id"]))}
 
 
+HEADER_ROWS = 2  # the export carries a title band and a row of column names before the data
+
+
+def reconciliation(raw: pd.DataFrame, wide: pd.DataFrame, leaves: pd.DataFrame) -> dict[str, Any]:
+    """From the raw sheet down to the published population, saying what each exclusion takes out.
+
+    The counts come BEFORE the exclusions, and every step prints both what it removed and what survived, so the published
+    figure can be reached from the raw file without a leap of faith. The last line is checked against the sheet's **own**
+    total row, which the engine never uses as a figure (it only reads subtotal rows for the official targets).
+
+    Nothing here is a filter the portal applies later: the hidden units, `drop_empty` and the screen filters all act on
+    the published population, never on this chain.
+    """
+    body = max(len(raw) - HEADER_ROWS, 0)
+    undated = body - len(wide)  # footer rows of the export («Selection Status: …») and blank lines: they carry no date
+    is_total = wide[ID_COLS[1:]].apply(lambda col: col == TOTAL).any(axis=1)
+    rest = wide[~is_total]
+    incomplete = rest["l3"].isna() | rest["level"].isna()
+    steps = [
+        {"id": "sheet", "label": "Rows in the sheet", "removed": None, "rows": int(len(raw))},
+        {"id": "header", "label": "Header rows", "removed": HEADER_ROWS, "rows": int(body)},
+        {"id": "undated", "label": "Footer and blank rows with no date", "removed": int(undated), "rows": int(len(wide))},
+        {"id": "subtotal", "label": "Subtotal rows of the pivot (any «Total»)", "removed": int(is_total.sum()), "rows": int(len(rest))},
+        {"id": "incomplete", "label": "Rows with no Org Unit L3 or no management level", "removed": int(incomplete.sum()), "rows": int(len(leaves))},
+    ]
+    periods = []
+    for p in PERIODS:
+        published = float(leaves[f"{p.lower()}_fte"].sum())
+        source_total = float(_root(wide, p)["fte"])
+        periods.append(
+            {"period": p, "published_fte": published, "source_total_fte": source_total, "diff_fte": published - source_total}
+        )
+    return {"steps": steps, "leaves": int(len(leaves)), "periods": periods}
+
+
 def build_load(raw: pd.DataFrame, sha256: str, source_name: str) -> CargableLoad:
     """Pure part of ingestion (no file IO)."""
     wide = tidy_rows(raw)
     fact = extract_fact(wide, source_name)
+    recon = reconciliation(raw, wide, wide[is_leaf(wide)])
     goals = extract_goals(wide)
     dq = build_dq_report(wide, fact)
     manifest = {
@@ -352,6 +388,7 @@ def build_load(raw: pd.DataFrame, sha256: str, source_name: str) -> CargableLoad
         "rows_source": int(len(wide)),
         "rows_fact": int(len(fact)),
         "leaf_nodes": int(fact["node_path"].nunique()),
+        "reconciliation": recon,
         "dq_summary": dq["summary"],
         "engine_version": ENGINE_VERSION,
     }

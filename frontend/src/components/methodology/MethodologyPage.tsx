@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { Async } from "@/components/ui/Async";
-import { longDate } from "@/lib/format";
+import { fte, longDate } from "@/lib/format";
 import { AREAS, PRINCIPLES, UPDATE_RULE, type MethodArea } from "@/lib/methodology";
 import { useApi } from "@/lib/use-api";
 
@@ -24,6 +24,27 @@ interface LiveSource {
   note: string;
 }
 
+/** One step of the funnel from the raw file to the published population: what it removed and what survived it. */
+interface ReconStep {
+  id: string;
+  label: string;
+  removed: number | null;
+  rows: number;
+}
+
+interface ReconPeriod {
+  period: string;
+  published_fte: number;
+  source_total_fte: number;
+  diff_fte: number;
+}
+
+interface Reconciliation {
+  steps: ReconStep[];
+  leaves: number;
+  periods: ReconPeriod[];
+}
+
 interface LiveArea {
   id: string;
   name: string;
@@ -31,6 +52,7 @@ interface LiveArea {
   sources: LiveSource[];
   checks: LiveCheck[];
   summary: Record<CheckStatus, number>;
+  reconciliation: Reconciliation | null;
 }
 
 interface Quality {
@@ -115,7 +137,7 @@ export function MethodologyPage() {
             What each area reads, how each figure is defined and what it cannot say. The file lists and the data quality checks are calculated now, from the files the portal has loaded.
           </p>
           <section id="principles" className="mt-8 scroll-mt-4 border-t border-hairline pt-6">
-            <h2 className="mb-4 text-body font-semibold text-ink">Principles that apply to every area</h2>
+            <h2 className="mb-4 text-body font-semibold tracking-tight text-accent">Principles that apply to every area</h2>
             <Terms items={PRINCIPLES} />
           </section>
           <Async state={state} compact>
@@ -129,7 +151,7 @@ export function MethodologyPage() {
             )}
           </Async>
           <section id="keeping-it-up-to-date" className="mt-8 scroll-mt-4 border-t border-hairline pt-6">
-            <h2 className="mb-3 text-body font-semibold text-ink">Keeping this page up to date</h2>
+            <h2 className="mb-3 text-body font-semibold tracking-tight text-accent">Keeping this page up to date</h2>
             <ul className="list-disc space-y-1.5 pl-5 text-body text-ink">
               {UPDATE_RULE.map((r) => (
                 <li key={r}>{r}</li>
@@ -205,13 +227,68 @@ function Dictionary({ sem }: { sem: SemArea }) {
   );
 }
 
+/**
+ * From the raw file to the published figure: the count BEFORE the exclusions, what each one removes, and the published
+ * population checked against the total row the sheet carries itself (which the engine never reads as a figure).
+ *
+ * The point is that nobody has to take the published number on trust: the chain from the file is on the page.
+ */
+function Funnel({ recon, area }: { recon: Reconciliation; area: string }) {
+  return (
+    <>
+      <h3 className="eyebrow mb-2 mt-5">From the file to the published figure</h3>
+      <p className="mb-2 max-w-[75ch] text-caption text-muted">
+        The count before each exclusion and what that exclusion takes out. Nothing here is a filter of the portal: the hidden
+        units and the filters of each screen act on the population below, never on this chain.
+      </p>
+      <div className="overflow-x-auto rounded-xl border border-hairline">
+        <table className="w-full min-w-[520px] border-collapse text-caption">
+          <caption className="sr-only">{`${area}: from the rows of the file to the published population`}</caption>
+          <thead>
+            <tr className="bg-canvas text-left text-muted">
+              <th className="px-3 py-2 font-medium">Step</th>
+              <th className="px-3 py-2 text-right font-medium">Removed</th>
+              <th className="px-3 py-2 text-right font-medium">Rows left</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recon.steps.map((st, i) => (
+              <tr key={st.id} className={(i ? "border-t border-hairline " : "") + "align-top"}>
+                <td className="px-3 py-2 text-ink">{st.label}</td>
+                <td className="num px-3 py-2 text-right text-muted">
+                  {st.removed == null ? "" : st.removed === 0 ? "none" : fte(-st.removed).text}
+                </td>
+                <td className="num px-3 py-2 text-right text-ink">{fte(st.rows).text}</td>
+              </tr>
+            ))}
+            <tr className="border-t border-hairline bg-canvas align-top font-medium">
+              <td className="px-3 py-2 text-ink">Published population</td>
+              <td className="px-3 py-2" />
+              <td className="num px-3 py-2 text-right text-ink">{fte(recon.leaves).text}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul className="mt-2 space-y-1 text-caption text-muted">
+        {recon.periods.map((p) => (
+          <li key={p.period}>
+            <span className="text-ink">{p.period}</span>: {fte(p.published_fte, 1).text} FTE published against{" "}
+            {fte(p.source_total_fte, 1).text} in the total row of the sheet itself
+            {Math.abs(p.diff_fte) < 0.05 ? " — they match" : <span className="text-negative"> — they differ by {fte(p.diff_fte, 1).text}</span>}.
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function Area({ area, live }: { area: MethodArea; live: LiveArea | undefined }) {
   const sem = useApi<SemArea>(area.status === "live" ? `/api/semantic/hr/${area.id}` : null);
   const sum = live?.summary;
   return (
     <section id={area.id} className="mt-8 scroll-mt-4 border-t border-hairline pt-6">
       <div className="mb-1 flex flex-wrap items-center gap-3">
-        <h2 className="text-body font-semibold text-ink">{area.name}</h2>
+        <h2 className="text-body font-semibold tracking-tight text-accent">{area.name}</h2>
         <span className={"rounded-full px-2 py-0.5 text-caption font-medium " + (area.status === "live" ? "bg-positive/10 text-positive" : "bg-canvas text-muted ring-1 ring-inset ring-hairline")}>
           {area.status === "live" ? "● Live" : "Coming soon"}
         </span>
@@ -260,6 +337,8 @@ function Area({ area, live }: { area: MethodArea; live: LiveArea | undefined }) 
           </table>
         </div>
       ) : null}
+
+      {live?.reconciliation ? <Funnel recon={live.reconciliation} area={area.name} /> : null}
 
       {area.definitions.length ? (
         <>

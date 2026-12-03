@@ -82,3 +82,38 @@ def test_manifest_traceability(load):
     assert load.fact["src_row"].min() >= 3  # Excel row numbers, header is rows 1-2
     assert load.fact["src_file"].eq("synthetic.xlsx").all()
     assert np.isfinite(load.fact["fte"]).all()
+
+
+# ------------------------------------------------------------- from the raw file to the published figure (ADR-0058)
+def test_the_funnel_adds_up_step_by_step(load):
+    """Every step says what it removed, and what survives it is what the step before had minus that."""
+    r = load.manifest["reconciliation"]
+    steps = r["steps"]
+    assert [st["id"] for st in steps] == ["sheet", "header", "undated", "subtotal", "incomplete"]
+    assert steps[0]["removed"] is None  # the first line is the count BEFORE any exclusion
+    for before, after in zip(steps, steps[1:], strict=False):
+        assert after["rows"] == before["rows"] - after["removed"]
+    assert steps[-1]["rows"] == r["leaves"]
+
+
+def test_the_last_step_is_the_population_the_portal_publishes(load):
+    """The leaves of the funnel are the rows of the fact, one per period: the chain ends where the figures begin."""
+    r = load.manifest["reconciliation"]
+    assert r["leaves"] * len(load.fact["period_type"].unique()) == load.manifest["rows_fact"]
+    for p in load.fact["period_type"].unique():
+        assert len(load.fact[load.fact["period_type"] == p]) == r["leaves"]
+
+
+def test_the_published_fte_equals_the_total_row_of_the_sheet(load):
+    """The sheet carries its own total row; the engine never reads it as a figure, so it can check the published one."""
+    for per in load.manifest["reconciliation"]["periods"]:
+        assert per["published_fte"] == pytest.approx(per["source_total_fte"])
+        assert per["diff_fte"] == pytest.approx(0.0, abs=1e-6)
+        assert per["published_fte"] == pytest.approx(19)
+
+
+def test_a_broken_root_shows_up_as_a_difference_not_as_a_clean_chain():
+    """If the sheet's total stops matching, the funnel says so instead of printing a tidy chain."""
+    bad = build_load(make_raw(corrupt_root=True), "0" * 64, "synthetic.xlsx")
+    diffs = [per["diff_fte"] for per in bad.manifest["reconciliation"]["periods"]]
+    assert any(abs(d) > 0.5 for d in diffs)

@@ -34,7 +34,12 @@ def _pct(x: float) -> str:
 
 
 def _area(
-    area_id: str, name: str, status: str, sources: list[dict[str, Any]], checks: list[dict[str, str]]
+    area_id: str,
+    name: str,
+    status: str,
+    sources: list[dict[str, Any]],
+    checks: list[dict[str, str]],
+    reconciliation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     by = {s: sum(1 for c in checks if c["status"] == s) for s in ("ok", "warn", "fail", "info")}
     return {
@@ -44,6 +49,7 @@ def _area(
         "sources": sources,
         "checks": checks,
         "summary": by,
+        "reconciliation": reconciliation,
     }
 
 
@@ -70,6 +76,25 @@ def _chg_label(cid: str) -> str:
     return CHG_LABELS.get(base, base.replace("-", " ").capitalize()) + (f" ({period})" if period else "")
 
 
+def _fte(x: float) -> str:
+    return f"{x:,.1f}".replace(",", "@").replace(".", ",").replace("@", ".")
+
+
+def _recon_check(recon: dict[str, Any]) -> dict[str, str]:
+    """The last line of the funnel against the sheet's own total row: the engine never reads that row as a figure."""
+    steps = recon.get("steps") or []
+    bad = [p for p in recon.get("periods", []) if abs(p["diff_fte"]) > TOLERANCE]
+    said = "; ".join(f"{p['period']} {_fte(p['published_fte'])} against {_fte(p['source_total_fte'])}" for p in recon.get("periods", []))
+    start = steps[0]["rows"] if steps else 0
+    return check(
+        "reconciliation",
+        "The published population is reachable from the raw file",
+        "fail" if bad else "ok",
+        f"{_n(start)} rows in the sheet to {_n(recon.get('leaves', 0))} published leaves; FTE published against the "
+        f"sheet's own total row: {said}.",
+    )
+
+
 def chargeability(request: Request) -> dict[str, Any]:
     try:
         repo = request.app.state.repo
@@ -90,7 +115,10 @@ def chargeability(request: Request) -> dict[str, Any]:
         checks = [
             check(c["id"], _chg_label(c["id"]), c["status"], c.get("detail", "")) for c in q["dq"]["checks"]
         ]
-        return _area("chargeability", "Chargeability", "live", sources, checks)
+        recon = man.get("reconciliation")
+        if recon:
+            checks.append(_recon_check(recon))
+        return _area("chargeability", "Chargeability", "live", sources, checks, recon)
     except Exception as e:  # noqa: BLE001 - the page must still show the other areas
         log.warning("Methodology: Chargeability checks failed", exc_info=True)
         return _unavailable("chargeability", "Chargeability", str(e))

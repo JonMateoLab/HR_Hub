@@ -1,0 +1,160 @@
+# Métricas de Chargeability: definición gobernada. El motor (app/cargable/kpis.py, report.py) calcula; esto describe y se prueba
+# (tests/hr_semantic). Sin cifras ni umbrales aquí. Campos:
+#   id        clave estable (la usan Ask, Methodology y los tests)
+#   kind      sum (se suma) | ratio (se recalcula sobre las sumas, nunca se promedia) | derived (resta de otras) | label (texto)
+#   unit      fte | hours | pct | pp | kusd | text
+#   formula   texto legible; numerator/denominator para los ratios (ids de este fichero)
+#   additive  true si se puede sumar entre filas; los ratios y diferencias nunca
+#   engine    columna del resultado de kpis.aggregate (o campo de fila de views/report) que lo calcula
+#   periods   PTD (period to date) y/o QTD (quarter to date); YTD no existe aún
+version: 1
+area: chargeability
+metrics:
+  - id: fte
+    label: FTE
+    kind: sum
+    unit: fte
+    additive: true
+    engine: fte
+    definition: "Full-time equivalents of the selection in the cut."
+  - id: std_hrs
+    label: Available hours
+    kind: sum
+    unit: hours
+    additive: true
+    engine: std_hrs
+    definition: "Standard available hours (denominator of every chargeability and category share)."
+  - id: chg_hrs
+    label: Chargeable hours
+    kind: sum
+    unit: hours
+    additive: true
+    engine: chg_hrs
+    definition: "Hours charged to clients."
+  - id: chargeability
+    label: Chargeability
+    kind: ratio
+    unit: pct
+    additive: false
+    numerator: chg_hrs
+    denominator: std_hrs
+    formula: "sum(chg_hrs) / sum(std_hrs)"
+    engine: chg
+    definition: "Chargeable hours over available hours of the selection, recalculated from the hours; percentages are never averaged."
+  - id: official_target
+    label: Official target
+    kind: label
+    unit: pct
+    additive: false
+    engine: official_target
+    definition: "Target reported by the source only on service totals (Org Unit L3) and on the root."
+  - id: dynamic_goal
+    label: Dynamic goal
+    kind: ratio
+    unit: pct
+    additive: false
+    formula: "hours-weighted mean of the dynamic goal of the leaves that report one"
+    engine: dynamic_goal
+    definition: "An estimate on aggregates: the source's own weighting is unknown."
+  - id: goal
+    label: Target
+    kind: derived
+    unit: pct
+    additive: false
+    formula: "official target if reported for the scope, else the dynamic goal, else none"
+    engine: goal
+    definition: "Effective target; goal_source (official | dynamic | none) always travels with the number. The official target exists for Iberia and for each Org Unit L3; any other cut (country, level, deeper units) uses the dynamic goal and is marked «~»."
+  - id: var_goal_pp
+    label: Gap to target
+    kind: derived
+    unit: pp
+    additive: false
+    formula: "(chargeability - target) x 100"
+    engine: var_goal_pp
+    display_engine: var_goal_pp_display
+    definition: "Percentage points against the effective target. The portal prints the difference of the two figures already rounded to 1 decimal (the official report's convention); alerts and thresholds use the exact value."
+  - id: prev_chg
+    label: Previous chargeability
+    kind: ratio
+    unit: pct
+    additive: false
+    engine: prev_chg
+    definition: "The source's own value on service totals and the root; elsewhere an hours-weighted estimate (prev_is_estimate)."
+  - id: var_prev_pp
+    label: Change vs previous cut
+    kind: derived
+    unit: pp
+    additive: false
+    formula: "(chargeability - previous chargeability) x 100"
+    engine: var_prev_pp
+    definition: "Percentage points against the previous period; an estimate wherever the previous value is."
+  - id: deficit_hours
+    label: Deficit in hours
+    kind: derived
+    unit: hours
+    additive: true
+    formula: "chargeable hours - target x available hours"
+    engine: deficit_h
+    definition: "Hours missing (negative) or in excess (positive) against the target."
+  - id: mon_var_kusd
+    label: Monetized variance
+    kind: sum
+    unit: kusd
+    additive: true
+    engine: mon_var_kusd
+    definition: "Source value against the DYNAMIC goal, in thousands of USD; it is only summed, never recomputed."
+  - id: absence_hrs
+    label: Absence and non-standard hours
+    kind: sum
+    unit: hours
+    additive: true
+    engine: absence_hrs
+    definition: "Outside the available-hours base; not part of any category share."
+  - id: bd_hrs
+    label: BD hours
+    kind: sum
+    unit: hours
+    additive: true
+    engine: bd_hrs
+    category: BD
+    definition: "Business development."
+  - id: mdi_hrs
+    label: MD&I hours
+    kind: sum
+    unit: hours
+    additive: true
+    engine: mdi_hrs
+    category: MD&I
+    definition: "Marketing, development and innovation."
+  - id: mo_hrs
+    label: M&O hours
+    kind: sum
+    unit: hours
+    additive: true
+    engine: mo_hrs
+    category: M&O
+    definition: "Management and operations."
+  - id: susp_hrs
+    label: S&U hours
+    kind: sum
+    unit: hours
+    additive: true
+    engine: susp_hrs
+    category: S&U
+    definition: "Suspended and unassigned («Susp and Unassign» in the source)."
+  - id: pdr_hrs
+    label: PD&R hours
+    kind: sum
+    unit: hours
+    additive: true
+    engine: pdr_hrs
+    category: PD&R
+    definition: "Professional development and recruiting."
+  - id: category_share
+    label: Category share
+    kind: ratio
+    unit: pct
+    additive: false
+    formula: "category hours / available hours (one of BD, MD&I, M&O, S&U, PD&R)"
+    engine: "pct_<category>"
+    definition: "Each non-chargeable category as a share of the available hours, with absence outside that base. The bar uses a magnified scale (the full bar is 20 % of the hours)."

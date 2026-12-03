@@ -35,63 +35,63 @@ def labels(t):
 
 
 def test_problems_lists_the_units_below_the_service_and_answers_yes_or_no(syn):
-    a = ask.answer("¿Tengo algún problema en Alfa?", alfa(syn), "PTD", Repo())
+    a = ask.answer("Do I have any problems in Alfa?", alfa(syn), "PTD", Repo())
     assert a["verified"] and set(labels(table(a))) == {"X", "Y"}
-    assert a["answer_md"].startswith(("Sí. ", "No. ")) and "Alfa" in a["answer_md"]
+    assert a["answer_md"].startswith(("Yes. ", "No. ")) and "Alfa" in a["answer_md"]
     # only rows with 10 FTE or more count as a problem: X has 17, Y has 2
-    x = next(r for r in table(a)["rows"] if r["label"] == "X")["values"]["vs objetivo"]["value"]
-    assert a["answer_md"].startswith("Sí. " if x is not None and x < 0 else "No. ")
+    x = next(r for r in table(a)["rows"] if r["label"] == "X")["values"]["vs target"]["value"]
+    assert a["answer_md"].startswith("Yes. " if x is not None and x < 0 else "No. ")
 
 
 def test_the_table_of_problems_goes_from_the_biggest_money_loss_to_the_smallest(syn):
-    t = table(ask.answer("¿Dónde tengo los problemas en Alfa?", alfa(syn), "PTD", Repo()))
-    impact = [r["values"]["Impacto"]["value"] for r in t["rows"] if r["values"]["Impacto"]["value"] is not None]
+    t = table(ask.answer("Where are the problems in Alfa?", alfa(syn), "PTD", Repo()))
+    impact = [r["values"]["Impact"]["value"] for r in t["rows"] if r["values"]["Impact"]["value"] is not None]
     assert impact == sorted(impact)
 
 
 def test_a_dimension_cuts_the_slice_and_adds_up(syn):
-    a = ask.answer("¿Me puedes pasar el cargable de Alfa por país?", alfa(syn), "PTD", Repo())
+    a = ask.answer("Can you give me the chargeability of Alfa by country?", alfa(syn), "PTD", Repo())
     t = table(a)
-    assert set(labels(t)) == {"Spain", "Portugal", views.NO_DATA} and t["title"] == "Alfa por país"
+    assert set(labels(t)) == {"Spain", "Portugal", views.NO_DATA} and t["title"] == "Alfa by country"
     assert sum(r["values"]["FTE"]["value"] for r in t["rows"]) == pytest.approx(19)  # every person is in some row
     fte = [r["values"]["FTE"]["value"] for r in t["rows"]]
     assert fte == sorted(fte, reverse=True)  # biggest first
 
 
 def test_a_country_is_a_slice_too(syn):
-    a = ask.answer("¿Dónde tengo los problemas por nivel de gestión en Spain?", alfa(syn), "PTD", Repo())
-    assert a["verified"] and "Spain" in a["understood"] and table(a)["title"].startswith("Nivel de gestión")
+    a = ask.answer("Where are the problems by level group in Spain?", alfa(syn), "PTD", Repo())
+    assert a["verified"] and "Spain" in a["understood"] and table(a)["title"].startswith("Level group")
 
 
 def test_where_it_rose_compares_with_the_previous_cut(syn_two_cuts):
     new, old = alfa(syn_two_cuts.get()), alfa(syn_two_cuts.get(as_of="2026-10-31"))
-    a = ask.answer("¿Dónde se ha incrementado el cargable de Alfa?", new, "PTD", Repo(old))
+    a = ask.answer("Where has the chargeability of Alfa increased?", new, "PTD", Repo(old))
     t = table(a)
-    assert t["columns"] == ["Chargeability", "Corte anterior", "Cambio", "FTE"] and "2026-10-31" in t["title"]
-    assert "frente a" in a["answer_md"] and "corte anterior" in a["answer_md"]
-    delta = [r["values"]["Cambio"]["value"] for r in t["rows"]]
+    assert t["columns"] == ["Chargeability", "Previous cut", "Change", "FTE"] and "2026-10-31" in t["title"]
+    assert "against" in a["answer_md"] and "previous cut" in a["answer_md"]
+    delta = [r["values"]["Change"]["value"] for r in t["rows"]]
     assert delta == sorted(delta, reverse=True)  # the biggest rise first
-    assert all(r["values"]["Corte anterior"]["value"] is not None for r in t["rows"])
+    assert all(r["values"]["Previous cut"]["value"] is not None for r in t["rows"])
 
 
 def test_without_a_previous_cut_it_says_so_instead_of_inventing_a_change(syn):
-    a = ask.answer("¿Dónde se ha incrementado el cargable de Alfa?", alfa(syn), "PTD", Repo(None))
-    assert a["outcome"] == "clarify" and "No hay un corte anterior" in a["answer_md"] and a["components"] == []
+    a = ask.answer("Where has the chargeability of Alfa increased?", alfa(syn), "PTD", Repo(None))
+    assert a["outcome"] == "clarify" and "There is no previous cut" in a["answer_md"] and a["components"] == []
 
 
 def test_why_gives_where_the_hours_are_lost_and_the_non_chargeable_time(syn):
-    a = ask.answer("¿Por qué está tan bajo el cargable de Alfa?", alfa(syn), "PTD", Repo())
-    assert a["verified"] and "Alfa" in a["answer_md"] and "Iberia está en" in a["answer_md"]
+    a = ask.answer("Why is the chargeability of Alfa so low?", alfa(syn), "PTD", Repo())
+    assert a["verified"] and "Alfa" in a["answer_md"] and "Iberia is at" in a["answer_md"]
     first = table(a, 0)
-    assert first["title"].endswith("por horas por debajo del objetivo")
+    assert first["title"].endswith("by hours below target")
 
 
 def test_why_says_so_when_the_slice_is_not_low(syn):
     fact = syn.fact.assign(chg_hrs=syn.fact["std_hrs"])  # 100 % chargeable: far above any goal
-    a = ask.answer("¿Por qué está tan bajo el cargable de Alfa?", alfa(dataclasses.replace(syn, fact=fact)), "PTD", Repo())
-    assert a["answer_md"].startswith("En realidad Alfa no está por debajo")
+    a = ask.answer("Why is the chargeability of Alfa so low?", alfa(dataclasses.replace(syn, fact=fact)), "PTD", Repo())
+    assert a["answer_md"].startswith("Actually Alfa is not below")
 
 
 def test_a_question_it_cannot_place_still_reaches_the_keyword_intents(syn):
     a = ask.answer("¿Qué servicios van peor frente al objetivo?", alfa(syn), "PTD", Repo())
-    assert table(a)["title"] == "Por servicio"  # the old answer, untouched
+    assert table(a)["title"] == "By service"  # the old answer, untouched

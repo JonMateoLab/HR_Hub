@@ -1,5 +1,5 @@
-import { ReportPage } from "@/components/pages/ReportPage";
+import { HubPage } from "@/components/hub/HubPage";
 
 export default function Page() {
-  return <ReportPage />;
+  return <HubPage />;
 }

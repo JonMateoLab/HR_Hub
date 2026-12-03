@@ -1,0 +1,22 @@
+# Dimensiones de Chargeability: columnas del hecho largo (app/cargable/ingest.py IDENTIFIERS) y su papel.
+#   column      nombre interno en el hecho
+#   source      cabecera del Detalle_Cargable_*.xlsx
+#   hierarchy   orden dentro de una jerarquía estricta (Org Unit L3 > L4 > ... > L7)
+#   detail_only true si el export solo la despliega para parte de la población (puede venir vacía)
+#   askable     id de la clave de ask_breakdowns / by_dimension del vocabulario, si se puede pedir «por X»
+#   hideable    true si hay unidades que el portal no muestra (hidden_units.yaml) y quedan dentro de los totales
+version: 1
+area: chargeability
+dimensions:
+  - {id: org_l3, column: l3, source: "Org Unit Level 3", label: "Org Unit L3 (service)", hierarchy: 1, hideable: true, askable: org}
+  - {id: org_l4, column: l4, source: "Org Unit Level 4", label: "Org Unit L4", hierarchy: 2}
+  - {id: org_l5, column: l5, source: "Org Unit Level 5", label: "Org Unit L5", hierarchy: 3}
+  - {id: org_l6, column: l6, source: "Org Unit Level 6", label: "Org Unit L6", hierarchy: 4}
+  - {id: org_l7, column: l7, source: "Org Unit Level 7", label: "Org Unit L7", hierarchy: 5}
+  - {id: level, column: level, source: "Management Level Group", label: "level group", askable: level}
+  - {id: country, column: country, source: "Country/Territory", label: country, detail_only: true, askable: country}
+  - {id: mgmt_level, column: mgmt_level, source: "Management Level", label: "Management Level", detail_only: true, askable: mgmt_level}
+  - {id: job_family, column: job_family, source: "Job Family Group", label: "Job Family Group", detail_only: true, askable: job_family}
+  - {id: industry, column: industry, source: "Industry Level 1", label: industry, detail_only: true, askable: industry}
+  - {id: period, column: period_type, source: "(block of columns)", label: "PTD / QTD", values: [PTD, QTD]}
+  - {id: cut, column: date, source: "Date", label: "cut (15th and month end)"}

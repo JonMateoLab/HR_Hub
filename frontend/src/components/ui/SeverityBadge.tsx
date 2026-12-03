@@ -1,3 +1,4 @@
+import { SEVERITY_LABEL } from "@/lib/format";
 import type { Severity } from "@/lib/types";
 
 /**
@@ -45,7 +46,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
       className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide ${STYLE[severity]}`}
     >
       <SeverityIcon severity={severity} />
-      {severity}
+      {SEVERITY_LABEL[severity]}
     </span>
   );
 }

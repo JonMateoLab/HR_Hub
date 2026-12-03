@@ -1,0 +1,29 @@
+# Dimensiones de Talent Acquisition: columnas de «Datos Dashboard <mes>.xlsx» (app/talent/source.py COLS) y las tablas del motor (DIMS).
+#   cut: true si es un filtro del portal (en la URL); table: true si el motor saca una tabla por ella
+version: 1
+area: talent-acquisition
+dimensions:
+  - {id: l1, column: l1, source: "SUP.ORG1", label: "Org Unit L1", cut: true}
+  - {id: l2, column: l2, source: "SUP.ORG2", label: "Org Unit L2", cut: true}
+  - {id: l3, column: l3, source: "SUP.ORG3", label: "Org Unit L3", cut: true, table: true, hideable: true}
+  - {id: country, column: country, source: Country, label: country, cut: true}
+  - {id: skill, column: skill, source: Skill, label: Skill, cut: true, table: true}
+  - {id: level, column: level, source: "Management Level", label: "Management level", cut: true, table: true}
+  - {id: city, column: city, source: City, label: City, table: true}
+  - {id: status, column: status, source: Status, label: "requisition status"}
+  - {id: positions, column: pos, source: Posiciones, label: Positions}
+  - {id: start_date, column: sd, source: "Start Date", label: "target start date"}
+  - {id: status_date, column: rd, source: "RQ Status Date", label: "requisition status date"}
+  - {id: source, column: source, source: Source, label: "candidate source"}
+  - {id: reason, column: reason, source: Reason, label: "rejection reason"}
+  - {id: kind, column: ext, source: "External or Internal", label: "external / internal"}
+  - {id: changed, column: changed, source: "Last Status Change Date", label: "last status change (sets the report date)"}
+  - {id: month, column: month, source: "(the file)", label: "report month (file)"}
+stages:        # candidate pipeline: (source stage, label shown)
+  in_process: ["Screen", "Assessment", "Interview", "Pending to be Offered", "Extended Offer (Pending Acceptance)", "Compliance Check"]
+  hired: ["Joiners", "Committed Accept"]
+  economic_reasons: ["Accepted Offer Elsewhere - Package", "Compensation or benefits Insufficient", "Accepted Counter-Offer", "Accepted another Accenture Offer"]
+buckets:
+  ageing: ["< 30 d", "30 – 60 d", "60 – 90 d", "90 – 180 d", "> 180 d"]
+  overdue_ageing: ["0 d", "1 – 7 d", "8 – 14 d", "15 – 30 d", "> 30 d"]
+table_dimensions: {l3: "Org Unit L3", skill: Skill, level: "Management level", city: City}

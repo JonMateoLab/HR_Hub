@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import type { Query } from "./api";
+import { FILTER_KEYS } from "./filters";
 import type { Period } from "./types";
 
 type Extra = Record<string, string | null | undefined>;
@@ -36,13 +37,18 @@ export function useCut(): CutState {
       const p = new URLSearchParams();
       p.set("period", period);
       if (asOf) p.set("as_of", asOf);
+      for (const k of FILTER_KEYS) {
+        // the filters of the left column follow every link, so a sheet opens on the selection you were looking at
+        const v = search.get(k);
+        if (v) p.set(k, v);
+      }
       for (const [k, v] of Object.entries(extra)) {
         if (v) p.set(k, v);
         else p.delete(k);
       }
       return `${path}?${p.toString()}`;
     },
-    [period, asOf],
+    [period, asOf, search],
   );
 
   const update = useCallback(

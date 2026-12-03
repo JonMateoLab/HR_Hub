@@ -33,6 +33,12 @@
   --rgb-status-mid: 82 82 91;      /* REVISAR: ink outline */
   --rgb-status-soft: 161 161 170;  /* OK: quiet outline */
 
+  /* the five non-chargeable categories (BD, MD&I, M&O, S&U, PD&R): the pattern of the demo's hours bar */
+  --rgb-cat-bd: 46 33 102;     /* #2E2166 */
+  --rgb-cat-mdi: 124 107 201;  /* #7C6BC9 */
+  --rgb-cat-mo: 154 140 214;   /* #9A8CD6 */
+  --rgb-cat-su: 113 113 122;   /* #71717A */
+  --rgb-cat-pdr: 168 168 179;  /* #A8A8B3 */
   /* chart series (non-money); first is the accent */
   --rgb-series-2: 113 113 122;
   --rgb-series-3: 71 112 140;

@@ -130,9 +130,9 @@ def finding(load):
 def test_people_in_the_unit_raise_an_alarm_that_exposes_no_data(syn, hide_a):
     (f,) = finding(syn)
     assert f["severity"] == "ALERTA" and f["key"] == "A" and f["period"] == "PTD"
-    assert "no debería tener ninguna" in f["message"]
+    assert "should have none" in f["message"]
     # an alarm, not a report: no FTE, no hours, no nodes anywhere in the finding (the pivot has 19 FTE in this unit)
-    assert f["value"] == 1.0 and f["unit"] == "aviso" and f["evidence"] == {"unit": "A"}
+    assert f["value"] == 1.0 and f["unit"] == "flag" and f["evidence"] == {"unit": "A"}
     assert not any(ch.isdigit() for ch in f["message"]) and "19" not in str(f)
 
 
@@ -154,19 +154,19 @@ def test_a_tiny_fte_is_still_an_alert(syn, hide_a):
 def test_consulta_shows_no_figures_for_a_hidden_unit(syn, syn_repo, name):
     a = ask.answer(f"¿Cómo va {name}?", as_unit(syn, name), "PTD", syn_repo)
     assert a["components"] == [] and not a["verified"] and a["outcome"] == "clarify"
-    assert f"No se muestran datos de **{name}**" in a["answer_md"]
+    assert f"No data is shown for **{name}**" in a["answer_md"]
     assert not any(ch.isdigit() for ch in a["answer_md"])
 
 
 def test_consulta_points_to_the_alert_only_when_a_no_people_unit_has_people(syn, syn_repo):
     with_people = ask.answer("¿Y Commercial?", as_unit(syn, "Commercial"), "PTD", syn_repo)
-    assert "alerta de calidad activa" in with_people["answer_md"]
+    assert "active data-quality alert" in with_people["answer_md"]
     nobody = ask.answer("¿Y Commercial?", as_unit(syn, "Commercial", fte=0.0), "PTD", syn_repo)
-    assert "alerta" not in nobody["answer_md"].lower()
+    assert "alert" not in nobody["answer_md"].lower()
     sc = ask.answer("¿Y Strategy & Consulting?", as_unit(syn, "Strategy & Consulting"), "PTD", syn_repo)
-    assert "alerta" not in sc["answer_md"].lower()  # it may have people: no alert, so nothing to point at
+    assert "alert" not in sc["answer_md"].lower()  # it may have people: no alert, so nothing to point at
 
 
 def test_the_services_answer_never_lists_it(syn, syn_repo, hide_a):
-    a = ask.answer("¿Qué servicios van peor frente al objetivo?", syn, "PTD", syn_repo)
+    a = ask.answer("Which services are furthest below target?", syn, "PTD", syn_repo)
     assert all(r["label"] != "A" for c in a["components"] for r in c.get("rows", []))

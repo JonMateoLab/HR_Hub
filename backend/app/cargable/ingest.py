@@ -247,10 +247,10 @@ def build_dq_report(wide: pd.DataFrame, fact: pd.DataFrame) -> dict[str, Any]:
         checks.append({"id": cid, "status": status, "detail": detail, **extra})
 
     dates = sorted(fact["as_of"].unique())
-    add("single-date", "ok" if len(dates) == 1 else "fail", f"fechas: {dates}")
+    add("single-date", "ok" if len(dates) == 1 else "fail", f"dates: {dates}")
 
     dup = int(fact.duplicated(["period_type", "node_path", "level", *DETAIL_COLS]).sum())
-    add("duplicate-keys", "ok" if dup == 0 else "fail", f"{dup} duplicados por (periodo, nodo, nivel, país, detalle)")
+    add("duplicate-keys", "ok" if dup == 0 else "fail", f"{dup} duplicates by (period, node, level, country, detail)")
 
     for p in PERIODS:
         root = _root(wide, p)
@@ -259,42 +259,42 @@ def build_dq_report(wide: pd.DataFrame, fact: pd.DataFrame) -> dict[str, Any]:
         for m in ADDITIVE:
             s, t = float(f[m].sum()), float(root[m])
             if abs(s - t) > REL_TOL * max(1.0, abs(t)):
-                bad.append(f"{m}: hojas={s:.4f} raíz={t:.4f}")
+                bad.append(f"{m}: leaves={s:.4f} root={t:.4f}")
         add(f"leaf-sum-equals-root:{p}", "ok" if not bad else "fail",
-            "las hojas suman el total raíz en " + ", ".join(ADDITIVE) if not bad else "; ".join(bad))
+            "the leaves add up to the root total in " + ", ".join(ADDITIVE) if not bad else "; ".join(bad))
 
     ok = fact["std_hrs"] > 0
     src_err = (fact["chg"] - fact["curr_src"]).abs()[ok]
     src_err_max = float(src_err.max()) if len(src_err) else 0.0
     add("chg-matches-source", "ok" if src_err_max < 1e-9 else "fail",
-        f"Curr Chg % de la fuente = Chg Hrs / Std Hrs (error máx {src_err_max:.1e})")
+        f"Curr Chg % of the source = Chg Hrs / Std Hrs (max error {src_err_max:.1e})")
 
     ptd = fact[fact["period_type"] == "PTD"]
     tot_fte = float(ptd["fte"].sum())
     cov = {c: float(ptd.loc[ptd[c].notna(), "fte"].sum() / tot_fte) if tot_fte else 0.0 for c in DETAIL_COLS}
     full = all(v >= 0.9999 for v in cov.values())
     add("detail-coverage", "ok" if full else "warn",
-        "FTE con el campo informado: " + ", ".join(f"{c} {v:.1%}" for c, v in cov.items())
-        + ("" if full else " (el resto solo llega hasta nivel de gestión)"), coverage=cov)
+        "FTE with the field filled in: " + ", ".join(f"{c} {v:.1%}" for c, v in cov.items())
+        + ("" if full else " (the rest only goes down to management level)"), coverage=cov)
 
     has_chg = fact["chg"].notna()
     no_goal = has_chg & fact["dynamic_goal"].isna() & fact["official_target"].isna()
     for p in PERIODS:
         n = fact[no_goal & (fact["period_type"] == p)]
         add(f"no-goal:{p}", "ok" if n.empty else "warn",
-            f"{len(n)} hojas con chargeability y sin objetivo (se muestran como 'Sin objetivo'), {n['fte'].sum():.1f} FTE",
+            f"{len(n)} leaves with chargeability and no target (shown as 'No target'), {n['fte'].sum():.1f} FTE",
             rows=int(len(n)), fte=float(n["fte"].sum()))
 
     ghost = fact[(fact["period_type"] == "QTD") & (fact["fte"].fillna(0) == 0) & (fact["chg_hrs"].fillna(0) > 0)]
     units = sorted(ghost["l3"].dropna().unique().tolist())
     add("qtd-hours-without-fte", "ok" if ghost.empty else "warn",
-        f"{len(ghost)} hojas QTD con horas cargables y 0 FTE; unidades L3: {units}", units=units)
+        f"{len(ghost)} QTD leaves with chargeable hours and 0 FTE; L3 units: {units}", units=units)
     only_total = wide[(wide["l3"].notna()) & (wide["l3"] != TOTAL) & (wide["l4"] == TOTAL)
                       & wide[["level", *DETAIL_COLS]].isna().all(axis=1)]
     sub_ghost = only_total[(only_total["qtd_fte"].fillna(0) == 0) & only_total["qtd_curr_src"].notna()]
     sub_units = sorted(sub_ghost["l3"].unique().tolist())
     add("qtd-chargeability-without-fte", "ok" if not sub_units else "warn",
-        f"unidades con chargeability QTD y 0 FTE en su total: {sub_units}", units=sub_units)
+        f"units with QTD chargeability and 0 FTE in their total: {sub_units}", units=sub_units)
 
     for p in PERIODS:
         root = _root(wide, p)
@@ -303,8 +303,8 @@ def build_dq_report(wide: pd.DataFrame, fact: pd.DataFrame) -> dict[str, Any]:
         over = int((ratio > 1.0001).sum())
         root_ratio = float(root[["chg_hrs", *HOUR_CATEGORIES]].sum() / root["std_hrs"])
         add(f"category-overflow:{p}", "ok" if over == 0 else "warn",
-            f"cargables + BD + MD&I + M&O + S&U + PD&R = {root_ratio:.4f} de las horas disponibles en el total; "
-            f"{over} de {len(f)} hojas superan 1,0001 (máx {float(ratio.max()):.3f})",
+            f"chargeable + BD + MD&I + M&O + S&U + PD&R = {root_ratio:.4f} of the available hours in the total; "
+            f"{over} of {len(f)} leaves exceed 1.0001 (max {float(ratio.max()):.3f})",
             root_ratio=root_ratio, rows_over=over)
 
     order = {"fail": 0, "warn": 1, "ok": 2}
@@ -338,8 +338,8 @@ def ingest_detalle(path: Path) -> CargableLoad:
 
 def _print_load(load: CargableLoad, verbose: bool) -> None:
     m = load.manifest
-    print(f"load {m['load_id']} as_of={m['as_of']} fuente={m['rows_source']} filas -> hechos={m['rows_fact']} "
-          f"nodos={m['leaf_nodes']} DQ={load.dq['summary']}")
+    print(f"load {m['load_id']} as_of={m['as_of']} source={m['rows_source']} rows -> facts={m['rows_fact']} "
+          f"nodes={m['leaf_nodes']} DQ={load.dq['summary']}")
     if verbose:
         for c in load.dq["checks"]:
             print(f"  [{c['status']:<4}] {c['id']}: {c['detail']}")

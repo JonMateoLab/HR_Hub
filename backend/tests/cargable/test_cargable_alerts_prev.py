@@ -60,7 +60,7 @@ def test_action_text_uses_the_previous_cut_wording():
     cur, prev = cuts(0.8)
     a = by_key(evaluate(cur, "PTD", cfg(PREV_RULE), previous=prev))[("service", "A")]
     assert a["action"].startswith("[prev] A: cae -16,3 pp (65,3 % frente a 81,6 %); mayor caída: X (-16,0 pp, -272,0 h)")
-    assert "el tiempo de S&U sube 16,3 pp" in a["action"]
+    assert "S&U time rises 16,3 pp" in a["action"]
 
 
 def test_rule_is_reported_as_not_evaluated_without_a_previous_cut():

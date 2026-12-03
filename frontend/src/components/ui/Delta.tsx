@@ -13,7 +13,7 @@ export function Delta({ value, unit = "pp", estimate = false }: { value: number 
       <span aria-hidden="true">{f.negative ? "▼ " : f.positive ? "▲ " : ""}</span>
       {f.text}
       {estimate ? (
-        <span className="ml-0.5 font-normal text-muted" title="Estimación, no el valor exacto de la fuente" aria-label="estimación">
+        <span className="ml-0.5 font-normal text-muted" title="Estimate, not the exact value from the source" aria-label="estimate">
           ~
         </span>
       ) : null}
@@ -35,7 +35,7 @@ export function GoalBadge({ source }: { source: GoalSource }) {
         {GOAL_SOURCE_LABEL[source]}
         {source === "dynamic" ? " ~" : ""}
       </span>
-      <Hint text={GOAL_SOURCE_HELP[source]} label="Origen del objetivo" />
+      <Hint text={GOAL_SOURCE_HELP[source]} label="Origin of the target" />
     </span>
   );
 }

@@ -192,7 +192,7 @@ def _unit_fte_change(c: _Ctx) -> list[dict[str, Any]]:
         delta = a - b
         if abs(delta) < floor:
             continue
-        event = "aparece" if b == 0 else ("desaparece" if a == 0 else ("crece" if delta > 0 else "baja"))
+        event = "appears" if b == 0 else ("disappears" if a == 0 else ("grows" if delta > 0 else "drops"))
         cands.append({"path": path, "now": a, "prev": b, "delta": delta, "event": event})
     # one event, one alert: a parent is dropped when a child already explains most of its change in the same direction
     kept = [p for p in cands if not any(
@@ -255,7 +255,7 @@ def _unit_with_people(c: _Ctx) -> list[dict[str, Any]]:
     out = []
     for unit in sorted(views.no_people_units()):
         has_people = bool(((d["l3"] == unit) & (d["fte"].fillna(0) > 0)).any())
-        out.append({"value": 1.0 if has_people else 0.0, "unit": "aviso", "key": unit,
+        out.append({"value": 1.0 if has_people else 0.0, "unit": "flag", "key": unit,
                     "evidence": {"unit": unit}, "vars": {"unit": unit}})  # fmt: skip
     return out
 

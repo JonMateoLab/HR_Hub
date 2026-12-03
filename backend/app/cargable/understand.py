@@ -21,27 +21,17 @@ from dataclasses import dataclass, field
 from app.cargable import views
 from app.cargable.kit import norm
 from app.cargable.repo import StoredLoad
+from app.hr_semantic import load
 
 SEP = views.SEP
-STOP = {"and", "of", "the", "de", "del", "la", "el", "y"}
-COUNTRY_ALIASES = {"espana": "Spain"}  # the data says «Spain»
+_CAT = load("chargeability")
+STOP = set(_CAT.vocabulary["stop_words"])
+COUNTRY_ALIASES = dict(_CAT.vocabulary["country_aliases"])  # the data says «Spain»
 
-INTENTS: list[tuple[str, str]] = [  # first match wins: «por qué» beats «problema» beats «subir/bajar»
-    ("why", r"\bpor que\b|\bporque\b|\bmotivo|\brazon|\bcausa|\bexplic"),
-    ("increase", r"increment|aument|\bsub(e|en|ido|ida|idos|idas|ieron)\b|\bcrec(e|en|ido|ieron)\b|\bmejor(a|an|ado|ada|ados)\b|\bgana(do|n)?\b"),
-    ("decrease", r"\bbaj(a|an|ado|ada|ados)\b|\bcae\b|\bcaido|\bcaida|empeor|disminu|reduc(e|ido|ida)"),
-    ("problems", r"problema|\bmal\b|\bpeor|por debajo|riesgo|preocup|\bfalla|donde se pierde|donde (tengo|estan|hay)|no llega|incumpl"),
-]
-DIMENSIONS: list[tuple[str, str]] = [  # the «por X» of «el cargable por X»
-    ("job_family", r"job famil|familia(s)? (de )?(puesto|profesion)|familias"),
-    ("mgmt_level", r"management level(?! group)"),
-    ("level", r"\bpor nivel(es)?\b|niveles de gestion|management level group|\bnivel(es)? de gestion"),
-    ("country", r"\bpor pais(es)?\b|\bpor country\b|\bpor paises\b"),
-    ("industry", r"\bpor industria(s)?\b|\bpor industry\b"),
-    ("org", r"\bpor (servicio|unidad|org unit|area)s?\b|subunidad|desglos"),
-]
-LABEL = {"job_family": "Job Family Group", "mgmt_level": "Management Level", "level": "nivel de gestión", "country": "país",
-         "industry": "industria", "org": "unidad"}
+INTENTS: list[tuple[str, str]] = _CAT.intents()  # English | Spanish | Portuguese; first match wins: «why» beats «problems» beats «rose/fell»
+DIMENSIONS: list[tuple[str, str]] = _CAT.by_dimension()  # the «by X» of «chargeability by X» (also «por X»)
+LABEL = _CAT.dimension_labels()
+
 
 
 def key(s: str) -> str:
@@ -63,7 +53,7 @@ class Scope:
         return bool(self.path or self.country or self.industry or self.level)
 
     def label(self) -> str:
-        parts = [self.path or None, f"{self.industry} (industria)" if self.industry else None, self.country, self.level]
+        parts = [self.path or None, f"{self.industry} (industry)" if self.industry else None, self.country, self.level]
         return " · ".join(p for p in parts if p) or "Iberia"
 
 
@@ -167,9 +157,14 @@ def parse(question: str, load: StoredLoad) -> Plan | None:
     spans = _spans(qk, vocabulary(load))
     if not spans:
         return None  # nothing named: «¿Qué servicios van peor?» is the keyword intents' job
-    yes_no = bool(re.search(r"^\W*(tengo|tenemos|hay|existe|existen)\b|\balgun(a|os|as)? problema", qn))
-    hint_industry = bool(re.search(r"\bindustria\b|\bindustry\b(?! and enterprise)", qn)) and not re.search(r"\bpor industria", qn)
-    hint_org = bool(re.search(r"\b(unidad|servicio|org unit|area|equipo)\b", qn))
+    yes_no = bool(re.search(r"^\W*(do|does|is|are|have|has|tengo|tenemos|hay|existe|existen|tenho|temos|ha)\b|\bany (problems?|issues?)|\balgun(a|os|as)? problema|\balgum problema", qn))
+    # the hints are read in the question WITHOUT the names found in it: «Health & Public Service» is not the word «service»
+    masked = list(f" {qk} ")
+    for a, b, _ in spans:
+        masked[a:b] = " " * (b - a)
+    qm = re.sub(r"\s+", " ", "".join(masked)).strip()
+    hint_industry = bool(re.search(r"\bindustria\b|\bindustry\b", qm)) and not re.search(r"\b(by|por) industr", qm)
+    hint_org = bool(re.search(r"\b(unit|service|org unit|area|team|unidad|servicio|equipo|unidade|servico|equipa)\b", qm))
 
     scope = Scope()
     org_spans: list[list[Entry]] = []
@@ -199,13 +194,13 @@ def parse(question: str, load: StoredLoad) -> Plan | None:
     if ambiguous_name:
         orgs = sorted({e.value for e in ambiguous_entries if e.kind == "org"})
         inds = sorted({e.value for e in ambiguous_entries if e.kind == "industry"})
-        opts = [{"id": f"i{i}", "label": f"{v} (industria)", "question": f"{question.rstrip(' ?')} (como industria: {v})?"} for i, v in enumerate(inds)]
-        opts += [{"id": f"o{i}", "label": f"{v} (unidad organizativa)", "question": f"{question.rstrip(' ?')} (en la unidad {v})?"} for i, v in enumerate(orgs)]
+        opts = [{"id": f"i{i}", "label": f"{v} (industry)", "question": f"{question.rstrip(' ?')} (as an industry: {v})?"} for i, v in enumerate(inds)]
+        opts += [{"id": f"o{i}", "label": f"{v} (organisation unit)", "question": f"{question.rstrip(' ?')} (in the unit {v})?"} for i, v in enumerate(orgs)]
         return Plan(intent, scope, dim, yes_no, opts, ambiguous_name)
     if org_spans:
         path, options = _org_path(org_spans)
         if path is None and options:
-            opts = [{"id": f"p{i}", "label": p, "question": f"{question.rstrip(' ?')} (en {p})?"} for i, p in enumerate(options[:6])]
+            opts = [{"id": f"p{i}", "label": p, "question": f"{question.rstrip(' ?')} (in {p})?"} for i, p in enumerate(options[:6])]
             return Plan(intent, scope, dim, yes_no, opts, org_spans[0][0].value.split(SEP)[-1])
         if path is None:
             return None

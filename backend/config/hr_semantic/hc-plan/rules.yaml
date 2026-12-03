@@ -1,0 +1,34 @@
+version: 1
+area: hc-plan
+source:
+  file: "All Iberia MU - ATP Data Export_FY27_as of MM-DD.xlsb"
+  grain: "sheet «Data», one row per period, unit, level, country and metric; the most recent file by the date in its NAME"
+rules:
+  - id: period
+    text: "A period is a month; a quarter with no months (Q3 and Q4 of the plan in the export) is a period of its own. A period is actual if all its rows are Actuals; the rest is plan."
+  - id: stocks-and-flows
+    text: "Start = Beginning FTE of the first period; end = Ending FTE of the last; joiners = organic + inorganic; exits = voluntary + involuntary (non-regular exits do not count)."
+  - id: rates
+    text: "Organic growth = (organic joiners - exits) / start; exit rates over the average of start and end; promotion rate over the start."
+  - id: segments
+    text: "MU = EMEA Market > SPP (all countries); ATC and GO per country are units of other markets; Total = the sum of the five segments, not the whole file."
+  - id: plans
+    text: "All the plans of the file are added (rows with a Plan Name are additional populations, not scenarios)."
+  - id: other-movements
+    text: "What the export does not split into joiners, exits or promotions shows as «other movements» (transfers, organisation changes); it is never hidden."
+  - id: rate-materiality
+    text: "A rate is compared between units only from 50 FTE."
+  - id: hidden-units
+    text: "Units in hidden_units.yaml are not listed but count in the total of their level or country."
+  - id: unknown-names
+    text: "A name that is not in the data (for example below Org Unit L3) is refused saying what is missing, never ignored."
+no_source:
+  - topic: commitment
+    synonyms: [commitment, proposal, compromiso]
+    answer: "No source: the ATP export has no commitment or proposal variances."
+  - topic: demand
+    synonyms: [demand, candidates, hires details]
+    answer: "No source in HC Plan: open demand and candidates are in Talent Acquisition."
+  - topic: confirmed-exits
+    synonyms: [exit details, confirmed exits]
+    answer: "No source: the export has no confirmed exits."

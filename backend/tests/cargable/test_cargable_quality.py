@@ -82,8 +82,8 @@ def test_no_goal_counts_the_fte_without_any_goal(syn):
     a = ptd[0]
     assert a["severity"] == "ALERTA" and a["value"] == pytest.approx(2 / 19)  # only A > Y has no goal
     assert a["evidence"]["top_nodes"] == [{"path": "A > Y", "fte": 2.0}] and a["evidence"]["leaves"] == 1
-    assert a["message"] == ("2,0 FTE (10,5 %) con chargeability y sin objetivo oficial ni dinámico en 1 hojas: "
-                            "se muestran como 'Sin objetivo'.")
+    assert a["message"] == ("2,0 FTE (10,5 %) with chargeability and no official or dynamic target in 1 leaves: "
+                            "shown as 'No target'.")
 
 
 def test_detail_coverage_reports_the_partially_filled_fields(syn):
@@ -133,7 +133,7 @@ def test_qtd_hours_without_fte_is_a_qtd_rule(syn):
     (a,) = by_rule(r, "qtd-hours-without-fte")
     assert a["period"] == "QTD" and a["value"] == pytest.approx(800 / 7600) and a["severity"] == "ALERTA"
     assert a["evidence"]["units"] == ["A"] and a["evidence"]["top_nodes"][0]["path"] == "A > Y"
-    assert a["message"].startswith("El 10,5 % de las horas disponibles del trimestre (1 hojas)")
+    assert a["message"].startswith("10,5 % of the quarter's available hours (1 leaves)")
 
 
 def test_not_assigned_share_carries_its_business_impact(syn):
@@ -143,7 +143,7 @@ def test_not_assigned_share_carries_its_business_impact(syn):
     (a,) = by_rule(evaluate_quality(edit(syn, na)), "not-assigned-share")
     assert a["value"] == pytest.approx(2 / 19) and a["severity"] == "ALERTA" and a["period"] == "PTD"
     assert a["evidence"]["chg"] == pytest.approx(110 / 200) and a["evidence"]["mon_var_kusd"] == pytest.approx(-0.8)
-    assert a["message"] == "2,0 FTE (10,5 %) sin industria asignada: chargeability 55,0 %, monetizada -0,8 $K."
+    assert a["message"] == "2,0 FTE (10,5 %) with no industry assigned: chargeability 55,0 %, monetized -0,8 $K."
 
 
 # ---------- against the previous cut
@@ -176,10 +176,10 @@ def test_total_fte_jump_and_units_that_appear_or_change(syn):
     assert "-180,0 FTE, -56,8 %" in t["message"] and "A (-180,0 FTE)" in t["message"]
     units = {a["key"]: a for a in by_rule(r, "unit-fte-change")}
     assert set(units) == {"A > X", "A > Y"}
-    assert units["A > X"]["severity"] == "ALERTA" and units["A > X"]["evidence"]["event"] == "baja"
+    assert units["A > X"]["severity"] == "ALERTA" and units["A > X"]["evidence"]["event"] == "drops"
     assert units["A > X"]["evidence"]["delta"] == -300
-    assert units["A > Y"]["severity"] == "REVISAR" and units["A > Y"]["evidence"]["event"] == "aparece"  # 0 -> 120 FTE
-    assert units["A > Y"]["message"] == "A > Y: aparece, de 0,0 a 120,0 FTE (+120,0)."
+    assert units["A > Y"]["severity"] == "REVISAR" and units["A > Y"]["evidence"]["event"] == "appears"  # 0 -> 120 FTE
+    assert units["A > Y"]["message"] == "A > Y: appears, from 0,0 to 120,0 FTE (+120,0)."
     assert r["previous_as_of"] == "2026-10-31" and r["summary"]["rules_not_evaluated"] == {}
 
 

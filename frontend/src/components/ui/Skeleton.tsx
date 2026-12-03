@@ -6,7 +6,7 @@ export function Skeleton({ className = "h-4 w-full" }: { className?: string }) {
 export function PageSkeleton() {
   return (
     <div role="status" aria-live="polite" aria-busy="true" className="space-y-8">
-      <span className="sr-only">Cargando…</span>
+      <span className="sr-only">Loading…</span>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <Skeleton className="h-44 rounded-2xl lg:col-span-3" />
         <div className="space-y-3 lg:col-span-2">

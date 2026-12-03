@@ -60,3 +60,9 @@ body {
   .skeleton { animation: none; }
   * { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* HR Hub (landing): soft accent glows and a gentle rise-in for the cards. */
+.hub-glow { background: radial-gradient(closest-side, rgb(var(--rgb-accent) / 0.14), transparent); }
+@keyframes hub-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hub-rise { animation: hub-rise 0.5s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .hub-rise { animation: none; } }

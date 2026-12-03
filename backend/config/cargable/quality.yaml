@@ -14,63 +14,63 @@ top_n: 5   # filas de evidencia por hallazgo
 rules:
   # ---- un solo corte ------------------------------------------------------------------------------------------
   - id: no-goal
-    name: "Chargeability sin ningún objetivo"
+    name: "Chargeability with no target at all"
     # Marcadores: {fte} {pct} {leaves}. Valor = fracción de los FTE sin objetivo oficial ni dinámico.
     threshold: {alerta: 0.03, revisar: 0.01}
     threshold_note: "En los cinco cortes es el 0,45-0,77 % de los FTE: por debajo de 1 % solo se informa"
-    message: "{fte} FTE ({pct}) con chargeability y sin objetivo oficial ni dinámico en {leaves} hojas: se muestran como 'Sin objetivo'."
+    message: "{fte} FTE ({pct}) with chargeability and no official or dynamic target in {leaves} leaves: shown as 'No target'."
   - id: qtd-hours-without-fte
-    name: "Horas QTD de personas que ya no están en plantilla"
+    name: "QTD hours of people who are no longer on the headcount"
     # Marcadores: {pct} {leaves} {units}. Valor = fracción de las horas disponibles QTD de hojas con horas y 0 FTE.
     periods: [QTD]
     threshold: {alerta: 0.10, revisar: 0.01}
     threshold_note: "Va del 0,02 % (30/09) al 4,9 % (15/10, tras la salida de una unidad). Es esperable en un acumulado: sube el REVISAR a 1 %, y el ALERTA a 10 % porque distorsionaría la lectura del trimestre"
-    message: "El {pct} de las horas disponibles del trimestre ({leaves} hojas) pertenece a personas con 0 FTE actual (bajas o cambios de unidad)."
+    message: "{pct} of the quarter's available hours ({leaves} leaves) belong to people with 0 current FTE (leavers or unit changes)."
   - id: category-overflow
-    name: "Cierre de horas: las categorías superan las horas disponibles"
+    name: "Hours close: the categories exceed the available hours"
     # Marcadores: {ratio} {excess} {leaves}. Valor = cargables + BD + MD&I + M&O + S&U + PD&R sobre las horas disponibles, menos 1.
     threshold: {alerta: 0.03, revisar: 0.01}
     threshold_note: "En el total el exceso es del 0,3-0,5 %; 0,5 % de horas sin explicar se informa, 1 % se revisa"
-    message: "Las categorías suman {ratio} de las horas disponibles (exceso de {excess}); {leaves} hojas superan el 100 %."
+    message: "The categories add up to {ratio} of the available hours (excess of {excess}); {leaves} leaves exceed 100 %."
   - id: chg-over-capacity
-    name: "Horas cargables por encima de las horas disponibles"
+    name: "Chargeable hours above the available hours"
     # Marcadores: {pct} {hours} {leaves}. Valor = horas cargables por encima de las disponibles / horas disponibles.
     threshold: {alerta: 0.03, revisar: 0.01}
     threshold_note: "Hay 160-270 hojas por corte con más del 100 % de chargeability (horas extra); solo preocupa si pesan en el total"
-    message: "{hours} h cargables por encima de las disponibles ({pct} del total) en {leaves} hojas."
+    message: "{hours} chargeable hours above the available ones ({pct} of the total) in {leaves} leaves."
   - id: negative-values
-    name: "FTE u horas negativos"
+    name: "Negative FTE or hours"
     # Marcadores: {leaves}. Valor = número de hojas con algún FTE u hora negativo.
     threshold: {alerta: 50, revisar: 1, info: null}
     threshold_note: "Hay 5-10 hojas en cada corte (ajustes o reversos): siempre REVISAR, nunca ALERTA salvo que se multipliquen"
-    message: "{leaves} hojas con FTE u horas negativos."
+    message: "{leaves} leaves with negative FTE or hours."
   - id: not-assigned-share
-    name: "Personas sin industria asignada"
+    name: "People with no industry assigned"
     # Marcadores: {pct} {fte} {chg} {mon}. Valor = fracción de los FTE con industria 'Not Assigned'.
     periods: [PTD]
     dimension: industry
     label: "Not Assigned"
     threshold: {alerta: 0.10, revisar: 0.02}
     threshold_note: "Es el 3,8-6,8 % de los FTE en los cinco cortes, pero concentra casi todo el desvío monetizado de Iberia"
-    message: "{fte} FTE ({pct}) sin industria asignada: chargeability {chg}, monetizada {mon} $K."
+    message: "{fte} FTE ({pct}) with no industry assigned: chargeability {chg}, monetized {mon} $K."
   - id: detail-coverage
-    name: "Campos de detalle sin informar"
+    name: "Detail fields not filled in"
     # Marcadores: {pct} {fields}. Valor = fracción de los FTE sin el campo peor cubierto (país, nivel fino, job family, industria).
     periods: [PTD]
     threshold: {alerta: 0.10, revisar: 0.005}
     threshold_note: "Con el detalle completo la cobertura es del 99,9-100 %; con la primera versión del fichero era del 1,9 %"
-    message: "El {pct} de los FTE no tiene informado al menos un campo de detalle ({fields})."
+    message: "{pct} of the FTE have at least one detail field not filled in ({fields})."
   # ---- frente al corte anterior ------------------------------------------------------------------------------
   - id: fte-total-change
-    name: "Salto de la plantilla total frente al corte anterior"
+    name: "Jump in the total headcount against the previous cut"
     # Marcadores: {delta} {pct} {now} {prev} {top}. Valor = |variación| relativa del FTE total.
     periods: [PTD]
     needs_previous: true
     threshold: {alerta: 0.05, revisar: 0.01, info: null}
     threshold_note: "Los cortes normales mueven la plantilla +-0,15 %; los dos saltos reales fueron -6,1 % (15/10) y +1,8 % (15/11)"
-    message: "La plantilla pasa de {prev} a {now} FTE ({delta} FTE, {pct}); mayor cambio: {top}."
+    message: "The headcount goes from {prev} to {now} FTE ({delta} FTE, {pct}); largest change: {top}."
   - id: unit-fte-change
-    name: "Unidad que aparece, desaparece o cambia mucho de plantilla"
+    name: "Unit that appears, disappears or changes a lot in headcount"
     # Marcadores: {path} {event} {delta} {now} {prev}. Valor = |variación| de FTE del nodo.
     periods: [PTD]
     needs_previous: true
@@ -78,29 +78,29 @@ rules:
     dedupe_ratio: 0.8       # un nodo no se avisa si un hijo ya explica >= 80 % de su cambio
     threshold: {alerta: 200, revisar: 50, info: null}
     threshold_note: "Detecta las altas y bajas reales (Keepler +215,8 FTE; Infra & Capital Projects Engineering -634,6) sin avisar de las fluctuaciones de unos pocos FTE"
-    message: "{path}: {event}, de {prev} a {now} FTE ({delta})."
+    message: "{path}: {event}, from {prev} to {now} FTE ({delta})."
   - id: unit-with-people
-    name: "Personas en una unidad que no debería tener ninguna"
+    name: "People in a unit that should have none"
     # Marcador: {unit}. Valor = 1 si la unidad (las de no_people_units en config/cargable/hidden_units.yaml, hoy Commercial)
     # tiene FTE en el PTD del corte, 0 si no. Es solo una alarma: no se muestra ninguna cifra de la unidad.
     periods: [PTD]
     threshold: {alerta: 1, revisar: 1, info: null}
     threshold_note: "Cualquier persona es ALERTA: la unidad no debe tener plantilla. Se juzga sobre el PTD y no se enseña ningún dato de la unidad"
-    message: "{unit} tiene personas asignadas y no debería tener ninguna: revisa la asignación (la unidad no se muestra en el portal)."
+    message: "{unit} has people assigned and should have none: review the assignment (the unit is not shown in the portal)."
   - id: prev-source-mismatch
-    name: "El 'anterior' de la fuente no coincide con el corte anterior cargado"
+    name: "The source's 'previous' does not match the loaded previous cut"
     # Marcadores: {pp} {nodes}. Valor = mayor diferencia (pp) entre el Prev Chg % PTD de la fuente y la chargeability del
     # corte anterior, en el total y los servicios.
     periods: [PTD]
     needs_previous: true
     threshold: {alerta: 0.5, revisar: 0.05, info: null}
     threshold_note: "En los cuatro enlaces reales la diferencia es 0,0000 pp: si no cuadra, el corte anterior está desfasado o la fuente reexpresó el histórico"
-    message: "El Prev Chg % de la fuente difiere hasta {pp} pp de la chargeability del corte anterior cargado ({nodes})."
+    message: "The source's Prev Chg % differs by up to {pp} pp from the chargeability of the loaded previous cut ({nodes})."
   - id: official-target-change
-    name: "El objetivo oficial ha cambiado entre cortes"
+    name: "The official target changed between cuts"
     # Marcadores: {pp} {nodes}. Valor = mayor cambio (pp) del objetivo oficial del total o de un servicio.
     periods: [PTD]
     needs_previous: true
     threshold: {alerta: 1.0, revisar: 0.05, info: null}
     threshold_note: "El objetivo oficial es 86,148 % en todos los cortes; un cambio de más de 0,05 pp es significativo"
-    message: "El objetivo oficial cambia hasta {pp} pp respecto al corte anterior ({nodes})."
+    message: "The official target changes by up to {pp} pp against the previous cut ({nodes})."

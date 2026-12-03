@@ -1,0 +1,24 @@
+# Vocabulario de Ask de Attrition (EN | ES | PT) sobre la pregunta normalizada (minúsculas, sin acentos). Lo lee app/attrition/ask.py a
+# través de app/hr_semantic. patterns: palabras clave; windows: ventana de la tasa; stop_caps: palabras con mayúscula que NO son un
+# nombre de unidad (para rechazar un nombre desconocido sin rechazar «SPP» o «FY27»).
+patterns:
+  voluntary: (?<!in)voluntar|resign|dimision|pedido de demissao|quit|renunci
+  involuntary: involuntar|forced|despid|demitid|dismiss|fired|layoff
+  attrition: attrition|attrit|rotacion|turnover|churn|\bbajas?\b|salidas?|\bexits?\b|leavers?|saidas?|separation|desligament|\bleft\b|\bleave
+  headcount: headcount|\bhc\b|plantilla|people|personas|pessoas|workforce|staff|empleados|colaboradores|tamano|size of
+  growth: growth|\bgrow|crecimiento|crescimento|net change|variacion|increase|decrease|aument|reduc
+  rate: \brate\b|\btasa\b|\btaxa\b|percent|%|porcentaje|ratio
+  count: how many|cuantos|cuantas|quantos|number of|numero de|\bcount\b|separations
+  evolution: evolution|evolved|evolve|trend|over time|history|historic|tendencia|evoluc|mes a mes|month by month|by file|por fichero
+  by_unit: by unit|per unit|by service|by org|which unit|what unit|which service|cual unidad|que unidad|qual unidade|each unit|cada unidad|por unidad|por servicio|por unidade|units\b|unidades
+  by_level: by level|per level|which level|what level|cual nivel|qual nivel|por nivel|by seniority|each level|cada nivel|by grade|levels\b|niveles
+  by_country: by country|per country|which country|what country|por pais|cual pais|qual pais|each country|countries|paises
+  rank_hi: \bmost\b|highest|largest|biggest|worst|\btop\b|greatest|mayor|\bmas\b|maior|peor|pior|higher
+  rank_lo: lowest|smallest|\bleast\b|\bfewest\b|best|menor|\bmenos\b|mejor|melhor|lower
+  how: how are we|como vamos|como estamos|overview|resumen|resumo|summary|state of
+  compare: \bvs\b|versus|compare|comparar|comparado|compared|frente a|contra
+windows:
+  1m: last month|\b1m\b|\b1 month|one month|monthly|mensual|este mes|ultimo mes|mes pasado|\bmtd\b
+  3m: \b3m\b|3 months|three months|quarter|trimestr|last 3|ultimos 3|\bqtd\b
+  12m: \b12m\b|12 months|twelve months|annual|\byear\b|anual|\bano\b|last 12|ultimos 12|\bytd\b
+stop_caps: [spp, iberia, fy, accenture, org, unit, units, level, levels, group, country, month, hc, attrition, voluntary, involuntary, total, how, what, which, who, where, why, when, does, do, is, are, show, tell, give, list, compare, and, the, atc, atp, ytd, mtd, qtd]

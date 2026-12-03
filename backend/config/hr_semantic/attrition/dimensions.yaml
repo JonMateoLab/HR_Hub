@@ -1,0 +1,55 @@
+# Dimensiones de Attrition: columnas del export plano «HC & Attrition.xlsx» (app/attrition/source.py KEYS).
+version: 1
+area: attrition
+dimensions:
+- id: country
+  column: country
+  source: Country
+  label: country
+  table: true
+- id: org2
+  column: org2
+  source: Org 2
+  label: Org Unit 2
+  table: true
+- id: org3
+  column: org3
+  source: Org 3
+  label: Org Unit 3
+  hideable: true
+  table: true
+- id: org4
+  column: org4
+  source: Org 4
+  label: Org Unit 4
+  table: true
+- id: org5
+  column: org5
+  source: Org 5
+  label: Org Unit 5
+  table: true
+- id: level
+  column: level
+  source: MLG
+  label: level group
+  table: true
+hierarchy:
+- org2
+- org3
+- org4
+- org5
+levels:
+- Accenture Leadership
+- Senior Manager
+- Manager
+- Consultant
+- Analyst
+- Associate
+windows:
+  1m: 1
+  3m: 3
+  12m: 12
+kinds:
+- voluntary
+- involuntary
+- total

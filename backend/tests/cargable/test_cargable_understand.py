@@ -73,14 +73,14 @@ def test_initials_name_the_industry_and_the_word_industria_decides(load):
 def test_a_name_that_is_both_a_unit_and_an_industry_asks(load):
     p = read("¿Por qué está tan bajo el cargable de HPS?", load)
     assert p.clarify and sorted(o["label"] for o in p.clarify) == [
-        "Health & Public Service (industria)",
-        "Industry and Enterprise > Health & Public Service (unidad organizativa)",
+        "Health & Public Service (industry)",
+        "Industry and Enterprise > Health & Public Service (organisation unit)",
     ]
     for o in p.clarify:  # each option, asked again, is understood without asking again
         back = read(o["question"], load)
         assert not back.clarify and back.intent == "why"
-        assert (back.scope.industry == "Health & Public Service") == o["label"].endswith("(industria)")
-        assert (back.scope.path != "") == o["label"].endswith("(unidad organizativa)")
+        assert (back.scope.industry == "Health & Public Service") == o["label"].endswith("(industry)")
+        assert (back.scope.path != "") == o["label"].endswith("(organisation unit)")
 
 
 def test_the_dimension_asked_is_found_and_a_scope_may_be_a_country(load):
@@ -120,3 +120,56 @@ def test_a_hidden_unit_is_not_in_the_vocabulary(load, tmp_path, monkeypatch):
     monkeypatch.setattr(views, "HIDDEN_UNITS_PATH", cfg)
     assert read("¿Dónde tengo los problemas en Song?", load) is None
     assert all(not e.value.startswith("Song") for e in understand.vocabulary(load))
+
+
+# ---------- English, Spanish and Portuguese are all read
+THREE_LANGUAGES = [
+    ("Where are the problems in AI&Data of Digital Core?", "problems"),
+    ("¿Dónde tengo los problemas de AI&Data de Digital Core?", "problems"),
+    ("Onde estão os problemas de AI&Data de Digital Core?", "problems"),
+    ("Why is the chargeability of Finance so low?", "why"),
+    ("¿Por qué está tan bajo el cargable de Finance?", "why"),
+    ("Porque está tão baixo o cargable de Finance?", "why"),
+    ("Where has the chargeability of Finance increased?", "increase"),
+    ("¿Dónde se ha incrementado el cargable de Finance?", "increase"),
+    ("Onde aumentou a chargeability de Finance?", "increase"),
+    ("Where did the chargeability of Finance fall?", "decrease"),
+    ("¿Dónde ha bajado el cargable de Finance?", "decrease"),
+    ("Onde caiu a chargeability de Finance?", "decrease"),
+]
+
+
+@pytest.mark.parametrize(("question", "intent"), THREE_LANGUAGES)
+def test_the_intent_is_the_same_in_english_spanish_and_portuguese(load, question, intent):
+    p = read(question, load)
+    assert p is not None and p.intent == intent and not p.clarify, question
+
+
+@pytest.mark.parametrize(
+    ("question", "dim"),
+    [
+        ("Give me the chargeability of Talent by Job Family Group", "job_family"),
+        ("Dame el cargable de Talent por Job Family Group", "job_family"),
+        ("Dá-me a chargeability de Talent por Job Family Group", "job_family"),
+        ("the chargeability of Digital Core by country", "country"),
+        ("o cargable de Digital Core por país", "country"),
+        ("the chargeability of Digital Core by level group", "level"),
+        ("the chargeability of Digital Core by industry", "industry"),
+        ("the chargeability of Digital Core by service", "org"),
+    ],
+)
+def test_the_dimension_is_found_in_the_three_languages(load, question, dim):
+    p = read(question, load)
+    assert p is not None and p.dim == dim and p.scope.path, question
+
+
+def test_yes_no_questions_are_recognised_in_the_three_languages(load):
+    for q in ("Do I have any problem in Talent?", "¿Tengo algún problema en Talent?", "Tenho algum problema em Talent?"):
+        assert read(q, load).yes_no, q
+    assert not read("Where are the problems in Talent?", load).yes_no
+
+
+def test_the_industry_hint_works_in_the_three_languages(load):
+    for q in ("Why is HPS low as an industry?", "¿Por qué está bajo HPS como industria?", "Porque está baixo HPS como indústria?"):
+        p = read(q, load)
+        assert p.scope.industry == "Health & Public Service" and not p.clarify, q

@@ -1,0 +1,239 @@
+# Métricas de Attrition (app/attrition/engine.py `_vals`). Describe; el motor calcula. Campos como en chargeability/metrics.yaml.
+# `engine` = clave de la fila del motor; «x.n» es el número de bajas y «x.rate» la tasa recalculada (coincide con la del fichero).
+version: 1
+area: attrition
+metrics:
+- id: hc_begin
+  label: Beginning FY headcount
+  kind: sum
+  unit: fte
+  additive: false
+  engine: hc_begin
+  definition: 'Active headcount at the start of the fiscal year (a stock: never added across periods).'
+- id: hc_end
+  label: End of month headcount
+  kind: sum
+  unit: fte
+  additive: false
+  engine: hc_end
+  definition: Active headcount at the end of the month of the file.
+- id: monthly_growth
+  label: Monthly HC growth
+  kind: derived
+  unit: fte
+  additive: false
+  engine: monthly_growth
+  definition: Change of headcount in the month.
+- id: monthly_growth_pct
+  label: Monthly HC growth %
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: monthly_growth_pct
+  definition: Monthly change over the headcount at the start of the month.
+- id: quarter_growth
+  label: In-quarter HC growth
+  kind: derived
+  unit: fte
+  additive: false
+  engine: quarter_growth
+  definition: Change of headcount in the quarter so far.
+- id: quarter_growth_pct
+  label: In-quarter HC growth %
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: quarter_growth_pct
+  definition: Change in the quarter over the headcount at its start.
+- id: year_growth
+  label: In-year HC growth
+  kind: derived
+  unit: fte
+  additive: false
+  engine: year_growth
+  formula: end of month - beginning FY headcount
+  definition: Change of headcount in the fiscal year so far.
+- id: year_growth_pct
+  label: In-year HC growth %
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: year_growth_pct
+  definition: Change in the year over the beginning FY headcount.
+- id: avg_hc_1m
+  label: Average active headcount 1M
+  kind: sum
+  unit: fte
+  additive: false
+  engine: avg_hc_1m
+  definition: 'Average active headcount of the last 1 month(s): the denominator of the 1M rates.'
+- id: avg_hc_3m
+  label: Average active headcount 3M
+  kind: sum
+  unit: fte
+  additive: false
+  engine: avg_hc_3m
+  definition: 'Average active headcount of the last 3 month(s): the denominator of the 3M rates.'
+- id: avg_hc_12m
+  label: Average active headcount 12M
+  kind: sum
+  unit: fte
+  additive: false
+  engine: avg_hc_12m
+  definition: 'Average active headcount of the last 12 month(s): the denominator of the 12M rates.'
+- id: voluntary_sep_1m
+  label: Voluntary separations 1M
+  kind: sum
+  unit: fte
+  additive: true
+  engine: voluntary_1m.n
+  definition: People who left (voluntary) in the last 1 month(s).
+- id: voluntary_rate_1m
+  label: Voluntary attrition 1M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: voluntary_1m.rate
+  formula: voluntary separations 1M / average active headcount 1M x 12
+  numerator: voluntary_sep_1m
+  denominator: avg_hc_1m
+  definition: Voluntary separations over the average active headcount, annualised.
+- id: voluntary_sep_3m
+  label: Voluntary separations 3M
+  kind: sum
+  unit: fte
+  additive: true
+  engine: voluntary_3m.n
+  definition: People who left (voluntary) in the last 3 month(s).
+- id: voluntary_rate_3m
+  label: Voluntary attrition 3M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: voluntary_3m.rate
+  formula: voluntary separations 3M / average active headcount 3M x 4
+  numerator: voluntary_sep_3m
+  denominator: avg_hc_3m
+  definition: Voluntary separations over the average active headcount, annualised.
+- id: voluntary_sep_12m
+  label: Voluntary separations 12M
+  kind: sum
+  unit: fte
+  additive: true
+  engine: voluntary_12m.n
+  definition: People who left (voluntary) in the last 12 month(s).
+- id: voluntary_rate_12m
+  label: Voluntary attrition 12M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: voluntary_12m.rate
+  formula: voluntary separations 12M / average active headcount 12M
+  numerator: voluntary_sep_12m
+  denominator: avg_hc_12m
+  definition: Voluntary separations over the average active headcount, as it stands.
+- id: involuntary_sep_1m
+  label: Involuntary separations 1M
+  kind: sum
+  unit: fte
+  additive: true
+  engine: involuntary_1m.n
+  definition: People who left (involuntary) in the last 1 month(s).
+- id: involuntary_rate_1m
+  label: Involuntary attrition 1M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: involuntary_1m.rate
+  formula: involuntary separations 1M / average active headcount 1M x 12
+  numerator: involuntary_sep_1m
+  denominator: avg_hc_1m
+  definition: Involuntary separations over the average active headcount, annualised.
+- id: involuntary_sep_3m
+  label: Involuntary separations 3M
+  kind: sum
+  unit: fte
+  additive: true
+  engine: involuntary_3m.n
+  definition: People who left (involuntary) in the last 3 month(s).
+- id: involuntary_rate_3m
+  label: Involuntary attrition 3M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: involuntary_3m.rate
+  formula: involuntary separations 3M / average active headcount 3M x 4
+  numerator: involuntary_sep_3m
+  denominator: avg_hc_3m
+  definition: Involuntary separations over the average active headcount, annualised.
+- id: involuntary_sep_12m
+  label: Involuntary separations 12M
+  kind: sum
+  unit: fte
+  additive: true
+  engine: involuntary_12m.n
+  definition: People who left (involuntary) in the last 12 month(s).
+- id: involuntary_rate_12m
+  label: Involuntary attrition 12M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: involuntary_12m.rate
+  formula: involuntary separations 12M / average active headcount 12M
+  numerator: involuntary_sep_12m
+  denominator: avg_hc_12m
+  definition: Involuntary separations over the average active headcount, as it stands.
+- id: total_sep_1m
+  label: Total separations 1M
+  kind: derived
+  unit: fte
+  additive: true
+  engine: total_1m.n
+  formula: voluntary + involuntary separations
+  definition: People who left (total) in the last 1 month(s).
+- id: total_rate_1m
+  label: Total attrition 1M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: total_1m.rate
+  formula: total separations 1M / average active headcount 1M x 12
+  numerator: total_sep_1m
+  denominator: avg_hc_1m
+  definition: Total separations over the average active headcount, annualised.
+- id: total_sep_3m
+  label: Total separations 3M
+  kind: derived
+  unit: fte
+  additive: true
+  engine: total_3m.n
+  formula: voluntary + involuntary separations
+  definition: People who left (total) in the last 3 month(s).
+- id: total_rate_3m
+  label: Total attrition 3M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: total_3m.rate
+  formula: total separations 3M / average active headcount 3M x 4
+  numerator: total_sep_3m
+  denominator: avg_hc_3m
+  definition: Total separations over the average active headcount, annualised.
+- id: total_sep_12m
+  label: Total separations 12M
+  kind: derived
+  unit: fte
+  additive: true
+  engine: total_12m.n
+  formula: voluntary + involuntary separations
+  definition: People who left (total) in the last 12 month(s).
+- id: total_rate_12m
+  label: Total attrition 12M
+  kind: ratio
+  unit: pct
+  additive: false
+  engine: total_12m.rate
+  formula: total separations 12M / average active headcount 12M
+  numerator: total_sep_12m
+  denominator: avg_hc_12m
+  definition: Total separations over the average active headcount, as it stands.

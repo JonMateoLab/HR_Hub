@@ -24,7 +24,7 @@ def test_country_view_groups_and_marks_missing_detail(syn):
     assert rows["Spain"]["fte"] == 1 and rows["Portugal"]["fte"] == 1 and rows[views.NO_DATA]["fte"] == 17
     assert rows["Spain"]["chg"] == pytest.approx(0.5) and rows["Spain"]["goal"] == pytest.approx(0.6)
     assert rows["Spain"]["var_pp"] == pytest.approx(-10.0) and rows["Spain"]["goal_source"] == "dynamic"
-    assert v["dimension"] == "country" and v["dimension_label"] == "País"
+    assert v["dimension"] == "country" and v["dimension_label"] == "Country"
 
 
 @pytest.mark.parametrize("dim", DIMS)

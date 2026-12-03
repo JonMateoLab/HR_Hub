@@ -47,7 +47,7 @@ def test_the_october_headcount_drop_is_detected(results):
     assert t["severity"] == "ALERTA" and t["value"] == pytest.approx(0.0607, abs=5e-4)
     assert t["evidence"]["services"][0]["l3"] == "Supply Chain and Engineering"
     unit = next(a for a in rule(r, "unit-fte-change") if a["key"] == INFRA)
-    assert unit["severity"] == "ALERTA" and unit["evidence"]["event"] == "baja"
+    assert unit["severity"] == "ALERTA" and unit["evidence"]["event"] == "drops"
     assert unit["evidence"]["delta"] == pytest.approx(-628.6, abs=0.1)
 
 
@@ -55,7 +55,7 @@ def test_keepler_arrival_is_detected_once_and_not_repeated_on_its_parents(result
     """15/11: Keepler (215.8 FTE) appears; its parents move by the same amount and must not be reported again."""
     _, r = results["2026-11-15"]
     keys = {a["key"]: a for a in rule(r, "unit-fte-change")}
-    assert keys[KEEPLER]["severity"] == "ALERTA" and keys[KEEPLER]["evidence"]["event"] == "aparece"
+    assert keys[KEEPLER]["severity"] == "ALERTA" and keys[KEEPLER]["evidence"]["event"] == "appears"
     assert keys[KEEPLER]["value"] == pytest.approx(215.85, abs=0.01)
     assert "Digital Core > AI and Data" not in keys and "Digital Core" not in keys
     (t,) = rule(r, "fte-total-change")

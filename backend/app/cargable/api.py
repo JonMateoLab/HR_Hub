@@ -16,8 +16,18 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from app import methodology
+from app.attrition import api as attrition_api
+from app.attrition.store import AttritionStore
 from app.cargable import alerts, ask, quality, report, views
 from app.cargable.repo import CargableRepository, RepositoryError, StoredLoad
+from app.hcplan import api as hcplan_api
+from app.hcplan.store import PlanStore
+from app.hr_semantic import api as hr_semantic_api
+from app.supply import api as supply_api
+from app.supply.store import SupplyStore
+from app.talent import api as talent_api
+from app.talent.store import TalentStore
 
 ALLOWED_ORIGINS = ["http://localhost:3000", "http://localhost:3001"]
 Period = Annotated[str, Query(pattern="^(PTD|QTD)$", description="PTD or QTD")]
@@ -47,9 +57,55 @@ def _warm_alerts(repo: CargableRepository) -> None:
         logging.getLogger(__name__).warning("alerts warm-up failed", exc_info=True)
 
 
-def create_app(repo: CargableRepository | None = None) -> FastAPI:
+def _warm_hcplan(store: PlanStore) -> None:
+    try:
+        plan = store.get()  # reads the export, then prepares the heaviest views
+        for dim in ("unit", "level", "country"):
+            plan.dimension(dim)
+    except Exception:  # noqa: BLE001  warming is an optimisation: the first real request reports the error
+        logging.getLogger(__name__).warning("HC Plan warm-up failed", exc_info=True)
+
+
+def _warm_supply(store: SupplyStore) -> None:
+    try:
+        store.get()
+    except Exception:  # noqa: BLE001  warming is an optimisation: the first real request reports the error
+        logging.getLogger(__name__).warning("Supply & Demand warm-up failed", exc_info=True)
+
+
+def _warm_talent(store: TalentStore) -> None:
+    try:
+        store.get()
+    except Exception:  # noqa: BLE001  warming is an optimisation: the first real request reports the error
+        logging.getLogger(__name__).warning("Talent Acquisition warm-up failed", exc_info=True)
+
+
+def _warm_attrition(store: AttritionStore) -> None:
+    try:
+        store.get()
+    except Exception:  # noqa: BLE001  warming is an optimisation: the first real request reports the error
+        logging.getLogger(__name__).warning("Attrition warm-up failed", exc_info=True)
+
+
+def create_app(
+    repo: CargableRepository | None = None,
+    hcplan: PlanStore | None = None,
+    supply: SupplyStore | None = None,
+    talent: TalentStore | None = None,
+    attrition: AttritionStore | None = None,
+) -> FastAPI:
     app = FastAPI(title="Chargeability Monitor API", version="0.2.0")
     app.state.repo = repo or CargableRepository()
+    app.state.hcplan = hcplan or PlanStore()
+    app.include_router(hcplan_api.create_router())
+    app.state.supply = supply or SupplyStore()
+    app.include_router(supply_api.create_router())
+    app.state.talent = talent or TalentStore()
+    app.include_router(talent_api.create_router())
+    app.state.attrition = attrition or AttritionStore()
+    app.include_router(attrition_api.create_router())
+    app.include_router(methodology.create_router())
+    app.include_router(hr_semantic_api.create_router())
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -134,10 +190,22 @@ def create_app(repo: CargableRepository | None = None) -> FastAPI:
         return views.bridge(load_of(request, load_id, as_of), period)
 
     @app.get("/api/cargable/evolution")
-    def evolution(request: Request, period: Period = "PTD") -> dict:
+    def evolution(
+        request: Request,
+        period: Period = "PTD",
+        country: Annotated[str | None, Query(max_length=80)] = None,
+        l3: Annotated[str | None, Query(max_length=120)] = None,
+        l4: Annotated[str | None, Query(max_length=120)] = None,
+        l5: Annotated[str | None, Query(max_length=120)] = None,
+        l6: Annotated[str | None, Query(max_length=120)] = None,
+        level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+    ) -> dict:
+        """Every cut for Iberia and its services, or for the selection the filters describe (its own line and its children's)."""
         try:
             loads = request.app.state.repo.get_all()
-            return views.evolution(loads, period)
+            if not any((country, l3, l4, l5, l6, level)):
+                return views.evolution(loads, period)
+            return report.evolution_for(loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None)
         except views.UnknownNode as e:
             raise HTTPException(404, "No cuts available: run `python -m app.cargable.ingest --save`") from e
 
@@ -147,17 +215,99 @@ def create_app(repo: CargableRepository | None = None) -> FastAPI:
         period: Period = "PTD",
         country: Annotated[str | None, Query(max_length=80)] = None,
         l3: Annotated[str | None, Query(max_length=120)] = None,
+        l4: Annotated[str | None, Query(max_length=120)] = None,
+        l5: Annotated[str | None, Query(max_length=120)] = None,
+        l6: Annotated[str | None, Query(max_length=120)] = None,
+        level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
         load_id: str | None = None,
         as_of: AsOf = None,
     ) -> dict:
-        """The report page: a selection of Iberia (all, one country, one Org Unit L3, or both) with its tables and trend."""
+        """The report page: a selection of Iberia (all, a country, an Org Unit L3 > L4 > L5 > L6, or both) with its tables and trend."""
         repo_ = request.app.state.repo
         cur = load_of(request, load_id, as_of)
         loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
         try:
-            return report.report(cur, loads, period, country or None, l3 or None)
+            return report.report(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
+
+    @app.get("/api/cargable/focus")
+    def focus_(
+        request: Request,
+        period: Period = "PTD",
+        country: Annotated[str | None, Query(max_length=80)] = None,
+        l3: Annotated[str | None, Query(max_length=120)] = None,
+        l4: Annotated[str | None, Query(max_length=120)] = None,
+        l5: Annotated[str | None, Query(max_length=120)] = None,
+        l6: Annotated[str | None, Query(max_length=120)] = None,
+        level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+        by: Annotated[str, Query(pattern="^(org|level|country|mgmt_level|job_family|industry)$")] = "org",
+        load_id: str | None = None,
+        as_of: AsOf = None,
+    ) -> dict:
+        """Focus: one selection as a meeting reads it (hours, who is worst by which measure, gross and net deficit, the rows)."""
+        repo_ = request.app.state.repo
+        cur = load_of(request, load_id, as_of)
+        loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
+        try:
+            return report.focus(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, by)
+        except views.UnknownNode as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.get("/api/cargable/hours")
+    def hours_(
+        request: Request,
+        cat: Annotated[str, Query(pattern="^(BD|MD&I|M&O|S&U|PD&R|Absence)$", description="non-chargeable category")],
+        period: Period = "PTD",
+        country: Annotated[str | None, Query(max_length=80)] = None,
+        l3: Annotated[str | None, Query(max_length=120)] = None,
+        l4: Annotated[str | None, Query(max_length=120)] = None,
+        l5: Annotated[str | None, Query(max_length=120)] = None,
+        l6: Annotated[str | None, Query(max_length=120)] = None,
+        level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+        load_id: str | None = None,
+        as_of: AsOf = None,
+    ) -> dict:
+        """Hours: where the hours of one non-chargeable category are (by Org Unit, level, country, job family, industry) and its trend."""
+        repo_ = request.app.state.repo
+        cur = load_of(request, load_id, as_of)
+        loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
+        try:
+            return report.hours(cur, loads, period, cat, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None)
+        except views.UnknownNode as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.get("/api/cargable/analysis")
+    def analysis_(
+        request: Request,
+        period: Period = "PTD",
+        country: Annotated[str | None, Query(max_length=80)] = None,
+        l3: Annotated[str | None, Query(max_length=120)] = None,
+        l4: Annotated[str | None, Query(max_length=120)] = None,
+        l5: Annotated[str | None, Query(max_length=120)] = None,
+        l6: Annotated[str | None, Query(max_length=120)] = None,
+        level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+    ) -> dict:
+        """Analysis: what a single photo does not say, over every published cut, for the selection of the filters."""
+        repo_ = request.app.state.repo
+        try:
+            loads = [repo_.get(c["load_id"]) for c in repo_.cuts()]
+            return report.analysis(loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None)
+        except views.UnknownNode as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.get("/api/cargable/filter-options")
+    def filter_options(
+        request: Request,
+        l3: Annotated[str | None, Query(max_length=120)] = None,
+        l4: Annotated[str | None, Query(max_length=120)] = None,
+        l5: Annotated[str | None, Query(max_length=120)] = None,
+        load_id: str | None = None,
+        as_of: AsOf = None,
+    ) -> dict:
+        """What the filters of the left column offer for the selection so far (every sheet shares them)."""
+        org = {k: v for k, v in (("l3", l3), ("l4", l4), ("l5", l5)) if v}
+        return report.options(load_of(request, load_id, as_of), org)
 
     @app.get("/api/cargable/alerts")
     def alerts_(
@@ -186,6 +336,10 @@ def create_app(repo: CargableRepository | None = None) -> FastAPI:
         threading.Thread(
             target=_warm_alerts, args=(app.state.repo,), daemon=True, name="alerts-warmup"
         ).start()
+        threading.Thread(target=_warm_hcplan, args=(app.state.hcplan,), daemon=True, name="hcplan-warmup").start()
+        threading.Thread(target=_warm_supply, args=(app.state.supply,), daemon=True, name="supply-warmup").start()
+        threading.Thread(target=_warm_talent, args=(app.state.talent,), daemon=True, name="talent-warmup").start()
+        threading.Thread(target=_warm_attrition, args=(app.state.attrition,), daemon=True, name="attrition-warmup").start()
     return app
 
 

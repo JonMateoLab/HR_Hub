@@ -86,6 +86,9 @@ export interface EvolutionPoint {
 
 export interface EvolutionView {
   period: Period;
+  /** With filters: the Org Unit level the lines are (L3 services with none) and the label of the selection. */
+  kind?: "l3" | "l4" | "l5" | "l6" | "l7";
+  label?: string;
   cuts: string[];
   points: (EvolutionPoint & { load_id: string; categories: Categories; var_pp_exact: number | null })[];
   services: Record<string, EvolutionPoint[]>;
@@ -229,6 +232,8 @@ export interface ReportPoint {
   var_vs_prev_cut_pp: number | null;
   fte: number | null;
   mon_var_kusd: number | null;
+  /** Non-chargeable mix of the cut (share of the available hours), null for a cut without the selection. */
+  categories: Partial<Record<"BD" | "MD&I" | "M&O" | "S&U" | "PD&R", number | null>> | null;
 }
 
 export interface ReportStatement {
@@ -241,14 +246,146 @@ export interface ReportView {
   load_id: string;
   period: Period;
   as_of: string | null;
-  filters: { country: string | null; l3: string | null; options: { countries: string[]; l3: string[] } };
+  filters: {
+    country: string | null;
+    l3: string | null;
+    l4: string | null;
+    l5: string | null;
+    l6: string | null;
+    /** Management Level Group. */
+    level: string | null;
+    options: { countries: string[]; l3: string[]; l4: string[]; l5: string[]; l6: string[]; levels: string[] };
+  };
   label: string;
   headline: Record<Period, Row>;
-  /** Org Unit L3 rows, or the L4 of the chosen L3. */
-  main: ReportTable & { kind: "l3" | "l4" };
+  /** The level the table lists: L3 (services) with no filter, or the one below the deepest filter (L4 under an L3, ... L7 under an L6). */
+  main: ReportTable & {
+    kind: "l3" | "l4" | "l5" | "l6" | "l7";
+    /** The selection has nothing below it: the table lists it among its siblings and says which one is the selected row. */
+    leaf?: boolean;
+    selected?: string;
+    /** The level that is empty (what the table would have listed). */
+    below?: string;
+  };
   levels: ReportTable;
   countries: ReportTable;
   trend: { period: Period; points: ReportPoint[] };
   summary: ReportStatement[];
   category_labels: string[];
+}
+
+/** GET /api/cargable/focus: one selection as a meeting reads it. */
+export interface FocusRow extends Row {
+  /** Hours short of the target: charged hours minus target x available hours (null without a target). */
+  deficit_h: number | null;
+}
+export interface FocusRank {
+  label: string;
+  value: number;
+  fte: number;
+}
+export interface FocusView {
+  load_id: string;
+  period: Period;
+  as_of: string | null;
+  filters: ReportView["filters"];
+  label: string;
+  headline: Row;
+  hours: { categories: Categories | null; unassigned_fte: number | null; absence_share: number | null; absence_hrs: number; std_hrs: number };
+  rankings: { deficit_h: FocusRank[]; gap_pp: FocusRank[]; mon_var_kusd: FocusRank[] };
+  gross_net: { below_h: number; above_h: number; net_h: number; n_below: number; n_above: number; hidden_share: number | null };
+  table: { kind: string; title: string; rows: FocusRow[]; total: FocusRow; leaf?: boolean; selected?: string; below?: string };
+  levels: { rows: FocusRow[]; total: FocusRow };
+  tabs: { key: string; label: string }[];
+}
+
+/** GET /api/cargable/hours: where the hours of one non-chargeable category are. */
+export type HoursCat = "BD" | "MD&I" | "M&O" | "S&U" | "PD&R" | "Absence";
+export interface HoursRow {
+  label: string;
+  fte: number;
+  /** Hours of the category in this row. */
+  hours: number;
+  /** Share of the selection's hours of the category (where the volume is). */
+  share: number | null;
+  /** Weight on the row's own available hours (how much of what it has goes to the category). */
+  weight: number | null;
+}
+export interface HoursView {
+  load_id: string;
+  period: Period;
+  as_of: string | null;
+  filters: ReportView["filters"];
+  label: string;
+  category: { key: HoursCat; name: string };
+  hours: number;
+  share: number | null;
+  std_hrs: number;
+  fte: number | null;
+  trend: { as_of: string; hours: number | null; share: number | null }[];
+  tables: { key: string; title: string; kind: string; rows: HoursRow[] }[];
+  categories: { key: HoursCat; name: string }[];
+}
+
+/** GET /api/cargable/analysis: what a single photo does not say, over every published cut. */
+export interface AnalysisNode {
+  path: string[];
+  label: string;
+  depth: number;
+  cuts_present: number;
+  cuts_below: number;
+  /** Gap against the target in every cut (pp, exact); null where the node does not exist. */
+  gaps: (number | null)[];
+  worst: number | null;
+  trend_pp: number | null;
+  trend: "improves" | "worsens" | "stable" | null;
+  /** Standard deviation of its chargeability jumps from one cut to the next, in pp. */
+  noise_pp: number | null;
+  last_jump_unusual: boolean;
+  chronic: boolean;
+  deficit_h: number | null;
+  /** Deficit in hours, discounted by the share of cuts the node was below target. */
+  sustained_h: number | null;
+  fte: number;
+  chg: number | null;
+  goal: number | null;
+  goal_source: GoalSource;
+  var_pp: number | null;
+  var_pp_exact: number | null;
+  made_of: { key: string; excess_pp: number; unassigned_fte: number } | null;
+}
+export interface AnalysisMixRow {
+  label: string;
+  contribution_pp: number;
+  rate_pp: number;
+  mix_pp: number;
+  chg_from: number;
+  chg_to: number;
+  weight_from: number;
+  weight_to: number;
+  fte: number;
+}
+export interface AnalysisView {
+  period: Period;
+  label: string;
+  reference: string;
+  filters: ReportView["filters"];
+  cuts: string[];
+  kind: { first: string; second: string | null };
+  thresholds: { min_fte: number; below_pp: number; trend_pp: number };
+  review: { rows: AnalysisNode[]; n_below: number; n_nodes: number };
+  persistence: { rows: AnalysisNode[]; counts: { chronic: number; improves: number; worsens: number; nodes: number } };
+  mix: { from: string; to: string; chg_from: number; chg_to: number; total_pp: number; rate_pp: number; mix_pp: number; unassigned_pp: number; dominant: "rate" | "mix"; rows: AnalysisMixRow[] } | null;
+  hidden: {
+    rows: {
+      label: string;
+      fte: number;
+      aggregate_gap_pp: number | null;
+      looks_healthy: boolean;
+      internal_deficit_h: number;
+      units_below: number;
+      units: number;
+      worst: { label: string; gap_pp: number | null; deficit_h: number | null; fte: number } | null;
+    }[];
+  };
 }

@@ -7,7 +7,7 @@ import { pct, shortDate } from "@/lib/format";
 const INK = "#1A1A1A";
 const MUTED = "#66666F";
 const HAIRLINE = "#ECECEA";
-export const SERIES_COLORS = ["#5E46B4", "#47708C", "#96845C", "#78649A", "#71717A", "#BA3C34", "#0F7A56"];
+export const SERIES_COLORS = ["#5E46B4", "#9A8CD6", "#2E2166", "#71717A", "#CFC7EC", "#7C6BC9", "#A8A8B3"];
 
 export interface Series {
   key: string;
@@ -68,7 +68,7 @@ export function EvolutionChart({ data, series, height = 280, title }: { data: Re
         <caption>{title}</caption>
         <thead>
           <tr>
-            <th scope="col">Corte</th>
+            <th scope="col">Cut</th>
             {series.map((s) => (
               <th key={s.key} scope="col">
                 {s.label}

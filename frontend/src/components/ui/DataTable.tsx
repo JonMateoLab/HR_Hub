@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ScrollX } from "./ScrollX";
 
 export interface Column<T> {
@@ -23,6 +23,8 @@ interface Props<T> {
   total?: T | null;
   initialSort?: { key: string; dir: "asc" | "desc" };
   emptyText?: string;
+  /** Rows that open under a row (a unit by its levels). Sorting only reorders the top-level rows. */
+  subRows?: (row: T) => T[] | undefined;
   /** Tailwind min-width class for tables whose text columns would otherwise be squeezed on a phone (it scrolls instead). */
   minWidth?: string;
 }
@@ -31,8 +33,16 @@ interface Props<T> {
  * A plain accessible table: real <table>, sortable headers with aria-sort, first column sticky when it scrolls sideways.
  * Rows are anything: the page decides what each cell shows, the table decides nothing about the domain.
  */
-export function DataTable<T>({ caption, columns, rows, rowKey, total, initialSort, emptyText = "Sin filas.", minWidth = "" }: Props<T>) {
+export function DataTable<T>({ caption, columns, rows, rowKey, total, initialSort, emptyText = "No rows.", minWidth = "", subRows }: Props<T>) {
   const [sort, setSort] = useState(initialSort ?? null);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggleRow = (key: string) =>
+    setOpen((cur) => {
+      const next = new Set(cur);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const sorted = useMemo(() => {
     const col = columns.find((c) => c.key === sort?.key);
     if (!col?.sort || !sort) return rows;
@@ -75,7 +85,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, total, initialSor
                     <button
                       type="button"
                       onClick={() => toggle(c.key)}
-                      aria-label={`Ordenar por ${c.label ?? (typeof c.header === "string" ? c.header : c.key)}`}
+                      aria-label={`Sort by ${c.label ?? (typeof c.header === "string" ? c.header : c.key)}`}
                       className={`inline-flex items-center gap-1 ${c.align === "right" ? "flex-row-reverse" : ""} hover:text-ink`}
                     >
                       {c.header}
@@ -92,18 +102,54 @@ export function DataTable<T>({ caption, columns, rows, rowKey, total, initialSor
           </tr>
         </thead>
         <tbody>
-          {sorted.map((r) => (
-            <tr key={rowKey(r)} className="hover:bg-canvas">
-              {columns.map((c, i) => (
-                <td
-                  key={c.key}
-                  className={`border-b border-hairline px-3 py-2 ${i === 0 ? "sticky left-0 z-10 bg-surface text-left" : ""} ${c.align === "right" ? "num whitespace-nowrap text-right" : "text-left"}`}
-                >
-                  {c.render(r)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {sorted.map((r) => {
+            const key = rowKey(r);
+            const kids = subRows?.(r) ?? [];
+            const isOpen = open.has(key);
+            return (
+              <Fragment key={key}>
+                <tr className="hover:bg-canvas">
+                  {columns.map((c, i) => (
+                    <td
+                      key={c.key}
+                      className={`border-b border-hairline px-3 py-2 ${i === 0 ? `sticky left-0 z-10 bg-surface text-left ${subRows ? "whitespace-nowrap" : ""}` : ""} ${c.align === "right" ? "num whitespace-nowrap text-right" : "text-left"}`}
+                    >
+                      {i === 0 && subRows ? (
+                        kids.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleRow(key)}
+                            aria-expanded={isOpen}
+                            aria-label={`${isOpen ? "Hide" : "Show"} the detail of ${c.label ?? key}`}
+                            className="mr-1.5 inline-grid size-5 place-items-center rounded text-muted hover:bg-sunken hover:text-ink"
+                          >
+                            <span aria-hidden="true">{isOpen ? "▾" : "▸"}</span>
+                          </button>
+                        ) : (
+                          <span aria-hidden="true" className="mr-1.5 inline-block size-5 align-middle" />
+                        )
+                      ) : null}
+                      {c.render(r)}
+                    </td>
+                  ))}
+                </tr>
+                {isOpen
+                  ? kids.map((k) => (
+                      <tr key={`${key}/${rowKey(k)}`} className="bg-canvas text-muted hover:bg-sunken">
+                        {columns.map((c, i) => (
+                          <td
+                            key={c.key}
+                            className={`border-b border-hairline px-3 py-1.5 ${i === 0 ? "sticky left-0 z-10 whitespace-nowrap bg-canvas pl-10 text-left" : ""} ${c.align === "right" ? "num whitespace-nowrap text-right" : "text-left"}`}
+                          >
+                            {c.render(k)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  : null}
+              </Fragment>
+            );
+          })}
         </tbody>
         {total ? (
           <tfoot>

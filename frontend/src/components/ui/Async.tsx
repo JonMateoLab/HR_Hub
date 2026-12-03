@@ -14,7 +14,7 @@ export function Async<T>({ state, compact = false, children }: { state: ApiState
   if (state.loading || state.data === null) {
     return compact ? (
       <div role="status" aria-busy="true" className="space-y-2">
-        <span className="sr-only">Cargando…</span>
+        <span className="sr-only">Loading…</span>
         <Skeleton className="h-6 w-1/3" />
         <Skeleton className="h-24" />
       </div>

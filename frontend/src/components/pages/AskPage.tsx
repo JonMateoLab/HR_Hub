@@ -24,19 +24,65 @@ interface TurnView {
   error: string | null;
 }
 
-const SUGGESTIONS = [
-  "¿Cómo vamos?",
-  "¿Qué servicios van peor frente al objetivo?",
-  "¿Qué alertas hay y qué las explica?",
-  "¿Cómo ha evolucionado la chargeability por corte?",
-  "¿Y por país?",
+/** Suggested questions, grouped like the demo's Ask sheet. */
+const CHARGEABILITY_SUGGESTIONS: SuggestionGroup[] = [
+  { title: "How are we doing", items: ["How are we doing?", "Which services are furthest below target?", "What alerts are there and what explains them?"] },
+  {
+    title: "Where the problem is",
+    items: [
+      "Where do I have problems in Digital Core?",
+      "Where do I have problems in AI&Data of Digital Core?",
+      "Why is the chargeability of HPS so low as an industry?",
+      "Where has the chargeability of Finance increased?",
+    ],
+  },
+  {
+    title: "A specific cut",
+    items: [
+      "Can you give me the chargeability of Talent by Job Family Group?",
+      "Where do I have problems by Management Level Group in Spain?",
+      "Do I have any chargeability problem by Job Family Group in Portugal?",
+      "How have the M&O hours evolved?",
+    ],
+  },
+  { title: "Keep asking", items: ["And by country?", "And only Spain?", "And by industry?"], note: "An answer keeps its scope: these chain onto the previous one, and the answer says what it inherited." },
 ];
 
-const strip = (understood: string) => understood.replace(/^He entendido:\s*/i, "").replace(/\.$/, "");
+export interface SuggestionGroup {
+  title: string;
+  items: string[];
+  note?: string;
+}
 
-function askError(e: unknown): string {
+/** Which area's engine the page talks to. The Chargeability Ask is the default; other areas pass their own. */
+export interface AskConfig {
+  endpoint: string;
+  title: string;
+  subtitle: string;
+  suggestions: SuggestionGroup[];
+  /** Shown in «See how it was calculated». */
+  sourceNote: string;
+  /** Name used in the «cannot be reached» message. */
+  apiName: string;
+  /** Chargeability sends the screen's period and cut; areas without cuts send only the question. */
+  usesCut: boolean;
+}
+
+export const CHARGEABILITY_ASK: AskConfig = {
+  endpoint: "/api/cargable/ask",
+  title: "Ask",
+  subtitle: "Ask about Iberia's chargeability. Every figure comes from the hours of the selected cut; nothing is estimated or made up.",
+  suggestions: CHARGEABILITY_SUGGESTIONS,
+  sourceNote: "the hours of the Cargable cut",
+  apiName: "The Cargable API (127.0.0.1:8100)",
+  usesCut: true,
+};
+
+const strip = (understood: string) => understood.replace(/^(Understood|He entendido):\s*/i, "").replace(/\.$/, "");
+
+function askError(e: unknown, apiName: string): string {
   if (e instanceof ApiError) {
-    if (e.kind === "network") return "No se alcanza la API de Cargable (127.0.0.1:8100). Comprueba que está arrancada.";
+    if (e.kind === "network") return `${apiName} cannot be reached. Check that it is running.`;
     return e.message;
   }
   return String(e);
@@ -91,7 +137,7 @@ function Table({ c }: { c: TableComponent }) {
       </ScrollX>
       {/* Honest count: what is on screen, and the engine's total only when it sent one. */}
       <p className="mt-1 text-caption text-muted">
-        {c.rows_total !== undefined && c.rows_total !== shown ? `Mostrando ${shown} de ${c.rows_total} filas` : `${shown} ${shown === 1 ? "fila" : "filas"}`}
+        {c.rows_total !== undefined && c.rows_total !== shown ? `Showing ${shown} of ${c.rows_total} rows` : `${shown} ${shown === 1 ? "row" : "rows"}`}
       </p>
     </figure>
   );
@@ -140,23 +186,23 @@ function Component({ c }: { c: AnswerComponent }) {
   return null;
 }
 
-/** «Ver cómo se calculó» in plain words (ISSUE-191); the raw plan stays behind a folded «Detalle técnico». */
-function HowCalculated({ a }: { a: Answer }) {
+/** «See how it was calculated» in plain words (ISSUE-191); the raw plan stays behind a folded «Technical detail». */
+function HowCalculated({ a, sourceNote }: { a: Answer; sourceNote: string }) {
   const sources = a.components.map((c) => ("title" in c && c.title) || ("label" in c && (c as KpiComponent).label) || "").filter(Boolean);
   const n = a.tool_calls.length;
   return (
     <details className="text-body">
-      <summary className="cursor-pointer text-muted hover:text-ink">Ver cómo se calculó</summary>
+      <summary className="cursor-pointer text-muted hover:text-ink">See how it was calculated</summary>
       <div className="mt-2 space-y-2 border-l border-hairline pl-3">
-        {a.understood ? <p><span className="font-medium">Entendido:</span> {strip(a.understood)}.</p> : null}
-        {a.assumptions?.length ? <p><span className="font-medium">Supuestos:</span> {a.assumptions.join(" ")}</p> : null}
-        {sources.length ? <p><span className="font-medium">Muestra:</span> {sources.join(" · ")}.</p> : null}
+        {a.understood ? <p><span className="font-medium">Understood:</span> {strip(a.understood)}.</p> : null}
+        {a.assumptions?.length ? <p><span className="font-medium">Assumptions:</span> {a.assumptions.join(" ")}</p> : null}
+        {sources.length ? <p><span className="font-medium">Shown:</span> {sources.join(" · ")}.</p> : null}
         <p>
-          Las cifras las calcula el motor a partir de las horas del corte de Cargable
-          {n ? ` (${n} ${n === 1 ? "consulta" : "consultas"} al motor)` : ""}; el modelo de lenguaje no calcula.
+          The figures are calculated by the engine from {sourceNote}
+          {n ? ` (${n} ${n === 1 ? "engine query" : "engine queries"})` : ""}; the language model does not calculate.
         </p>
         <details>
-          <summary className="cursor-pointer text-caption text-muted">Detalle técnico</summary>
+          <summary className="cursor-pointer text-caption text-muted">Technical detail</summary>
           <pre className="mt-1 max-h-64 overflow-auto rounded-md bg-sunken p-2 text-caption">{JSON.stringify(a.tool_calls, null, 2)}</pre>
         </details>
       </div>
@@ -177,14 +223,14 @@ function Chip({ children, onClick, disabled }: { children: string; onClick: () =
   );
 }
 
-function AnswerView({ turn, busy, onAsk }: { turn: TurnView; busy: boolean; onAsk: (q: string) => void }) {
+function AnswerView({ turn, busy, onAsk, sourceNote }: { turn: TurnView; busy: boolean; onAsk: (q: string) => void; sourceNote: string }) {
   const a = turn.answer;
-  if (turn.pending) return <p role="status" className="text-body text-muted">Consultando al motor…</p>;
+  if (turn.pending) return <p role="status" className="text-body text-muted">Asking the engine…</p>;
   if (turn.error) return <p role="alert" className="text-body text-negative">{turn.error}</p>;
   if (!a) return null;
   return (
     <div className="space-y-3">
-      {a.understood ? <p className="text-caption text-muted">He entendido: {strip(a.understood)}.</p> : null}
+      {a.understood ? <p className="text-caption text-muted">Understood: {strip(a.understood)}.</p> : null}
       {a.answer_md ? <Markdown text={a.answer_md} /> : a.error ? <p className="text-body text-negative">{a.error}</p> : null}
       {a.components.length ? (
         <div className="space-y-4">
@@ -192,25 +238,25 @@ function AnswerView({ turn, busy, onAsk }: { turn: TurnView; busy: boolean; onAs
         </div>
       ) : null}
       {a.clarify_options?.length ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Aclaración">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Clarification">
           {a.clarify_options.map((o) => <Chip key={o.id} disabled={busy} onClick={() => onAsk(o.question ?? o.label)}>{o.label}</Chip>)}
         </div>
       ) : null}
       {a.alternatives?.length || a.next_steps?.length ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Siguientes preguntas">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Next questions">
           {a.alternatives?.map((x) => <Chip key={x.label} disabled={busy} onClick={() => onAsk(x.question)}>{x.label}</Chip>)}
           {a.next_steps?.map((x) => <Chip key={x.id} disabled={busy} onClick={() => onAsk(x.question)}>{x.label}</Chip>)}
         </div>
       ) : null}
       <p className="text-caption text-muted">
-        {a.verified ? "✓ Cifras verificadas contra el motor" : "Sin verificar: no hay cifras que confirmar en esta respuesta"}
+        {a.verified ? "✓ Figures verified against the engine" : "Not verified: there are no figures to confirm in this answer"}
       </p>
-      <HowCalculated a={a} />
+      <HowCalculated a={a} sourceNote={sourceNote} />
     </div>
   );
 }
 
-export function AskPage() {
+export function AskPage({ config = CHARGEABILITY_ASK }: { config?: AskConfig }) {
   const cut = useCut();
   const [turns, setTurns] = useState<TurnView[]>([]);
   const [input, setInput] = useState("");
@@ -231,18 +277,18 @@ export function AskPage() {
       setInput("");
       setTurns((t) => [...t, { key, question: q, pending: true, answer: null, error: null }]);
       try {
-        const r = await apiFetch<AskResponse>("/api/cargable/ask", {
+        const r = await apiFetch<AskResponse>(config.endpoint, {
           method: "POST",
-          body: { question: q, period: cut.period, ...(cut.asOf ? { as_of: cut.asOf } : {}) },
+          body: config.usesCut ? { question: q, period: cut.period, ...(cut.asOf ? { as_of: cut.asOf } : {}) } : { question: q },
         });
         setTurns((t) => t.map((x) => (x.key === key ? { ...x, pending: false, answer: r } : x)));
       } catch (e) {
-        setTurns((t) => t.map((x) => (x.key === key ? { ...x, pending: false, error: askError(e) } : x)));
+        setTurns((t) => t.map((x) => (x.key === key ? { ...x, pending: false, error: askError(e, config.apiName) } : x)));
       } finally {
         setBusy(false);
       }
     },
-    [busy, cut.period, cut.asOf],
+    [busy, cut.period, cut.asOf, config],
   );
 
   const newChat = () => setTurns([]);
@@ -255,43 +301,49 @@ export function AskPage() {
   return (
     <div>
       <PageHeader
-        title="Consulta"
-        subtitle="Pregunta sobre la chargeability de Iberia. Cada cifra sale de las horas del corte seleccionado; nada se estima ni se inventa."
-        actions={<Button variant="secondary" onClick={newChat}>Limpiar</Button>}
+        title={config.title}
+        subtitle={config.subtitle}
+        actions={<Button variant="secondary" onClick={newChat}>Clear</Button>}
       />
       <div>
 
-        <section aria-label="Conversación" className="min-w-0">
+        <section aria-label="Conversation" className="min-w-0">
           {turns.length === 0 ? (
             <div className="space-y-3">
-              <p className="text-body text-muted">Prueba con una de estas:</p>
-              <div className="flex flex-wrap gap-2">
-                {SUGGESTIONS.map((s) => <Chip key={s} disabled={busy} onClick={() => void ask(s)}>{s}</Chip>)}
-              </div>
+              <p className="text-body text-muted">Try one of these:</p>
+              {config.suggestions.map((g) => (
+                <div key={g.title} className="space-y-2">
+                  <p className="eyebrow">{g.title}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {g.items.map((q) => <Chip key={q} disabled={busy} onClick={() => void ask(q)}>{q}</Chip>)}
+                  </div>
+                  {g.note ? <p className="text-caption text-muted">{g.note}</p> : null}
+                </div>
+              ))}
             </div>
           ) : (
             <ol className="space-y-6">
               {turns.map((t) => (
                 <li key={t.key} className="space-y-2">
                   <p className="rounded-md bg-sunken px-3 py-2 text-body font-medium text-ink">{t.question}</p>
-                  <AnswerView turn={t} busy={busy} onAsk={(q) => void ask(q)} />
+                  <AnswerView turn={t} busy={busy} onAsk={(q) => void ask(q)} sourceNote={config.sourceNote} />
                 </li>
               ))}
             </ol>
           )}
           <div ref={endRef} />
           <form onSubmit={onSubmit} className="sticky bottom-0 mt-6 flex gap-2 bg-canvas py-3">
-            <label className="sr-only" htmlFor="ask-input">Tu pregunta</label>
+            <label className="sr-only" htmlFor="ask-input">Your question</label>
             <input
               id="ask-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={4000}
-              placeholder="Escribe tu pregunta…"
+              placeholder="Type your question…"
               autoComplete="off"
               className="h-11 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-body text-ink"
             />
-            <Button type="submit" disabled={busy || !input.trim()}>Preguntar</Button>
+            <Button type="submit" disabled={busy || !input.trim()}>Ask</Button>
           </form>
         </section>
       </div>

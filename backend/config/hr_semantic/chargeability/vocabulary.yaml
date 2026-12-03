@@ -1,0 +1,95 @@
+# Vocabulario de Ask de Chargeability (EN | ES | PT) sobre la pregunta normalizada (minúsculas, sin acentos). Lo leen
+# app/cargable/ask.py y understand.py a través de app/hr_semantic. Solo referencia ids de métricas, dimensiones y columnas;
+# no define fórmulas ni cifras. patterns: palabras clave sueltas; ask_breakdowns: (patrón, dimensión); intents y by_dimension:
+# las preguntas estructuradas de understand.py (el primero que coincide gana).
+patterns:
+  alerts: alert|explain|explica|\bwhy\b|por ?que|porque|\bcause|causa|\brisk|riesgo|risco|concern|preocup|exception|excepci|excec
+  alert_or_evolution: alert|evolu|evolv|trend|tendenc
+  categories: categor|horas no|horas nao|non.?chargeable|no cargable|nao cargavel|bench|s&u|\bm&o\b|\bmd&i\b|\bpd&r\b|\bbd\b|sin asignar|sem atribuir|unassigned|formacion|formacao|training|vacaciones|ferias|vacation|holiday
+  country: pais|paises|countr|espana|portugal|nation
+  evolution: evolu|evolv|trend|tendenc|histor|\bcuts\b|cortes|by cut|corte a corte|improv|worsen|mejora|empeora|melhora|piora|\bsube\b|\bbaja\b|\bsobe\b|\bdesce\b|have changed|has changed|han cambiado|cambia|mudou|mudaram|variad|a lo largo|ao longo|over time|como han|como tem
+  industry: industr|sector|setor
+  jobfam: job famil|familia|perfil|perfis
+  levels: nive|level|analyst|consultant|manager|senior
+  mgmt: management|gestion|gestao|mgmt
+  overall: how are we|how we|overall|resumen|resumo|summary|chargeab|cargab|vamos|estamos|total|iberia|global|general|geral|\bfte\b|ocupacion|ocupacao|utili[sz]ation|utilizacao|doing
+  ptd: \bptd\b|periodo (en|em) curso|mes en curso|current period|period to date|month to date
+  qtd: \bqtd\b|trimestre|quarter
+  quality: calidad|qualidade|quality|aviso|warning|fiable|fiavel|reliab|confian|trust|\berrors?\b|\berro\b|dato|dados
+  services: servic|oferta|unidad|unit|\bworst\b|\bbest\b|peor|mejor|pior|melhor|\brank|furthest|below target
+ask_breakdowns:
+- id: country
+  label: country
+  pattern: country
+- id: mgmt_level
+  label: management level
+  pattern: mgmt
+- id: job_family
+  label: job family
+  pattern: jobfam
+- id: industry
+  label: industry
+  pattern: industry
+hours_measures:
+- pattern: \bm&o\b
+  column: mo_hrs
+  label: M&O
+- pattern: \bmd&i\b
+  column: mdi_hrs
+  label: MD&I
+- pattern: \bs&u\b
+  column: susp_hrs
+  label: S&U
+- pattern: \bpd&r\b
+  column: pdr_hrs
+  label: PD&R
+- pattern: \bbd\b
+  column: bd_hrs
+  label: BD
+- pattern: horas cargables|horas cargaveis|horas cobraveis|horas faturaveis|chargeable hours|billable hours|horas chg|chg hrs
+  column: chg_hrs
+  label: chargeable
+intents:
+- id: why
+  pattern: \bwhy\b|\breason|\bcause|\bexplain|how come|\bpor que\b|\bporque\b|\bmotivo|\brazon|\bcausa|\bexplic
+- id: increase
+  pattern: increas|\brose\b|\brisen\b|\brises?\b|\bgrow(n|th|s)?\b|\bgrew\b|\bimprov|gone up|went up|\bgain|increment|aument|\bsub(e|en|ido|ida|idos|idas|ieron|iu|iram)\b|\bcrec(e|en|ido|ieron)\b|\bcresc|\bmejor(a|an|ado|ada|ados)\b|\bmelhor(a|ou|aram)\b|\bgana(do|n)?\b|\bganh|\bsobe\b
+- id: decrease
+  pattern: decreas|\bfell\b|\bfallen\b|\bfalls?\b|\bdrop|\bdeclin|\bworsen|gone down|went down|\bbaj(a|an|ado|ada|ados)\b|\bcae\b|\bcaido|\bcaida|\bcaiu|\bcair\b|empeor|disminu|diminu|reduc(e|ido|ida)|\breduz|\bpior(a|ou)\b|\bdesce\b|\bbaix(a|ou|aram)\b
+- id: problems
+  pattern: \bproblem|\bissue|\bwrong|below target|\btrouble|\bbehind|underperform|\blosing|\bwhere (are|do i have|is|am i)|problema|\bmal\b|\bpeor|\bpior|por debajo|abaixo|riesgo|risco|preocup|\bfalla|donde se pierde|donde (tengo|estan|hay)|onde (tenho|estao|esta|ha)|no llega|nao atinge|incumpl
+by_dimension:
+- id: job_family
+  label: Job Family Group
+  pattern: job famil|familia(s)? (de )?(puesto|profesion|cargo)|familias|familias de cargo
+- id: mgmt_level
+  label: Management Level
+  pattern: management level(?! group)
+- id: level
+  label: level group
+  pattern: \b(by|por) levels?\b|\b(by|por) nivel(es)?\b|\b(by|por) niveis\b|niveis de gestao|niveles de gestion|management level group|\bnivel(es)? de gestion|\bnivel de gestao
+- id: country
+  label: country
+  pattern: \b(by|por) (country|countries|pais|paises)\b
+- id: industry
+  label: industry
+  pattern: \b(by|por) (industry|industries|industria|industrias)\b
+- id: org
+  label: unit
+  pattern: \b(by|por) (service|unit|org unit|area|servicio|unidad|servico|unidade)s?\b|sub-?units?|subunidad|desglos|breakdown
+country_aliases:
+  espana: Spain
+  espanha: Spain
+stop_words:
+- and
+- da
+- de
+- del
+- do
+- e
+- el
+- la
+- of
+- the
+- y
+

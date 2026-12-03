@@ -1,0 +1,40 @@
+version: 1
+area: talent-acquisition
+source:
+  file: "Datos Dashboard <month>.xlsx"
+  grain: "one sheet with Demanda rows (requisitions) and Candidatos rows; one file per month"
+rules:
+  - id: report-date
+    text: "The report date is the last day of the month of the latest candidate status change; that month is the key of the file, so the file name is free and, if two files fall in the same month, the most recent wins."
+  - id: names-dropped
+    text: "Names of recruiters, candidates and the leaders Workday adds to each Org Unit are dropped when the file is read; only aggregates are kept."
+  - id: positions
+    text: "Open, frozen and canceled positions are the sum of Posiciones of the requisitions by status; filled = candidates in Committed Accept or Joiners."
+  - id: overdue
+    text: "Overdue = open (or frozen) positions whose target start date is on or before the report date."
+  - id: percentages
+    text: "% canceled = canceled / (open + frozen + canceled + filled); % filled = filled / (open + filled)."
+  - id: filled-by-month
+    text: "Demand filled by month = joiners + committed accepts by start month from the start of the fiscal year (earlier ones in one group); a committed accept whose start date has passed counts in the month after the report date."
+  - id: monthly-bars
+    text: "Home card: closed = filled by start month; open = positions of the open requisitions by the month they are due (target start date), earlier ones in the first month."
+  - id: ageing
+    text: "Ageing of requisitions = days since the requisition status date; overdue ageing of positions = days since the target start date."
+  - id: pipeline
+    text: "In process = Screen, Assessment, Interview, Pending to be Offered, Extended Offer, Compliance Check; offers = joiners + committed + rejected offers; economic rejection reasons are grouped."
+  - id: cascade
+    text: "Org Unit L1 > L2 > L3 filters cascade: the options of each follow what is chosen above. «SPP» is the whole portal, never an L2 filter."
+  - id: tables
+    text: "Tables by Org Unit L3, Skill, Management level and City show the top 10 plus «Remaining»; hidden units are not listed but count in the total."
+  - id: unknown-names
+    text: "A name that is not in the data is refused, never ignored."
+no_source:
+  - topic: attrition
+    synonyms: [attrition, exits, bajas, rotacion, turnover]
+    answer: "No source in Talent Acquisition: the Attrition area is not built yet."
+  - topic: headcount
+    synonyms: [headcount, plantilla, fte]
+    answer: "No source in Talent Acquisition: headcount is in HC Plan."
+  - topic: chargeability
+    synonyms: [chargeability, cargable, utilization]
+    answer: "No source in Talent Acquisition: chargeability is in its own area."

@@ -1,0 +1,44 @@
+version: 1
+area: attrition
+source:
+  file: "HC & Attrition.xlsx"
+  grain: "flat export of the BI tool: one row per Country, Org Unit 2-5 and management level group, with «Total» marker rows"
+rules:
+  - id: no-history
+    text: "There is no history: only the latest export is shown, with no period filter or trend; Ask refuses questions about the evolution."
+  - id: period-from-filters
+    text: "The period of the file is read from the filter text the tool prints under the data («Date on or after 01/10/2026 and before 01/11/2026» = Oct 2026); without it, from the name of the file."
+  - id: complete-export
+    text: "An export the tool cut short («Exported data exceeded the allowed volume») is refused with the reason, never read partially."
+  - id: cascading-filters
+    text: "Country, Org Unit 2, 3, 4 and 5 and level group cross freely; each Org Unit level needs the one above and offers what lies inside it. The unit table opens the next Org Unit level down."
+  - id: stored-totals
+    text: "Without a level group, the figures are the file's own total rows of the unit (the average headcount of a unit is only in them), summed over the countries chosen."
+  - id: level-estimates
+    text: "With a level group, headcount and separations are the sum of the finest rows (exact); the file has no average headcount per level, so the unit's own is shared out as the finest rows share theirs and the rate is marked as an estimate."
+  - id: rates
+    text: "Attrition rate = separations / average active headcount x (12 / months of the window): the 1-month and 3-month rates are annualised, the 12-month one is not. Total = voluntary + involuntary. It reproduces the rates the file prints."
+  - id: totals-from-file
+    text: "Units the portal does not show are inside every total and are never listed."
+  - id: blank-is-zero
+    text: "A blank measure in the file is zero."
+  - id: hidden-units
+    text: "Units in hidden_units.yaml are never listed or named, and a question about them is refused."
+  - id: org-names
+    text: "The sheet holds organisation names, never people; nothing below Org Unit 5 is available."
+  - id: unknown-names
+    text: "A name that is not in the file is refused, never ignored."
+  - id: rate-materiality
+    text: "A rate is compared between units only from 50 people of average active headcount; smaller units are named as not compared."
+  - id: window-default
+    text: "Ask answers with the 12-month window and the total attrition when the question names neither."
+no_source:
+  - topic: reasons
+    synonyms: [reasons, motivos, razones, why do people leave]
+    answer: "No source: the HC & Attrition file has no leaving reasons."
+  - topic: people
+    synonyms: [who left, names, quien se fue]
+    answer: "No source: names of people are never kept."
+  - topic: below-org5
+    synonyms: [team, equipo]
+    answer: "No source: the file stops at Org Unit 5."

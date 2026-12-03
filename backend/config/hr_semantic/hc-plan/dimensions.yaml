@@ -1,0 +1,19 @@
+# Dimensiones de HC Plan: columnas de la hoja «Data» del ATP (app/hcplan/source.py) y los segmentos del motor (SEGMENTS).
+version: 1
+area: hc-plan
+dimensions:
+  - {id: l1, column: l1, source: "Org. Unit Level 01", label: "Org Unit L1"}
+  - {id: l2, column: l2, source: "Org. Unit Level 02", label: "Org Unit L2"}
+  - {id: l3, column: l3, source: "Org. Unit Level 03", label: "Org Unit L3", hideable: true}
+  - {id: level, column: mlg, source: "Management Level Group", label: "level group"}
+  - {id: country, column: country, source: Country, label: country}
+  - {id: metric, column: metric, source: Metrics, label: "export metric"}
+  - {id: dtype, column: dtype, source: "Data Type", label: "Actuals / plan"}
+segments:   # MU = EMEA Market > SPP; the others are units of other markets; Total = the sum of the five (ACN Construct (Boslan) is a sixth line inside the MU, not added), not the whole file
+  - {key: MU, label: "MU (SPP)", where: {l1: "EMEA Market", l2: SPP}}
+  - {key: ATC_ES, label: "ATC Spain", where: {l2: Technology, l3: "ATC Global Network"}, country: Spain}
+  - {key: ATC_PT, label: "ATC Portugal", where: {l2: Technology, l3: "ATC Global Network"}, country: Portugal}
+  - {key: GO_ES, label: "GO Spain", where: {l2: "Industry and Process", l3: "Global Operations"}, country: Spain}
+  - {key: GO_PT, label: "GO Portugal", where: {l2: "Industry and Process", l3: "Global Operations"}, country: Portugal}
+  - {key: BOSLAN, label: "ACN Construct (Boslan)", where: {l1: "EMEA Market", l2: SPP}, any_of: [[l6, "Infra & Capital Projects BOSLAN"], [l5, "Boslan sales"]], memo: true}   # inside the MU: shown, not added to the Total
+level_order: ["Senior Managing Director", "Managing Director", "Senior Manager", "Manager", "Consultant", "Analyst", "Associate", "NA"]

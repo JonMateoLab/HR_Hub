@@ -1,0 +1,84 @@
+# Vocabulario de Ask de Talent Acquisition (EN | ES | PT) sobre la pregunta normalizada. Lo lee app/talent/ask.py a través de app/hr_semantic.
+# patterns: palabras clave (ids en minúsculas = P_* del código); pos_metrics / cand_metrics: métrica -> cómo se nombra en las respuestas;
+# dim_col / dim_name: «por X» -> columna y nombre; stop_caps: palabras con mayúscula que NO son un nombre de unidad, skill o ciudad.
+patterns:
+  age: ageing|aging|how old|antiguedad|envejec|days open|dias abiert|oldest
+  by_city: by city|per city|which city|what city|por ciudad|que ciudad|qual cidade|each city|cities|ciudades
+  by_level: by level|per level|by management level|by grade|by seniority|which level|what level|por nivel|por niveles|cual nivel|qual nivel|each level|cada nivel
+  by_month: by month|per month|por mes|when will|cuando (?:entran|se incorporan|empiezan)|start date|fecha de inicio|filled by month|start month|mes de inicio
+  by_reason: reasons?\b|motivos?\b|razones|why .*(?:reject|declin)|por que .*(?:rechaz|rejeit)
+  by_skill: by skill|per skill|por skill|por habilidad|por competencia|which skill|what skill|que skill|cual skill|each skill|skills
+  by_source: source|origen|fuente|where do (?:they|the joiners|joiners) come|de donde vien|de onde vem|channel|canal
+  by_stage: \bstages?\b|by stage|por fase|por etapa|current stage
+  by_unit: by unit|per unit|by service|by org unit|by l3|por unidad|por servicio|por unidade|which unit|which service|what unit|what service|cual unidad|que unidad|qual unidade|each unit|cada unidad
+  cancel: cancel|closed|cerrad|fechad
+  cand: candidat|pipeline|funnel|embudo|\bscreen|interview|entrevista|assessment|compliance|stage|fase|etapa
+  commit: committed|comprometid|commit accept|\bca\b|aceptad|aceite
+  decline: declin|desisti|abandon|withdr|retirad
+  evol: evolution|evolved|evolve|trend|over time|history|historic|mensual|evoluc|tendencia|historico|ao longo|month by month|mes a mes
+  filled: filled|cubiert|preenchid|cubierta|hired|hires\b|contratad
+  frozen: frozen|congelad|on.?hold|en espera|paused|pausad
+  how: how (?:are|is) (?:we|it|things)|como vamos|como estamos|overview|resumen|summary|resumo|state of
+  inproc: in process|en proceso|em processo|in the pipeline|active candidates|candidatos activos|pipeline
+  join: joiners?|incorporacion|incorporaciones|altas\b|ingressos|novos colaboradores|started|empezado|new joiners
+  offer: \boffers?\b|ofertas?\b
+  offer_rej: offer.{0,12}reject|reject.{0,12}offer|rechaz.{0,12}oferta|oferta.{0,12}rechaz|offer.{0,10}declin|declin.{0,10}offer|acceptance|aceptacion
+  open: \bopen\b|abiert|aberta|pending positions|vacantes|vagas|unfilled|sin cubrir|por cubrir|demand
+  overdue: overdue|vencid|retrasad|atrasad|fuera de plazo|late\b|past (?:their )?start|start date passed
+  pct: \bpercent|\bpercentage|\b%|porcentaje|porcentagem|\bshare\b|\brate\b|\btasa\b|\bratio\b|conversion
+  rank_hi: \bmost\b|highest|largest|biggest|worst|\btop\b|greatest|mayor|\bmas\b|maior|peor|pior
+  rank_lo: lowest|smallest|\bleast\b|\bfewest\b|best|menor|\bmenos\b|mejor|melhor
+  reject: rejected|rechazad|rejeitad|descartad|discarded
+pos_metrics:
+  open: open positions
+  frozen: frozen positions
+  canceled: canceled positions
+  filled: filled positions
+  overdue: overdue open positions
+cand_metrics:
+  in_process: candidates in process
+  rejected: candidates rejected
+  declined: candidates declined
+  offers: offers extended
+  offer_rejected: rejected offers
+  committed: committed accepts
+  joiners: joiners
+dim_col:
+  unit: l3
+  skill: skill
+  level: level
+  city: city
+dim_name:
+  unit: Org Unit L3
+  skill: skill
+  level: management level
+  city: city
+stop_caps:
+- accenture
+- accept
+- acquisition
+- candidates
+- city
+- committed
+- country
+- filled
+- frozen
+- iberia
+- joiners
+- level
+- levels
+- management
+- month
+- offer
+- offers
+- open
+- org
+- positions
+- skill
+- skills
+- source
+- spp
+- stage
+- talent
+- unit
+- units

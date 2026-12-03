@@ -4,7 +4,7 @@
  */
 export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8100").replace(/\/+$/, "");
 
-export const ENGINE_DOWN_MESSAGE = "Motor no disponible — arranca `make dev`";
+export const ENGINE_DOWN_MESSAGE = "Engine unavailable — start the portal with arrancar-cargable.ps1";
 
 export type ApiErrorKind = "network" | "http";
 

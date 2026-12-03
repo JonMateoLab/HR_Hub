@@ -73,35 +73,35 @@ export function shortDate(iso: string): string {
   return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" }).format(d).replace(/\./g, "");
 }
 
-export const PERIOD_LABEL = { PTD: "Periodo en curso (PTD)", QTD: "Trimestre (QTD)" } as const;
+export const PERIOD_LABEL = { PTD: "Period to date (PTD)", QTD: "Quarter to date (QTD)" } as const;
 export const PERIOD_SHORT = { PTD: "PTD", QTD: "QTD" } as const;
 
 export const GOAL_SOURCE_LABEL: Record<GoalSource, string> = {
-  official: "oficial",
-  dynamic: "dinámico",
-  none: "sin objetivo",
+  official: "official",
+  dynamic: "dynamic",
+  none: "no target",
 };
 
 export const GOAL_SOURCE_HELP: Record<GoalSource, string> = {
-  official: "Objetivo oficial FY27, informado por la fuente para el total y cada servicio.",
+  official: "Official FY27 target, reported by the source for the total and for each service.",
   dynamic:
-    "Objetivo dinámico: el de la fuente, ponderado por horas disponibles. Por debajo de servicio es una estimación (error medio de 0,07 pp).",
-  none: "No hay ningún objetivo para este nodo: no se calcula ni se inventa una variación.",
+    "Dynamic target: the source's own, weighted by available hours. Below service level it is an estimate (average error of 0.07 pp).",
+  none: "There is no target for this node: no variance is calculated or made up.",
 };
 
-export const SEVERITY_LABEL: Record<Severity, string> = { ALERTA: "ALERTA", REVISAR: "REVISAR", INFO: "INFO" };
+export const SEVERITY_LABEL: Record<Severity, string> = { ALERTA: "ALERT", REVISAR: "REVIEW", INFO: "INFO" };
 
-/** Spanish list with "y": ["a","b","c"] -> "a, b y c" */
-export function listEs(items: string[]): string {
+/** English list with "and": ["a","b","c"] -> "a, b and c" */
+export function listEn(items: string[]): string {
   if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
 /** Label of a non-chargeable category, as the report calls it. */
 export const CATEGORY_LABEL: Record<string, string> = {
-  BD: "Desarrollo de negocio (BD)",
-  "MD&I": "Marketing, desarrollo e innovación (MD&I)",
-  "M&O": "Gestión y operaciones (M&O)",
-  "S&U": "Suspendido y sin asignar (S&U)",
-  "PD&R": "Desarrollo profesional y reclutamiento (PD&R)",
+  BD: "Business development (BD)",
+  "MD&I": "Marketing, development and innovation (MD&I)",
+  "M&O": "Management and operations (M&O)",
+  "S&U": "Suspended and unassigned (S&U)",
+  "PD&R": "Professional development and recruiting (PD&R)",
 };

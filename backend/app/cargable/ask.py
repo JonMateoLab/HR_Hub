@@ -1,8 +1,11 @@
-"""Consulta of the chargeability monitor: a question in Spanish -> an answer built ONLY from ``views`` / ``alerts``.
+"""Ask: a question (English, Spanish or Portuguese) -> an English answer built ONLY from ``views`` / ``alerts``.
 
 Deterministic and stateless: no LLM, nothing is computed here. The question is mapped to one of a few intents by keywords,
 the matching view is read and its figures are formatted. What it cannot map it says so and offers questions it can answer.
-The answer has the shape the portal's Consulta page renders (``answer_md``, ``components``, ``next_steps``...).
+The answer has the shape the portal's Ask page renders (``answer_md``, ``components``, ``next_steps``...).
+
+Keywords are read from the normalised question (lower case, no accents), so «evolución», «evolução» and «evolution» are
+all matched by ``evolu``; each pattern lists the three languages side by side.
 
 TRACE: spec §5-6 (views and alerts are the single source of every figure)
 """
@@ -24,27 +27,57 @@ from app.cargable.kit import norm as _norm
 from app.cargable.kit import result as _result
 from app.cargable.kit import table as _table
 from app.cargable.repo import StoredLoad
+from app.hr_semantic import load
 
 SUGGESTIONS = [
-    "¿Cómo vamos?",
-    "¿Qué servicios van peor frente al objetivo?",
-    "¿Qué alertas hay y qué las explica?",
-    "¿Cómo ha evolucionado la chargeability por corte?",
+    "How are we doing?",
+    "Which services are furthest below target?",
+    "What alerts are there and what explains them?",
+    "How has chargeability evolved by cut?",
 ]
+ALERTS_Q = "What alerts are there and what explains them?"
+SERVICES_Q = "Which services are furthest below target?"
+EVOLUTION_Q = "How has chargeability evolved by cut?"
+COUNTRY_Q = "And by country?"
+OVERALL_Q = "How are we doing?"
+
+# Keywords, English | Spanish | Portuguese, on the normalised question: they live in the semantic layer
+# (config/hr_semantic/chargeability/vocabulary.yaml), not here.
+_CAT = load("chargeability")
+P_QTD = _CAT.pattern("qtd")
+P_PTD = _CAT.pattern("ptd")
+P_ALERTS = _CAT.pattern("alerts")
+P_ALERT_OR_EVOLUTION = _CAT.pattern("alert_or_evolution")
+P_EVOLUTION = _CAT.pattern("evolution")
+P_COUNTRY = _CAT.pattern("country")
+P_MGMT = _CAT.pattern("mgmt")
+P_JOBFAM = _CAT.pattern("jobfam")
+P_INDUSTRY = _CAT.pattern("industry")
+P_SERVICES = _CAT.pattern("services")
+P_LEVELS = _CAT.pattern("levels")
+P_CATEGORIES = _CAT.pattern("categories")
+P_QUALITY = _CAT.pattern("quality")
+P_OVERALL = _CAT.pattern("overall")
+
+# What a question can ask the hours of: the five non-chargeable categories and the chargeable hours. col is the fact column.
+HOURS_MEASURES = _CAT.hours_measures()
+EVOLUTION_WORDS = P_EVOLUTION  # the same words say «evolution» of hours as of chargeability
+
+SEVERITY_TEXT = {"ALERTA": "ALERT", "REVISAR": "REVIEW", "INFO": "INFO"}  # the API's internal values, as shown
 
 
 def _kpi(cid: str, label: str, row: dict[str, Any]) -> dict[str, Any]:
     notes = []
     if row.get("goal") is not None:
         notes.append(
-            f"Objetivo {_pct(row['goal'])} ({'oficial' if row.get('goal_source') == 'official' else 'dinámico'}); diferencia {_pp(row.get('var_pp'))}"
+            f"Target {_pct(row['goal'])} ({'official' if row.get('goal_source') == 'official' else 'dynamic'}); gap {_pp(row.get('var_pp'))}"
         )
     if row.get("mon_var_kusd") is not None:
-        notes.append(f"Impacto monetizado {_kusd(row['mon_var_kusd'])}")
+        notes.append(f"Monetized impact {_kusd(row['mon_var_kusd'])}")
     if row.get("var_prev_pp") is not None:
         notes.append(
-            f"Frente al periodo anterior {_pp(row['var_prev_pp'])}"
-            + (" (estimado)" if row.get("prev_is_estimate") else "")
+            f"Vs the previous period {_pp(row['var_prev_pp'])}"
+            + (" (estimate)" if row.get("prev_is_estimate") else "")
         )
     return {
         "id": cid,
@@ -59,30 +92,18 @@ def _all_rows(load: StoredLoad, period: str) -> list[tuple[str, dict[str, Any]]]
     """Every named node we can quote in one line: services, levels, countries, mgmt levels, job families, industries."""
     pairs: list[tuple[str, dict[str, Any]]] = []
     for r in views.by_service(load, period)["rows"]:
-        pairs.append(("servicio", r))
+        pairs.append(("service", r))
     for r in views.by_level(load, period)["rows"]:
-        pairs.append(("nivel", r))
+        pairs.append(("level", r))
     for dim, name in (
-        ("country", "país"),
+        ("country", "country"),
         ("mgmt_level", "management level"),
         ("job_family", "job family"),
-        ("industry", "industria"),
+        ("industry", "industry"),
     ):
         for r in views.by_dimension(load, period, dim)["rows"]:
             pairs.append((name, r))
     return pairs
-
-
-# What a question can ask the hours of: the five non-chargeable categories and the chargeable hours. col is the fact column.
-HOURS_MEASURES = [
-    (r"\bm&o\b", "mo_hrs", "M&O"),
-    (r"\bmd&i\b", "mdi_hrs", "MD&I"),
-    (r"\bs&u\b", "susp_hrs", "S&U"),
-    (r"\bpd&r\b", "pdr_hrs", "PD&R"),
-    (r"\bbd\b", "bd_hrs", "BD"),
-    (r"horas cargables|horas chg|chg hrs", "chg_hrs", "cargables"),
-]
-EVOLUTION_WORDS = r"evolu|tendencia|historic|cortes|corte a corte|mejora|empeora|sube|baja|como han|han cambiado|cambia|variad|a lo largo"
 
 
 def _hours_evolution(loads: list[StoredLoad], period: str, col: str, name: str) -> dict[str, Any]:
@@ -108,40 +129,36 @@ def _worst_sentence(by: str, rows: list[dict[str, Any]]) -> str:
     """The headline of a breakdown already sorted by ``_worst_first``."""
     ranked = [r for r in rows if r["var_pp_exact"] is not None]
     if not ranked:
-        return f"Por **{by}** ningún nodo tiene objetivo con el que comparar."
+        return f"By **{by}**, no node has a target to compare with."
     worst = ranked[0]
-    tail = " La tabla va de peor a mejor" + ("; los que no tienen objetivo van al final." if len(ranked) < len(rows) else ".")
-    return f"Por **{by}**, el que más se aleja de su objetivo es **{worst['label']}** ({_pp(worst['var_pp'])}, impacto {_kusd(worst['mon_var_kusd'])})." + tail
+    tail = " The table runs from worst to best" + ("; rows with no target come last." if len(ranked) < len(rows) else ".")
+    return f"By **{by}**, the one furthest from its target is **{worst['label']}** ({_pp(worst['var_pp'])}, impact {_kusd(worst['mon_var_kusd'])})." + tail
 
 
 def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None) -> dict[str, Any]:
     q = _norm(question)
-    if re.search(r"\bqtd\b|trimestre", q):
+    if re.search(P_QTD, q):
         period = "QTD"
-    elif re.search(r"\bptd\b|periodo en curso|mes en curso", q):
+    elif re.search(P_PTD, q):
         period = "PTD"
-    ptxt = "trimestre (QTD)" if period == "QTD" else "periodo en curso (PTD)"
-    scope = f"Iberia · corte del {(load.manifest.get('as_of') or ['?'])[0]} · {ptxt}"
-    follow = [
-        "¿Qué alertas hay y qué las explica?",
-        "¿Y por país?",
-        "¿Cómo ha evolucionado la chargeability por corte?",
-    ]
+    ptxt = "quarter to date (QTD)" if period == "QTD" else "period to date (PTD)"
+    scope = f"Iberia · cut of {(load.manifest.get('as_of') or ['?'])[0]} · {ptxt}"
+    follow = [ALERTS_Q, COUNTRY_Q, EVOLUTION_Q]
 
     # 0) a hidden unit: no figures about it, only that it is not shown (and the alert, when it has people it must not have)
     for unit in sorted(views.hidden_units()):
         if _norm(unit) in q:
-            md = f"No se muestran datos de **{unit}**."
+            md = f"No data is shown for **{unit}**."
             if unit in views.no_people_units():
                 leaves = load.fact[(load.fact["period_type"] == period) & (load.fact["l3"] == unit)]
                 if float(leaves["fte"].fillna(0).clip(lower=0).sum()) > 0:
-                    md += " Hay una alerta de calidad activa sobre esa unidad: revísala en Alertas, pestaña «Calidad de datos»."
+                    md += " There is an active data-quality alert about that unit: see the Alerts page, «Data quality» tab."
             return _result(
                 md=md,
-                understood=f"{unit} no se muestra",
+                understood=f"{unit} is not shown",
                 components=[],
                 tools=[],
-                steps=["¿Qué alertas hay y qué las explica?", "¿Cómo vamos?"],
+                steps=[ALERTS_Q, OVERALL_Q],
                 outcome="clarify",
             )
 
@@ -157,32 +174,30 @@ def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None
         if len(r["label"]) > 3 and _norm(r["label"]) in q and not r["label"].startswith("(")
     ]
     hits.sort(key=lambda kr: -len(kr[1]["label"]))
-    if hits and not re.search(r"alerta|evolu|tendencia", q):
+    if hits and not re.search(P_ALERT_OR_EVOLUTION, q):
         kind, r = hits[0]
         tools = [{"tool": "cargable.views", "args": {"period": period, "node": r["label"]}}]
         md = (
-            f"**{r['label']}** ({kind}) tiene una chargeability del **{_pct(r['chg'])}** frente a un objetivo del {_pct(r['goal'])} "
-            f"({_pp(r['var_pp'])}); impacto monetizado {_kusd(r['mon_var_kusd'])} con {_num(r['fte'], 0)} FTE."
+            f"**{r['label']}** ({kind}) has a chargeability of **{_pct(r['chg'])}** against a target of {_pct(r['goal'])} "
+            f"({_pp(r['var_pp'])}); monetized impact {_kusd(r['mon_var_kusd'])} with {_num(r['fte'], 0)} FTE."
         )
         return _result(
             md=md,
-            understood=f"chargeability de {r['label']} · {scope}",
+            understood=f"chargeability of {r['label']} · {scope}",
             components=[_kpi("k1", r["label"], r)],
             tools=tools,
             steps=follow,
         )
 
     # 2) alerts and causes
-    if re.search(r"alerta|explica|por que|causa|riesgo|preocup|excepci", q):
+    if re.search(P_ALERTS, q):
         alerts = alerts_mod.evaluate_for(repo, load, period) if repo else alerts_mod.evaluate(load, period)
         items = alerts["alerts"]
         n_a = sum(1 for a in items if a["severity"] == "ALERTA")
-        lines = [
-            f"Hay **{len(items)}** alertas de negocio ({n_a} ALERTA, {len(items) - n_a} REVISAR). Las más importantes:"
-        ]
+        lines = [f"There are **{len(items)}** business alerts ({n_a} ALERT, {len(items) - n_a} REVIEW). The most important:"]
         for a in items[:5]:
             lines.append(
-                f"- **{a['severity']}** · {a['label']}: {_pct(a['chg'])} frente a {_pct(a['goal'])} ({_pp(a['var_pp'])}); impacto {_kusd(a['mon_var_kusd'])}."
+                f"- **{SEVERITY_TEXT.get(a['severity'], a['severity'])}** · {a['label']}: {_pct(a['chg'])} against {_pct(a['goal'])} ({_pp(a['var_pp'])}); impact {_kusd(a['mon_var_kusd'])}."
             )
         rows = [
             {
@@ -195,17 +210,14 @@ def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None
             }
             for a in items
         ]
-        comps = [_table("t1", "Alertas de negocio", rows, limit=10)] if rows else []
-        md = "\n".join(lines) if items else "No hay alertas de negocio en este corte."
+        comps = [_table("t1", "Business alerts", rows, limit=10)] if rows else []
+        md = "\n".join(lines) if items else "There are no business alerts in this cut."
         return _result(
             md=md,
-            understood=f"alertas y sus causas · {scope}",
+            understood=f"alerts and their causes · {scope}",
             components=comps,
             tools=[{"tool": "cargable.alerts", "args": {"period": period}}],
-            steps=[
-                "¿Qué servicios van peor frente al objetivo?",
-                "¿Cómo ha evolucionado la chargeability por corte?",
-            ],
+            steps=[SERVICES_Q, EVOLUTION_Q],
         )
 
     # 2b) evolution of HOURS (one category, or the chargeable hours): the sum per cut and its share of the SAH
@@ -213,20 +225,20 @@ def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None
     if measure and re.search(EVOLUTION_WORDS, q):
         col, name = measure
         ev = _hours_evolution(repo.get_all() if repo else [load], period, col, name)["rows"]
-        label = f"Horas {name}"
+        label = f"{name.capitalize() if col == 'chg_hrs' else name} hours"
         comp = {
             "id": "t1",
             "type": "table",
-            "title": f"Horas {name} por corte ({period})",
-            "columns": [label, "SAH", "% de las SAH", "vs corte anterior"],
+            "title": f"{label} by cut ({period})",
+            "columns": [label, "SAH", "% of SAH", "vs previous cut"],
             "rows": [
                 {
                     "label": r["as_of"],
                     "values": {
                         label: _fact(r["hours"], "h", _num(r["hours"], 0)),
                         "SAH": _fact(r["sah"], "h", _num(r["sah"], 0)),
-                        "% de las SAH": _fact(r["share"], "%", _pct(r["share"])),
-                        "vs corte anterior": _fact(r["delta_pp"], "pp", _pp(r["delta_pp"]) if r["delta_pp"] is not None else "—"),
+                        "% of SAH": _fact(r["share"], "%", _pct(r["share"])),
+                        "vs previous cut": _fact(r["delta_pp"], "pp", _pp(r["delta_pp"]) if r["delta_pp"] is not None else "—"),
                     },
                 }
                 for r in ev
@@ -234,24 +246,24 @@ def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None
             "rows_total": len(ev),
         }
         a, b = ev[0], ev[-1]
-        what = "cargables" if col == "chg_hrs" else name
+        what = "chargeable" if col == "chg_hrs" else name
         md = (
-            f"Las horas {what} ({period}) pasan de **{_num(a['hours'], 0)} h** ({_pct(a['share'])} de las SAH) el {a['as_of']} "
-            f"a **{_num(b['hours'], 0)} h** ({_pct(b['share'])}) el {b['as_of']}, en {len(ev)} cortes. "
-            f"SAH son las horas disponibles estándar; "
-            + ("en PTD cada corte cuenta solo las horas del periodo en curso." if period == "PTD" else "en QTD cada corte acumula el trimestre.")
+            f"The {what} hours ({period}) go from **{_num(a['hours'], 0)} h** ({_pct(a['share'])} of SAH) on {a['as_of']} "
+            f"to **{_num(b['hours'], 0)} h** ({_pct(b['share'])}) on {b['as_of']}, over {len(ev)} cuts. "
+            f"SAH are the standard available hours; "
+            + ("in PTD each cut counts only the hours of the current period." if period == "PTD" else "in QTD each cut accumulates the quarter.")
         )
         other = "QTD" if period == "PTD" else "PTD"
         return _result(
             md=md,
-            understood=f"evolución de las horas {what} (suma por corte y % de las SAH) · {ptxt}",
+            understood=f"evolution of the {what} hours (sum by cut and % of SAH) · {ptxt}",
             components=[comp],
             tools=[{"tool": "cargable.facts.hours", "args": {"measure": col, "period": period}}],
-            steps=[f"¿Cómo ha evolucionado las horas de {name} en {other}?", "¿Cómo ha evolucionado la chargeability por corte?", "¿Cómo vamos?"],
+            steps=[f"How have the {what} hours evolved in {other}?" if col == "chg_hrs" else f"How have the hours of {name} evolved in {other}?", EVOLUTION_Q, OVERALL_Q],
         )
 
     # 3) evolution by cut
-    if re.search(r"evolu|tendencia|historic|cortes|corte a corte|mejora|empeora|sube|baja", q):
+    if re.search(P_EVOLUTION, q):
         ev = views.evolution(repo.get_all() if repo else [load], period)
         pts = ev["points"]
         rows = [
@@ -267,24 +279,19 @@ def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None
         ]
         first, last = pts[0], pts[-1]
         md = (
-            f"La chargeability pasa del **{_pct(first['chg'])}** ({first['as_of']}) al **{_pct(last['chg'])}** ({last['as_of']}), "
-            f"{_pp((last['chg'] - first['chg']) * 100)} en {len(pts)} cortes; el objetivo del último corte es {_pct(last['goal'])}."
+            f"Chargeability goes from **{_pct(first['chg'])}** ({first['as_of']}) to **{_pct(last['chg'])}** ({last['as_of']}), "
+            f"{_pp((last['chg'] - first['chg']) * 100)} over {len(pts)} cuts; the target of the latest cut is {_pct(last['goal'])}."
         )
         return _result(
             md=md,
-            understood=f"evolución por corte · {ptxt}",
-            components=[_table("t1", "Evolución por corte", rows, limit=20)],
+            understood=f"evolution by cut · {ptxt}",
+            components=[_table("t1", "Evolution by cut", rows, limit=20)],
             tools=[{"tool": "cargable.evolution", "args": {"period": period}}],
-            steps=["¿Qué alertas hay y qué las explica?", "¿Cómo vamos?"],
+            steps=[ALERTS_Q, OVERALL_Q],
         )
 
     # 4) a breakdown
-    dims = [
-        (r"pais|country|espana|portugal", "country", "país"),
-        (r"management|gestion|mgmt", "mgmt_level", "management level"),
-        (r"job family|familia|perfil", "job_family", "job family"),
-        (r"industria|sector|industry", "industry", "industria"),
-    ]
+    dims = _CAT.breakdowns()
     for pat, dim, name in dims:
         if re.search(pat, q):
             v = views.by_dimension(load, period, dim)
@@ -292,61 +299,61 @@ def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None
             md = _worst_sentence(name, rows)
             return _result(
                 md=md,
-                understood=f"chargeability por {name} · {scope}",
-                components=[_table("t1", f"Por {name}", rows, v["node"])],
+                understood=f"chargeability by {name} · {scope}",
+                components=[_table("t1", f"By {name}", rows, v["node"])],
                 tools=[{"tool": "cargable.views.dimension", "args": {"dim": dim, "period": period}}],
                 steps=follow,
             )
-    if re.search(r"servicio|service|oferta|unidad|peor|mejor|ranking", q):
+    if re.search(P_SERVICES, q):
         v = views.by_service(load, period)
         rows = _worst_first(v["rows"])
-        md = _worst_sentence("servicio", rows)
+        md = _worst_sentence("service", rows)
         return _result(
             md=md,
-            understood=f"chargeability por servicio · {scope}",
-            components=[_table("t1", "Por servicio", rows)],
+            understood=f"chargeability by service · {scope}",
+            components=[_table("t1", "By service", rows)],
             tools=[{"tool": "cargable.views.service", "args": {"period": period}}],
-            steps=["¿Y por país?", "¿Qué alertas hay y qué las explica?"],
+            steps=[COUNTRY_Q, ALERTS_Q],
         )
-    if re.search(r"nivel|level|analyst|consultant|manager|senior", q):
+    if re.search(P_LEVELS, q):
         v = views.by_level(load, period)
         rows = _worst_first(v["rows"])
-        md = _worst_sentence("nivel", rows)
+        md = _worst_sentence("level", rows)
         return _result(
             md=md,
-            understood=f"chargeability por nivel · {scope}",
-            components=[_table("t1", "Por nivel", rows)],
+            understood=f"chargeability by level · {scope}",
+            components=[_table("t1", "By level", rows)],
             tools=[{"tool": "cargable.views.level", "args": {"period": period}}],
             steps=follow,
         )
 
     # 5) how the hours are spent (non-chargeable categories)
-    if re.search(r"categoria|horas no|no cargable|bench|s&u|\bm&o\b|\bmd&i\b|\bpd&r\b|\bbd\b|sin asignar|formacion|vacaciones", q):
+    if re.search(P_CATEGORIES, q):
         s = views.summary(load, period)
         cats = s["categories"]
         biggest = max(cats.items(), key=lambda kv: kv[1]["pct"])
         asked = measure[1] if measure and measure[1] in cats else None  # the question named one category: answer about THAT one
         if asked:
             md = (
-                f"Las horas de **{asked}** ({period}) son **{_num(cats[asked]['hours'], 0)} h**, el {_pct(cats[asked]['pct'])} de las SAH "
-                f"(horas disponibles estándar). La tabla muestra todas las categorías no cargables."
+                f"The hours of **{asked}** ({period}) are **{_num(cats[asked]['hours'], 0)} h**, {_pct(cats[asked]['pct'])} of SAH "
+                f"(standard available hours). The table shows every non-chargeable category."
             )
         else:
             md = (
-                f"De las horas estándar, la categoría no cargable más grande es **{CATEGORY_NAMES.get(biggest[0], biggest[0])}** con el {_pct(biggest[1]['pct'])} "
+                f"Of the standard hours, the biggest non-chargeable category is **{CATEGORY_NAMES.get(biggest[0], biggest[0])}** with {_pct(biggest[1]['pct'])} "
                 f"({_num(biggest[1]['hours'], 0)} h)."
             )
         comp = {
             "id": "t1",
             "type": "table",
-            "title": "Horas no cargables (% de las horas estándar)",
-            "columns": ["% horas", "Horas"],
+            "title": "Non-chargeable hours (% of the standard hours)",
+            "columns": ["% of hours", "Hours"],
             "rows": [
                 {
                     "label": CATEGORY_NAMES.get(k, k),
                     "values": {
-                        "% horas": _fact(v["pct"], "%", _pct(v["pct"])),
-                        "Horas": _fact(v["hours"], "h", _num(v["hours"], 0)),
+                        "% of hours": _fact(v["pct"], "%", _pct(v["pct"])),
+                        "Hours": _fact(v["hours"], "h", _num(v["hours"], 0)),
                     },
                 }
                 for k, v in cats.items()
@@ -354,51 +361,48 @@ def answer(question: str, load: StoredLoad, period: str, repo: Any | None = None
         }
         return _result(
             md=md,
-            understood=f"horas no cargables · {scope}",
+            understood=f"non-chargeable hours · {scope}",
             components=[comp],
             tools=[{"tool": "cargable.views.summary", "args": {"period": period}}],
             steps=follow,
         )
 
     # 6) data quality
-    if re.search(r"calidad|dato|aviso|fiable|confian|error", q):
+    if re.search(P_QUALITY, q):
         s = views.summary(load, period)
         dq = s["dq"]
-        md = f"Los controles de calidad de este corte: **{dq['ok']}** correctos, **{dq['warn']}** con aviso y **{dq['fail']}** fallidos. El detalle está en la pestaña Calidad."
+        md = f"Data-quality checks of this cut: **{dq['ok']}** passed, **{dq['warn']}** with a warning and **{dq['fail']}** failed. The detail is on the Quality page."
         return _result(
             md=md,
-            understood=f"calidad de datos · {scope}",
+            understood=f"data quality · {scope}",
             components=[],
             tools=[{"tool": "cargable.views.summary", "args": {"period": period}}],
             steps=follow,
             outcome="verified",
         )
 
-    # 7) overall (also the default for "como vamos")
-    if re.search(
-        r"como vamos|resumen|chargeab|cargab|vamos|estamos|total|iberia|global|general|fte|ocupacion|utilizacion",
-        q,
-    ):
+    # 7) overall (also the default for "how are we doing")
+    if re.search(P_OVERALL, q):
         s = views.summary(load, period)
         t = s["total"]
         md = (
-            f"En **Iberia** la chargeability del {ptxt} es del **{_pct(t['chg'])}**, frente a un objetivo del {_pct(t['goal'])} "
-            f"({_pp(t['var_pp'])}). Impacto monetizado: {_kusd(t['mon_var_kusd'])}, con {_num(t['fte'], 0)} FTE."
+            f"In **Iberia** the chargeability for the {ptxt} is **{_pct(t['chg'])}**, against a target of {_pct(t['goal'])} "
+            f"({_pp(t['var_pp'])}). Monetized impact: {_kusd(t['mon_var_kusd'])}, with {_num(t['fte'], 0)} FTE."
         )
         return _result(
             md=md,
-            understood=f"cómo va la chargeability · {scope}",
+            understood=f"how chargeability is doing · {scope}",
             components=[_kpi("k1", "Chargeability Iberia", t)],
             tools=[{"tool": "cargable.views.summary", "args": {"period": period}}],
-            steps=["¿Qué servicios van peor frente al objetivo?", *follow[:2]],
+            steps=[SERVICES_Q, *follow[:2]],
         )
 
     return _result(
         md=(
-            "No sé responder esa pregunta todavía: de momento contesto sobre la **chargeability**, sus objetivos, "
-            "servicios, niveles, países, alertas y evolución por corte. Prueba con una de estas."
+            "I can't answer that yet: for now I answer about **chargeability**, its targets, "
+            "services, levels, countries, alerts and evolution by cut. Try one of these."
         ),
-        understood="no he podido relacionar la pregunta con un dato de chargeability",
+        understood="I could not relate the question to chargeability data",
         components=[],
         tools=[],
         steps=SUGGESTIONS,

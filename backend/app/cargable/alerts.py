@@ -304,27 +304,27 @@ def evaluate(
             top1_txt = (
                 f"{top1['label']} ({_signed(top1['mon_var_kusd'])} $K)"
                 if top1
-                else "sin aportación negativa destacada"
+                else "no outstanding negative contribution"
             )
-            cat_txt = "sin categoría no cargable que destaque"
+            cat_txt = "no non-chargeable category stands out"
             if cause_prev:
                 d1 = cause_prev["top_children"][0] if cause_prev["top_children"] else None
                 top1_txt = (
                     f"{d1['label']} ({_signed(d1['var_prev_pp'])} pp, {_signed(d1['hours_delta'])} h)"
                     if d1
-                    else "ninguna unidad destaca"
+                    else "no unit stands out"
                 )
                 if cause_prev["category"]:
                     c = cause_prev["category"]
-                    cat_txt = f"el tiempo de {c['category']} sube {_n(c['diff_pp'])} pp"
+                    cat_txt = f"{c['category']} time rises {_n(c['diff_pp'])} pp"
             text = rule["action_template"].format(
-                scope={"unit": n["path"], "level": f"Nivel {row['label']}"}.get(kind, row["label"]),
-                chg=_pct(row["chg"]) if row["chg"] is not None else "n/d",
-                goal=_pct(row["goal"]) if row["goal"] is not None else "n/d",
-                source={"official": "oficial", "dynamic": "dinámico", "none": "—"}[row["goal_source"]],
-                var=_signed(row["var_pp"]) if row["var_pp"] is not None else "n/d",
-                var_prev=_signed(value) if vs_prev else "n/d",
-                prev_chg=_pct(cause_prev["prev_chg"]) if cause_prev else "n/d",
+                scope={"unit": n["path"], "level": f"Level {row['label']}"}.get(kind, row["label"]),
+                chg=_pct(row["chg"]) if row["chg"] is not None else "n/a",
+                goal=_pct(row["goal"]) if row["goal"] is not None else "n/a",
+                source={"official": "official", "dynamic": "dynamic", "none": "—"}[row["goal_source"]],
+                var=_signed(row["var_pp"]) if row["var_pp"] is not None else "n/a",
+                var_prev=_signed(value) if vs_prev else "n/a",
+                prev_chg=_pct(cause_prev["prev_chg"]) if cause_prev else "n/a",
                 cat=cat_txt,
                 mon=_signed(row["mon_var_kusd"] or 0.0),
                 top1=top1_txt,

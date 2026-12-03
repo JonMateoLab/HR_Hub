@@ -1,0 +1,33 @@
+# Reglas de negocio y de seguridad de Chargeability, en el texto que ve el usuario (Methodology) y con el id que prueban los tests.
+version: 1
+area: chargeability
+source:
+  file: "Detalle_Cargable_AAMMDD.xlsx"
+  grain: "one file per fortnightly cut (15th and month end); the cut date is the one in the file name"
+rules:
+  - id: ratios-from-sums
+    text: "Chargeability and every share are recalculated from the sums of hours; percentages are never averaged."
+  - id: effective-goal
+    text: "Target = official target if reported for the scope, else the dynamic goal, else none; goal_source always travels with the number."
+  - id: monetized-is-source
+    text: "The monetized variance is a source value against the dynamic goal and is only summed."
+  - id: gap-display
+    text: "The gap is shown as the difference of the two rounded percentages (official report convention); alerts use the exact gap."
+  - id: periods
+    text: "PTD is period to date and QTD quarter to date; YTD does not exist yet (FY27 started on 1 September, it would equal QTD)."
+  - id: hidden-units
+    text: "Units in hidden_units.yaml are never listed or named, and their hours stay inside every total."
+  - id: leaves
+    text: "A leaf has a real Org Unit L3 and Management Level Group and no Total in any identifier; leaves add up to the root in every cut."
+  - id: answers-in-english
+    text: "Ask understands English, Spanish and Portuguese and always answers in English, only with figures the views and alerts computed."
+no_source:
+  - topic: demand
+    synonyms: [demand, "open positions", vacantes, vagas]
+    answer: "No source in Chargeability: open demand is in Talent Acquisition."
+  - topic: candidates
+    synonyms: [candidates, candidatos, recruiting, hiring]
+    answer: "No source in Chargeability: candidates are in Talent Acquisition."
+  - topic: exits
+    synonyms: [attrition, exits, bajas, rotacion, turnover]
+    answer: "No source in Chargeability: the Attrition area is not built yet."

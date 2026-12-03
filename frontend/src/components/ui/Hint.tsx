@@ -1,5 +1,5 @@
 /** Small "?" with a native tooltip; focusable so keyboard and screen-reader users get the same explanation. */
-export function Hint({ text, label = "Explicación" }: { text: string; label?: string }) {
+export function Hint({ text, label = "Explanation" }: { text: string; label?: string }) {
   return (
     <span
       role="img"
@@ -19,10 +19,10 @@ export function ReclassMarker({ kpi, unitText }: { kpi: string; unitText: string
   return (
     <span
       data-testid="reclass-marker"
-      title={`El PRD re-etiqueta a mano esta fila respecto a Book1 (K-061); ${kpi} difiere en ${unitText} frente al PRD. Fuente oficial de etiquetas pendiente de decidir.`}
+      title={`The PRD relabels this row by hand compared with Book1 (K-061); ${kpi} differs by ${unitText} from the PRD. Official source of labels still to be decided.`}
       className="ml-2 whitespace-nowrap rounded-sm border border-hairline px-1.5 py-0.5 text-[0.6875rem] font-normal text-muted"
     >
-      Reclasificado respecto al PRD · {unitText}
+      Reclassified compared with the PRD · {unitText}
     </span>
   );
 }

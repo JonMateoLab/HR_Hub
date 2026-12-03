@@ -22,10 +22,10 @@ from app.cargable.repo import StoredLoad
 
 HIDDEN_UNITS_PATH = CONFIG_DIR / "hidden_units.yaml"
 PERIODS = ("PTD", "QTD")
-DIRECT = "(directos)"  # people attached to the node itself, so a node always equals the sum of its children
-NO_DATA = "(sin dato)"  # leaves where a fine field (country, job family...) is empty
-DIMENSIONS = {"country": "País", "mgmt_level": "Management Level", "job_family": "Job Family Group",
-              "industry": "Industria"}
+DIRECT = "(direct)"  # people attached to the node itself, so a node always equals the sum of its children
+NO_DATA = "(no data)"  # leaves where a fine field (country, job family...) is empty
+DIMENSIONS = {"country": "Country", "mgmt_level": "Management Level", "job_family": "Job Family Group",
+              "industry": "Industry"}
 SEP = " > "
 
 
@@ -198,7 +198,7 @@ def _subtree(load: StoredLoad, path: str | None) -> tuple[str, pd.DataFrame, str
 
 
 def tree(load: StoredLoad, period: str, path: str | None = None) -> dict[str, Any]:
-    """One node of the organisation tree and its children (own people appear as ``(directos)``): children add up to the node."""
+    """One node of the organisation tree and its children (own people appear as ``(direct)``): children add up to the node."""
     _check_period(period)
     prefix, sub, node_scope = _subtree(load, path)
     depth = len(_split(prefix))
@@ -225,8 +225,8 @@ def tree(load: StoredLoad, period: str, path: str | None = None) -> dict[str, An
 def by_dimension(load: StoredLoad, period: str, dim: str, path: str | None = None) -> dict[str, Any]:
     """One node (default: all Iberia) cut by country, management level, job family or industry.
 
-    Official targets do not exist for these cuts (spec §2.9): every row uses the dynamic goal, or "Sin objetivo".
-    Leaves where the field is empty form ``(sin dato)`` so the rows always add up to the node.
+    Official targets do not exist for these cuts (spec §2.9): every row uses the dynamic goal, or "No target".
+    Leaves where the field is empty form ``(no data)`` so the rows always add up to the node.
     """
     _check_period(period)
     if dim not in DIMENSIONS:

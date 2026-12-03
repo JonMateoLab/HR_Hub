@@ -1,0 +1,74 @@
+# Vocabulario de Ask de HC Plan (EN | ES | PT) sobre la pregunta normalizada. Lo lee app/hcplan/ask.py a travÃ©s de app/hr_semantic.
+# patterns: palabras clave sueltas (ids en minÃºsculas = P_* del cÃ³digo); countries: alias -> paÃ­s del dato; levels: niveles de
+# mÃ¡s a menos senior; level_aliases: Â«consultoresÂ» -> consultant; metric_names: cÃ³mo se nombra cada mÃ©trica en las respuestas.
+patterns:
+  attr: attrition|\bexits?\b|leavers?|\bbajas\b|\bla baja\b|\buna baja\b|salidas?|rotacion|turnover|churn|saidas?|demissoes|desligament|abandono|\bleft\b|\bleave\b|\bleav(?:es|ing)\b|\bquit|\bse (?:va|van|fue|fueron|marcha|marchan)\b|\bsalen\b|\bsale\b|\bsaem\b|\bsaiem\b
+  by_country: by country|per country|por pais|por paises|in each country|em cada pais|by countries
+  by_level: por levels?|por niveles|por seniority|por categorias|which level|what level|which grade|cual nivel|qual nivel|by level|per level|by management level|by grade|por nivel|por categoria|by seniority|each level
+  by_seg: by segment|per segment|por segmento|each segment|by area|por area
+  by_unit: by unit|per unit|by service|by org unit|by l3|by organi[sz]ation unit|por unidad|por servicio|por org unit|por unidade|por servico|which unit|which service|what unit|what service|cual unidad|que unidad|qual unidade|que servicio|cada unidad|each unit|each service
+  down: \bbajan\b|disminu|\bcae\b|\bcaen\b|reduc|decreas|\bdrop|\bfall|shrink|diminu|\bcai\b|\bcaem\b
+  evol: evolution|evolved|evolve|trend|trajectory|over time|month by month|monthly|by month|per month|mensual|por mes|evoluc|evoluiu|tendencia|ao longo|por mes|mes a mes|timeline
+  fy_cur: fy ?27|fy ?2027|this year|este ano|este ano fiscal|current year
+  fy_prior: last year|prior year|previous year|ano pasado|ano anterior|ano passado|fy ?26|fy ?2026
+  hc: headcount|\bhc\b|\bfte\b|plantilla|people|personas|pessoas|staff|workforce|how many (?:employees|colleagues)|empleados|efectivos|colaboradores|tamano|size of
+  inorg: inorganic|inorganico|\bm and a\b|\bv and a\b|\bva\b|venture|acquisition|adquisicion|aquisic
+  invol: involuntar|forced|despidos|despedid|demitid
+  join: joiners?|\bhir(?:es|ed|ing|e)\b|incorporacion|\baltas\b|contratacion|contrata[cç]|admissoes|admissao|entradas|recruit|new people|nuevos empleados|novos colaboradores
+  org: \borganic|\borganico
+  promo: promotion|promocion|promocoes|promovid|promoted|\bpromo
+  quarter: \bq([1-4])\b|(first|second|third|fourth) quarter|(primer|segundo|tercer|cuarto) trimestre|(primeiro|segundo|terceiro|quarto) trimestre
+  quarterly: by quarter|per quarter|quarterly|por trimestre|trimestral|trimestralmente|por trimestre|each quarter|cada trimestre
+  rank_hi: \bmost\b|highest|largest|biggest|worst|\btop\b|greatest|mayor|\bmas\b|maior|peor|pior
+  rank_lo: lowest|smallest|\bleast\b|\bfewest\b|best|menor|\bmenos\b|mejor|melhor
+  rate: \brate\b|\btasa\b|\btaxa\b|percent|ratio|%|porcentaje
+  seg_atc: \batc\b|advanced technology cent
+  seg_mu: \bmu\b|market unit|\bspp\b|unidad de mercado|unidade de mercado
+  seg_total: \btotal\b|overall|all segments|todos los segmentos|todos os segmentos|todo el|todo o
+  up: incremen|aument|\bcrec|\bsube|\bsuben|increas|\bgrow|\brise\b|\brising|\bcresce|\bsobe
+  vol: voluntar|resign|dimision|pedido de demissao
+  why: \bpor que\b|\bporque\b|\bwhy\b|what explains|how come|\bexplica|\bexplain|\bmotivo|\brazon|\bcausa|\breason|a que se deb|o que explica
+countries:
+  spain: Spain
+  espana: Spain
+  portugal: Portugal
+  andorra: Andorra
+levels:
+- Senior Managing Director
+- Managing Director
+- Senior Manager
+- Manager
+- Consultant
+- Analyst
+- Associate
+level_aliases:
+- pattern: \bconsultor(?:es|as?)?\b
+  level: consultant
+- pattern: \banalistas?\b
+  level: analyst
+- pattern: \b(?:asociad|associad)[oa]s?\b
+  level: associate
+- pattern: \bgerentes?\b
+  level: manager
+quarter_words:
+  first: 1
+  second: 2
+  third: 3
+  fourth: 4
+  primer: 1
+  segundo: 2
+  tercer: 3
+  cuarto: 4
+  primeiro: 1
+  terceiro: 3
+  quarto: 4
+metric_names:
+  hc: headcount
+  tot_j: joiners
+  org_j: organic joiners
+  inorg_j: joiners from V&A (inorganic)
+  tot_a: exits
+  vol_a: voluntary exits
+  inv_a: involuntary exits
+  promos: promotions
+

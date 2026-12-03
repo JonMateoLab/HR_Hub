@@ -91,7 +91,7 @@ export function AreaShell({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <Link href="/" title="Back to all HR areas">
-          <Wordmark />
+          <Wordmark className="text-body" />
         </Link>
         <Link href="/" className="inline-flex shrink-0 items-center gap-1 text-caption font-medium text-muted hover:text-ink" title="Back to all HR areas">
           <span aria-hidden="true">←</span> All areas

@@ -600,15 +600,20 @@ export function HubPage() {
   ]);
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-3 px-4 py-5 md:px-6">
-        <span className="flex items-center gap-2.5">
+      <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-6 px-4 pb-3 pt-7 md:px-6">
+        {/*
+          The lockup: the glyph, the name of the portal set to the height of the glyph, and the house signature at its foot,
+          smaller than any other text on the page and indented a hair from the name. The indent and the drop in size are what
+          say «this is a byline, not a second title»; the signature is whose tool this is, not what the tool is called.
+        */}
+        <span className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent md:size-11"
+            className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-on-accent"
           >
             <svg
-              width="24"
-              height="24"
+              width="22"
+              height="22"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -622,17 +627,16 @@ export function HubPage() {
               <path d="M16 14c2.8 0 5 1.9 5 4.5" />
             </svg>
           </span>
-          {/* The name of the portal is the biggest thing in the header: the house signature stays small beside it. */}
-          <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <Wordmark />
-            <span aria-hidden="true" className="text-hairline">
-              |
-            </span>
-            <span className="text-[1.375rem] font-semibold leading-none tracking-tight text-ink md:text-[1.75rem]">
+          <span className="flex flex-col">
+            <span className="text-[1.75rem] font-semibold leading-none tracking-tight text-ink md:text-[2rem]">
               HR Hub
-              <span className="ml-1.5 text-body font-medium text-muted md:text-[1.0625rem]">
-                · Iberia
+            </span>
+            <span className="ml-[10px] mt-0.5 flex items-center gap-1 text-[0.625rem] leading-none">
+              <Wordmark className="text-[0.625rem]" />
+              <span aria-hidden="true" className="text-faint">
+                ·
               </span>
+              <span className="text-muted">Iberia</span>
             </span>
           </span>
         </span>

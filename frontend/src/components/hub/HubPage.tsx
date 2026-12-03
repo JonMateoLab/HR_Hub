@@ -600,15 +600,15 @@ export function HubPage() {
   ]);
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between px-4 py-4 md:px-6">
+      <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between gap-3 px-4 py-5 md:px-6">
         <span className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="grid size-8 place-items-center rounded-lg bg-accent text-on-accent"
+            className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent md:size-11"
           >
             <svg
-              width="18"
-              height="18"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -622,13 +622,17 @@ export function HubPage() {
               <path d="M16 14c2.8 0 5 1.9 5 4.5" />
             </svg>
           </span>
-          <span className="flex items-baseline gap-2">
+          {/* The name of the portal is the biggest thing in the header: the house signature stays small beside it. */}
+          <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
             <Wordmark />
             <span aria-hidden="true" className="text-hairline">
               |
             </span>
-            <span className="text-body font-semibold tracking-tight text-ink">
-              HR Hub · Iberia
+            <span className="text-[1.375rem] font-semibold leading-none tracking-tight text-ink md:text-[1.75rem]">
+              HR Hub
+              <span className="ml-1.5 text-body font-medium text-muted md:text-[1.0625rem]">
+                · Iberia
+              </span>
             </span>
           </span>
         </span>

@@ -51,7 +51,10 @@ def metrics(fte, std, chg, mon, dyn=NAN, target=None, prev=NAN) -> list:
         "var_target_src": "-" if target is None else NAN, "std_hrs": std, "prev_chg": prev, "var_prev_src": NAN,
         "chg_hrs": chg, "bd_pct_src": 0.0, "bd_prev": NAN, "bd_hrs": 0.0, "mdi_pct_src": 0.0, "mdi_prev": NAN,
         "mdi_hrs": 0.0, "mo_pct_src": 0.0, "mo_prev": NAN, "mo_hrs": 0.0, "absence_hrs": 0.0,
-        "susp_pct_src": (std - chg) / std if std else NAN, "susp_prev": NAN, "susp_hrs": std - chg,
+        # en el sintetico TODO el tiempo no cargable es S&U, asi que el reparto del periodo anterior se deduce de
+        # ``prev``: lo que no era cargable era banquillo. Da algo con lo que contrastar ``prev_pct_S&U``.
+        "susp_pct_src": (std - chg) / std if std else NAN, "susp_prev": NAN if prev is NAN or (isinstance(prev, float) and np.isnan(prev)) else 1 - prev,
+        "susp_hrs": std - chg,
         "pdr_pct_src": 0.0, "pdr_prev": NAN, "pdr_hrs": 0.0, "dynamic_goal": dyn, "var_dyn_src": NAN, "mon_var_kusd": mon,
     }
     return [None if name is None else v[name] for _, name in METRICS]

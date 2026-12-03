@@ -14,10 +14,13 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from app.cargable.ingest import HOUR_CATEGORIES
+from app.cargable.ingest import HOUR_CATEGORIES, NODE_SEP
 
 SUM_COLS = ["fte", "std_hrs", "chg_hrs", "mon_var_kusd", "absence_hrs", *HOUR_CATEGORIES]
 CATEGORY_LABELS = {"bd_hrs": "BD", "mdi_hrs": "MD&I", "mo_hrs": "M&O", "susp_hrs": "S&U", "pdr_hrs": "PD&R"}
+# El mismo reparto en el periodo ANTERIOR, tal y como lo trae la fuente por hoja (porcentajes sin horas detras: la
+# agregacion es una media ponderada por las horas de AHORA, igual que ``prev_chg``, y por tanto una ESTIMACION).
+PREV_CATEGORY_COLS = {"bd_prev": "BD", "mdi_prev": "MD&I", "mo_prev": "M&O", "susp_prev": "S&U", "pdr_prev": "PD&R"}
 
 
 def _round1(pct: pd.Series | float) -> pd.Series | float:
@@ -42,6 +45,23 @@ def _weighted_dynamic_goal(g: pd.DataFrame) -> float:
     return float((g.loc[m, "dynamic_goal"] * g.loc[m, "std_hrs"]).sum() / w) if w > 0 else np.nan
 
 
+def _weighted_prev_categories(g: pd.DataFrame) -> pd.Series:
+    """Reparto del tiempo no cargable en el periodo ANTERIOR, ponderado por las horas disponibles de AHORA.
+
+    Misma naturaleza (y mismo aviso) que ``_weighted_prev``: la fuente da estos porcentajes por hoja sin horas detras,
+    asi que el valor agregado es una ESTIMACION. Sirve para decir de que se mueve el cargable DENTRO del propio corte
+    («el banquillo sube 2 pp»), sin necesitar el corte anterior; para el movimiento exacto entre cortes esta
+    ``views.evolution``. Nunca se presenta como cifra exacta.
+    """
+    w = g["std_hrs"]
+    out: dict[str, float] = {}
+    for col in PREV_CATEGORY_COLS:
+        m = g[col].notna() & (w > 0)
+        total = w[m].sum()
+        out[col] = float((g.loc[m, col] * w[m]).sum() / total) if total > 0 else np.nan
+    return pd.Series(out)
+
+
 def _weighted_prev(g: pd.DataFrame) -> float:
     """Hours-weighted previous-period chargeability of the leaves that report one (weights = CURRENT available hours).
 
@@ -64,14 +84,29 @@ def aggregate(fact: pd.DataFrame, period: str, by: list[str] | None = None) -> p
         out = grouped[SUM_COLS].sum(min_count=1)
         out["dynamic_goal"] = grouped.apply(_weighted_dynamic_goal, include_groups=False)
         out["prev_chg"] = grouped.apply(_weighted_prev, include_groups=False)
+        prev_cats = grouped.apply(_weighted_prev_categories, include_groups=False)
+        for col in PREV_CATEGORY_COLS:
+            out[col] = prev_cats[col]
         out = out.reset_index()
     else:
         out = f[SUM_COLS].sum(min_count=1).to_frame().T
         out["dynamic_goal"] = _weighted_dynamic_goal(f)
         out["prev_chg"] = _weighted_prev(f)
-    out["chg"] = out["chg_hrs"] / out["std_hrs"].where(out["std_hrs"] > 0)
+        prev_cats = _weighted_prev_categories(f)
+        for col in PREV_CATEGORY_COLS:
+            out[col] = prev_cats[col]
+    std = out["std_hrs"].where(out["std_hrs"] > 0)
+    out["chg"] = out["chg_hrs"] / std
     for c, label in CATEGORY_LABELS.items():
-        out[f"pct_{label}"] = out[c] / out["std_hrs"].where(out["std_hrs"] > 0)
+        out[f"pct_{label}"] = out[c] / std
+    for c, label in PREV_CATEGORY_COLS.items():
+        out[f"prev_pct_{label}"] = out[c]
+    # La ausencia esta FUERA de la base de horas disponibles (spec §2.2): no es un trozo del 100 % como las demas
+    # categorias, es capacidad que ese periodo no existio. Se expresa sobre las horas disponibles y puede pasar del 100 %.
+    out["pct_absence"] = out["absence_hrs"] / std
+    # Horas de Susp & Unassign traducidas a personas a tiempo completo del periodo: ``susp_hrs / (std_hrs / fte)``.
+    # Es la capacidad disponible que no se ha asignado, en la unidad en la que se habla de plantilla.
+    out["bench_fte"] = out["susp_hrs"] * out["fte"].where(out["fte"] > 0) / std
     out["fte_share"] = out["fte"] / out["fte"].sum() if keys else 1.0
     return out
 
@@ -98,6 +133,14 @@ def with_effective_goal(agg: pd.DataFrame, goals: pd.DataFrame, period: str, by:
         m = g[g["scope"] == "l3"].set_index("l3")["official_target"]
         out["official_target"] = out["l3"].map(m)
         out["prev_source"] = out["l3"].map(g[g["scope"] == "l3"].set_index("l3")["prev_chg"]) if has_prev_src else np.nan
+    elif by == ["node_path"]:
+        # Un nodo de profundidad 1 ES un servicio L3 sin filtrar, asi que le aplica el objetivo OFICIAL (spec §2.3);
+        # por debajo no existe y se usa el dinamico. Sin esta rama, agrupar por ``node_path`` le daria a los servicios
+        # un objetivo distinto del que ensena el resto del portal, y las dos pantallas discreparian.
+        svc = g[g["scope"] == "l3"].set_index("l3")
+        top = out["node_path"].where(~out["node_path"].astype(str).str.contains(NODE_SEP, regex=False))
+        out["official_target"] = top.map(svc["official_target"])
+        out["prev_source"] = top.map(svc["prev_chg"]) if has_prev_src else np.nan
     else:
         out["official_target"] = np.nan
         out["prev_source"] = np.nan

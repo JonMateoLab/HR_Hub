@@ -16,11 +16,19 @@
   --rgb-muted: 102 102 111; /* #66666F: 5.4:1 on sunken, 5.9:1 on canvas */
   --rgb-faint: 134 134 142; /* disabled / decorative only, 3:1 on canvas */
 
-  /* the one accent: desaturated indigo-violet (HSL sat ~44%) */
-  --rgb-accent: 94 70 180;       /* #5E46B4 */
-  --rgb-accent-bright: 108 84 196; /* hover, one step */
-  --rgb-accent-soft: 243 241 250;  /* barely-there tint (active nav) */
-  --rgb-on-accent: 250 250 249;
+  /* the one accent: Accenture purple. 5,3:1 on white, so it is legal for text too (AA), and it is the brand. */
+  --rgb-accent: 161 0 255;         /* #A100FF */
+  --rgb-accent-bright: 123 0 199;  /* #7B00C7 hover: one step DARKER, so the hover never loses contrast */
+  --rgb-accent-soft: 246 235 255;  /* #F6EBFF barely-there tint (active nav, which also has the accent bar) */
+  --rgb-accent-tint: 237 214 255;  /* #EDD6FF filter pills: deep enough to have an edge against the shell (1,24:1
+                                      fill, 3,3:1 with its border) and still 10,4:1 under the brand text */
+  --rgb-accent-deep: 70 0 115;     /* #460073 the dark end of the brand family: the mark and the sidebar band */
+  --rgb-on-accent: 255 255 255;
+  --rgb-on-accent-deep: 255 255 255; /* 14:1 on #460073 */
+
+  /* the shell: the sidebar is chrome, not paper. A cool white that is NOT the canvas (warm) nor a card (pure white),
+     so the frame recedes and every surface inside it (a select, a white card) reads as something you can touch. */
+  --rgb-shell: 247 245 250;      /* #F7F5FA */
 
   /* money: P&L only */
   --rgb-positive: 15 122 86; /* #0F7A56: 5.3:1 on sunken */
@@ -33,11 +41,14 @@
   --rgb-status-mid: 82 82 91;      /* REVISAR: ink outline */
   --rgb-status-soft: 161 161 170;  /* OK: quiet outline */
 
-  /* chart series (non-money); first is the accent */
-  --rgb-series-2: 113 113 122;
-  --rgb-series-3: 71 112 140;
-  --rgb-series-4: 150 132 92;
-  --rgb-series-5: 120 100 150;
+  /* chart series (non-money); first is the accent. Measured with the palette validator (light surface, 5 slots):
+     every adjacent pair passes the lightness band, the chroma floor, CVD separation (worst 15,2 deuteranopia) and
+     contrast. Across ALL pairs the only weak one is BD vs S&U (14,3 of 15 for normal vision): never adjacent in the
+     bar, both with their name and figure in the legend. The previous set failed at 2,2 (deuteranopia). */
+  --rgb-series-2: 8 145 178;   /* #0891B2 */
+  --rgb-series-3: 180 83 9;    /* #B45309 */
+  --rgb-series-4: 201 102 255; /* #C966FF */
+  --rgb-series-5: 190 24 93;   /* #BE185D */
 
   --radius-sm: 4px;
   --radius-md: 8px;

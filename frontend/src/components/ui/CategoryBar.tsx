@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CATEGORY_LABEL, pct } from "@/lib/format";
 import { CATEGORY_KEYS, type Categories } from "@/lib/types";
 
@@ -10,8 +11,12 @@ const COLORS: Record<string, string> = {
   "PD&R": "rgb(var(--rgb-series-5))",
 };
 
-/** The non-chargeable time of a node as a share of its available hours: a stacked bar plus a legend with the figures. */
-export function CategoryBar({ categories, reference, scaleMax = 1 }: { categories: Categories; reference?: Partial<Categories>; scaleMax?: number }) {
+/**
+ * The non-chargeable time of a node as a share of its available hours: a stacked bar plus a legend with the figures.
+ *
+ * Con ``hrefFor``, cada categoría de la leyenda lleva a su detalle (dónde están esas horas). Sin él, es solo una cifra.
+ */
+export function CategoryBar({ categories, reference, scaleMax = 1, hrefFor }: { categories: Categories; reference?: Partial<Categories>; scaleMax?: number; hrefFor?: (key: string) => string }) {
   const parts = CATEGORY_KEYS.map((k) => ({ key: k, value: categories[k] ?? 0 }));
   const total = parts.reduce((a, p) => a + p.value, 0);
   // The full bar stands for `scale` of the available hours: 100 % by default, a smaller scale (0.2 = 20 %) magnifies small
@@ -42,9 +47,19 @@ export function CategoryBar({ categories, reference, scaleMax = 1 }: { categorie
             <div key={p.key}>
               <dt className="flex items-center gap-1.5 text-muted">
                 <span aria-hidden="true" className="inline-block size-2 rounded-sm" style={{ background: COLORS[p.key] }} />
-                <abbr title={CATEGORY_LABEL[p.key]} className="no-underline">
-                  {p.key}
-                </abbr>
+                {hrefFor ? (
+                  <Link
+                    href={hrefFor(p.key)}
+                    title={`${CATEGORY_LABEL[p.key]}: ver dónde están esas horas`}
+                    className="font-medium text-ink underline decoration-hairline underline-offset-4 hover:decoration-ink"
+                  >
+                    {p.key}
+                  </Link>
+                ) : (
+                  <abbr title={CATEGORY_LABEL[p.key]} className="no-underline">
+                    {p.key}
+                  </abbr>
+                )}
               </dt>
               <dd className="num font-medium text-ink">
                 {pct(p.value).text}

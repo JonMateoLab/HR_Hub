@@ -16,7 +16,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from app.cargable import views
+from app.cargable import analysis, views
 from app.cargable.ingest import HOUR_CATEGORIES
 from app.cargable.kpis import CATEGORY_LABELS
 from app.cargable.paths import CONFIG_DIR
@@ -234,22 +234,48 @@ def evaluate_for(repo: Any, load: StoredLoad, period: str) -> dict[str, Any]:
     """
     prev_id = repo.previous_load_id(load.load_id)
     hidden_stamp = views.HIDDEN_UNITS_PATH.stat().st_mtime_ns if views.HIDDEN_UNITS_PATH.exists() else 0
-    key = (str(repo.root), load.load_id, prev_id, period, ALERTS_PATH.stat().st_mtime_ns, hidden_stamp)
+    all_loads = repo.get_all()  # el ruido propio de cada nodo se mide sobre TODOS los cortes, no solo sobre dos
+    key = (
+        str(repo.root),
+        load.load_id,
+        prev_id,
+        period,
+        tuple(x.load_id for x in all_loads),
+        ALERTS_PATH.stat().st_mtime_ns,
+        hidden_stamp,
+    )
     hit = _CACHE.get(key)
     if hit is not None:  # a hit never waits, even while another entry is being computed
         return hit
     with _CACHE_LOCK:  # one computation at a time: a second request for the SAME entry waits and then finds it
         hit = _CACHE.get(key)
         if hit is None:
-            hit = _CACHE[key] = evaluate(load, period, previous=repo.get(prev_id) if prev_id else None)
+            hit = _CACHE[key] = evaluate(
+                load,
+                period,
+                previous=repo.get(prev_id) if prev_id else None,
+                noise=analysis.volatility(all_loads, period),
+            )
         return hit
 
 
 def evaluate(
-    load: StoredLoad, period: str, cfg: Config | None = None, previous: StoredLoad | None = None
+    load: StoredLoad,
+    period: str,
+    cfg: Config | None = None,
+    previous: StoredLoad | None = None,
+    noise: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Alerts of one cut. ``previous`` is the cut before it (needed by the ``var_prev_cut_pp`` rules, which are reported in
-    ``summary.rules_not_evaluated`` when it is missing, e.g. on the first cut)."""
+    ``summary.rules_not_evaluated`` when it is missing, e.g. on the first cut).
+
+    ``noise`` (``analysis.volatility``) adds to every alert how much THAT node moves from cut to cut, so a drop can be
+    read against the node's own history instead of against a single threshold for everybody: a unit of 40 people that
+    swings +-8 pp every fortnight and one that never moves produce the same alert today. It does NOT change which alerts
+    fire —the thresholds are still the provisional ones of ``alerts.yaml``, duda abierta 4— and a node with fewer than
+    three cuts simply has no noise to report (``None``). Levels (``level:<name>``) are not in the map: it is keyed by
+    organisation node.
+    """
     cfg = cfg or load_config()
     views._check_period(period)
     ref = {lab: v["pct"] for lab, v in views.summary(load, period)["categories"].items()}
@@ -362,6 +388,8 @@ def evaluate(
                     "fte": row["fte"],
                     "cause": cause,
                     "cause_prev": cause_prev,
+                    # cuanto se mueve ESTE nodo por corte: no cambia el umbral, dice si el salto es excepcional para el
+                    "noise": (noise or {}).get(n["path"]),
                     "action": text,
                     "hits": [hit],
                     "provisional": True,

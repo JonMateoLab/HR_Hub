@@ -26,12 +26,43 @@ interface TurnView {
   error: string | null;
 }
 
-const SUGGESTIONS = [
-  "¿Cómo vamos?",
-  "¿Qué servicios van peor frente al objetivo?",
-  "¿Qué alertas hay y qué las explica?",
-  "¿Cómo ha evolucionado la chargeability por corte?",
-  "¿Y por país?",
+/**
+ * Ejemplos agrupados por lo que hacen, no una lista suelta: la primera pregunta de alguien que entra aquí suele ser
+ * «¿y qué le puedo preguntar?». Todas están comprobadas contra el banco de preguntas de los tests, así que ninguna
+ * lleva a un «no lo he entendido».
+ */
+const SUGGESTIONS: { title: string; hint?: string; questions: string[] }[] = [
+  {
+    title: "Cómo vamos",
+    questions: [
+      "¿Cómo vamos?",
+      "¿Qué servicios van peor frente al objetivo?",
+      "¿Qué alertas hay y qué las explica?",
+    ],
+  },
+  {
+    title: "Dónde está el problema",
+    questions: [
+      "¿Dónde tengo los problemas en Digital Core?",
+      "¿Dónde tengo los problemas de AI&Data de Digital Core?",
+      "¿Por qué está tan bajo el cargable de HPS como industria?",
+      "¿Dónde se ha incrementado el cargable de Finance?",
+    ],
+  },
+  {
+    title: "Un corte concreto",
+    questions: [
+      "¿Me puedes pasar el cargable de Talent por Job Family Group?",
+      "¿Dónde tengo los problemas por Management Level Group en Spain?",
+      "¿Tengo algún problema de cargable por Job Family Group en Portugal?",
+      "¿Cómo han evolucionado las horas de M&O?",
+    ],
+  },
+  {
+    title: "Seguir preguntando",
+    hint: "Una respuesta conserva el perímetro: estas se encadenan a la anterior y la respuesta dice qué ha heredado.",
+    questions: ["¿Y por país?", "¿Y solo España?", "¿Y por industria?"],
+  },
 ];
 
 const strip = (understood: string) => understood.replace(/^He entendido:\s*/i, "").replace(/\.$/, "");
@@ -172,7 +203,7 @@ function Chip({ children, onClick, disabled }: { children: string; onClick: () =
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="rounded-full border border-border bg-surface px-3 py-1 text-body text-ink hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50"
+      className="rounded-md border border-border bg-surface px-3 py-1 text-body text-ink hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </button>
@@ -240,7 +271,7 @@ const SCOPE_LABEL: Record<string, string> = {
   path: "Unidad",
   country: "País",
   industry: "Industria",
-  level: "Nivel de gestión",
+  level: "Management Level Group",
   mgmt_level: "Management Level",
   job_family: "Job Family Group",
 };
@@ -323,7 +354,8 @@ export function AskPage() {
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="eyebrow">Preguntando sobre</span>
-              <span className="rounded-full bg-sunken px-2.5 py-1 text-caption font-medium text-ink">
+              {/* el perímetro heredado de Foco es un filtro puesto; «Total Iberia» no filtra nada, es una etiqueta */}
+              <span className={keepScreen ? "pill pill-filter" : "pill pill-tag"}>
                 {keepScreen ? describeScope(screen) : "Total Iberia"}
               </span>
               <button
@@ -345,10 +377,23 @@ export function AskPage() {
         <section aria-label="Conversación" className="min-w-0">
           {turns.length === 0 ? (
             <div className="space-y-3">
-              <p className="text-body text-muted">Prueba con una de estas:</p>
-              <div className="flex flex-wrap gap-2">
-                {SUGGESTIONS.map((s) => <Chip key={s} disabled={busy} onClick={() => void ask(s)}>{s}</Chip>)}
-              </div>
+              <p className="text-body text-muted">
+                Pregunta con tus palabras. No hay modelo de lenguaje detrás: el motor calcula cada cifra y la respuesta
+                dice qué ha entendido. Por ejemplo:
+              </p>
+              {SUGGESTIONS.map((group) => (
+                <div key={group.title}>
+                  <p className="eyebrow mb-2">{group.title}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {group.questions.map((s) => (
+                      <Chip key={s} disabled={busy} onClick={() => void ask(s)}>
+                        {s}
+                      </Chip>
+                    ))}
+                  </div>
+                  {group.hint ? <p className="mt-1.5 max-w-[80ch] text-caption text-muted">{group.hint}</p> : null}
+                </div>
+              ))}
             </div>
           ) : (
             <ol className="space-y-6">

@@ -5,12 +5,14 @@ import { useSearchParams } from "next/navigation";
 import { rowColumns } from "@/components/tables/rowColumns";
 import { Async } from "@/components/ui/Async";
 import { CategoryBar } from "@/components/ui/CategoryBar";
-import { Tabs } from "@/components/ui/Controls";
 import { DataTable } from "@/components/ui/DataTable";
+import { LevelProfile } from "@/components/charts/LevelProfile";
 import { Delta, GoalBadge } from "@/components/ui/Delta";
 import { Hint } from "@/components/ui/Hint";
 import { KpiTile } from "@/components/ui/KpiTile";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PerimetroNoAplica } from "@/components/shell/Perimetro";
+import { SidePanel } from "@/components/ui/SidePanel";
 import { useCut } from "@/lib/cut";
 import { fte, longDate, pct, PERIOD_LABEL } from "@/lib/format";
 import type { DimensionView, Row, RowsView, TreeView } from "@/lib/types";
@@ -18,9 +20,9 @@ import { useApi } from "@/lib/use-api";
 
 const VIEWS = [
   { key: "org", label: "Organización", help: "El árbol de unidades: servicio, unidad y subunidades, hasta el último nivel." },
-  { key: "level", label: "Nivel de gestión", help: "Los seis grupos de nivel de gestión, para toda Iberia." },
+  { key: "level", label: "Management Level Group", help: "Los seis grupos, de Accenture Leadership a Associate, para toda Iberia." },
   { key: "country", label: "País", help: "España, Portugal y Andorra." },
-  { key: "mgmt_level", label: "Management Level", help: "Los niveles finos, de Associate a Senior Managing Director." },
+  { key: "mgmt_level", label: "Management Level", help: "El career level del propio dato (5-Associate Director, 11-Analyst...), de Senior MD al CL más bajo." },
   { key: "job_family", label: "Job Family", help: "Las familias de puestos." },
   { key: "industry", label: "Industria", help: "La industria asignada; «Not Assigned» son las personas sin industria." },
 ] as const;
@@ -54,7 +56,7 @@ function Breadcrumb({ path, hrefFor }: { path: string; hrefFor: (p: string) => s
   );
 }
 
-function NodeSummary({ row }: { row: Row }) {
+function NodeSummary({ row, hrefFor }: { row: Row; hrefFor?: (key: string) => string }) {
   return (
     <section aria-label={`Resumen de ${row.label}`} className="mb-6 space-y-4">
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -65,7 +67,7 @@ function NodeSummary({ row }: { row: Row }) {
       </div>
       <div className="rounded-2xl border border-hairline bg-surface p-5 shadow-card">
         <h3 className="eyebrow mb-3">Tiempo no cargable</h3>
-        <CategoryBar categories={row.categories} scaleMax={0.2} />
+        <CategoryBar categories={row.categories} scaleMax={0.2} hrefFor={hrefFor} />
       </div>
     </section>
   );
@@ -88,19 +90,36 @@ export function ExplorePage() {
 
   return (
     <>
-      <PageHeader title="Explorar" subtitle={`${PERIOD_LABEL[cut.period]}. Baja por la organización o corta cualquier nodo por país, nivel, job family o industria.`} />
-      <Tabs
-        label="Cortes de análisis"
-        items={VIEWS.map((v) => ({ href: hrefFor(v.key, path), label: v.label, active: v.key === view }))}
-      />
-      {current ? <p className="-mt-2 mb-4 max-w-[70ch] text-caption text-muted">{current.help}</p> : null}
+      {/* La lente vive en el lateral, con el periodo y el corte: todo lo que elige QUÉ se mira, en el mismo sitio. */}
+      <SidePanel>
+        <section aria-label="Cortes de análisis" className="border-t border-hairline pt-4">
+          <p className="eyebrow mb-2">Cortar por</p>
+          <div className="flex flex-wrap gap-1.5">
+            {VIEWS.map((v) => (
+              <Link
+                key={v.key}
+                href={hrefFor(v.key, path)}
+                aria-current={v.key === view ? "page" : undefined}
+                title={v.help}
+                className="pill pill-choice"
+              >
+                {v.label}
+              </Link>
+            ))}
+          </div>
+          {current ? <p className="mt-2 text-caption text-muted">{current.help}</p> : null}
+        </section>
+      </SidePanel>
+
+      <PageHeader title={`Explorar · ${current?.label ?? ""}`} subtitle={`${PERIOD_LABEL[cut.period]}. Baja por la organización o corta cualquier nodo por país, Management Level Group, Management Level, job family o industria.`} />
+      <PerimetroNoAplica que="el árbol se recorre por unidad; para cortar por nivel o país con el perímetro puesto, usa Foco." />
       {view !== "level" ? <Breadcrumb path={path} hrefFor={(p) => hrefFor(view, p)} /> : null}
 
       {view === "org" ? (
         <Async state={tree}>
           {(t) => (
             <>
-              <NodeSummary row={t.node} />
+              <NodeSummary row={t.node} hrefFor={(key) => cut.href("/horas", { cat: key, path: path || null })} />
               <DataTable
                 caption={`Unidades dentro de ${t.path || "Iberia"}`}
                 rows={t.children}
@@ -137,16 +156,16 @@ export function ExplorePage() {
         <Async state={level}>
           {(v) => (
             <>
-              {v.total ? <NodeSummary row={v.total} /> : null}
+              {v.total ? <NodeSummary row={v.total} hrefFor={(key) => cut.href("/horas", { cat: key })} /> : null}
+              <LevelProfile rows={v.rows} />
               <DataTable
-                caption="Grupos de nivel de gestión"
+                caption="Management Level Group"
                 rows={v.rows}
                 total={v.total ?? null}
                 rowKey={(r) => r.label}
-                initialSort={{ key: "fte", dir: "desc" }}
-                columns={rowColumns({ firstHeader: "Nivel", period: cut.period, first: (r) => <span>{r.label}</span> })}
+                columns={rowColumns({ firstHeader: "Management Level Group", period: cut.period, first: (r) => <span>{r.label}</span> })}
               />
-              <p className="mt-3 text-caption text-muted">El corte por nivel de gestión es de toda Iberia; para ver un servicio por nivel usa el árbol de organización.</p>
+              <p className="mt-3 text-caption text-muted">El corte por Management Level Group es de toda Iberia; para ver un servicio por nivel usa el árbol de organización. Las filas van en orden de escalafón, no por tamaño.</p>
             </>
           )}
         </Async>
@@ -156,12 +175,11 @@ export function ExplorePage() {
         <Async state={dim}>
           {(d) => (
             <>
-              <NodeSummary row={d.node} />
+              <NodeSummary row={d.node} hrefFor={(key) => cut.href("/horas", { cat: key, path: path || null })} />
               <DataTable
                 caption={`${d.dimension_label} dentro de ${d.path || "Iberia"}`}
                 rows={d.rows}
                 rowKey={(r) => r.label}
-                initialSort={{ key: "fte", dir: "desc" }}
                 columns={rowColumns({ firstHeader: d.dimension_label, period: cut.period, first: (r) => <span>{r.label}</span> })}
               />
               <p className="mt-3 max-w-[80ch] text-caption text-muted">

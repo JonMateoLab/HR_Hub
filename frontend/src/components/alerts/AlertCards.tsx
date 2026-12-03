@@ -6,7 +6,7 @@ import { SeverityBadge } from "@/components/ui/SeverityBadge";
 import { CATEGORY_LABEL, DASH, fte, pct, pp, signed } from "@/lib/format";
 import type { BusinessAlert, QualityAlert } from "@/lib/types";
 
-const KIND_LABEL = { service: "Servicio", unit: "Unidad", level: "Nivel de gestión" } as const;
+const KIND_LABEL = { service: "Servicio", unit: "Unidad", level: "Management Level Group" } as const;
 
 function Chip({ children }: { children: ReactNode }) {
   return <span className="rounded-sm border border-hairline px-1.5 py-px text-caption text-muted">{children}</span>;
@@ -69,6 +69,25 @@ export function BusinessAlertCard({ alert: a, exploreHref }: { alert: BusinessAl
       ) : (
         <p className="mt-1 text-caption text-muted">{a.hits[0]?.reason}</p>
       )}
+      {/* El ruido PROPIO del nodo. No cambia el umbral (siguen siendo provisionales): dice si el salto es excepcional
+          para EL, que es lo que un umbral unico para todos no puede distinguir. */}
+      {a.noise && a.noise.sigma_pp !== null ? (
+        <p className="mt-1 text-caption text-muted">
+          Este nodo se mueve <span className="num">±{a.noise.sigma_pp.toFixed(1).replace(".", ",")} pp</span> de un corte al siguiente
+          {a.noise.last_step_pp !== null ? (
+            <>
+              {" "}
+              y el último salto ha sido <span className="num">{pp(a.noise.last_step_pp).text}</span>
+              {a.noise.within_noise === true ? (
+                <strong className="text-ink">, dentro de lo que le es habitual</strong>
+              ) : a.noise.within_noise === false ? (
+                <strong className="text-ink">, por encima de lo que le es habitual</strong>
+              ) : null}
+            </>
+          ) : null}
+          {a.noise.cuts ? ` (medido sobre ${a.noise.cuts} cortes).` : "."}
+        </p>
+      ) : null}
       {top.length > 0 || cat || prev ? (
         <details className="mt-3 border-t border-hairline pt-3">
           <summary className="cursor-pointer text-body font-medium text-ink">Causa</summary>

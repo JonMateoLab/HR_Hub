@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from app.cargable.ingest import NODE_SEP, ORDERED_DIMS, value_rank
 from app.cargable.kpis import CATEGORY_LABELS, aggregate, display_var_pp, with_effective_goal
 from app.cargable.paths import CONFIG_DIR
 from app.cargable.repo import StoredLoad
@@ -26,11 +27,30 @@ DIRECT = "(directos)"  # people attached to the node itself, so a node always eq
 NO_DATA = "(sin dato)"  # leaves where a fine field (country, job family...) is empty
 DIMENSIONS = {"country": "País", "mgmt_level": "Management Level", "job_family": "Job Family Group",
               "industry": "Industria"}
-SEP = " > "
+# Como se nombra cada categoría cuando es ella la protagonista de la pantalla (en el portal, «BD» a secas basta).
+CATEGORY_LABELS_LONG = {"BD": "Desarrollo de negocio (BD)", "MD&I": "Marketing, desarrollo e innovación (MD&I)",
+                        "M&O": "Gestión y operaciones (M&O)", "S&U": "Suspendido y sin asignar (S&U)",
+                        "PD&R": "Desarrollo profesional y reclutamiento (PD&R)",
+                        "Ausencia": "Ausencia y horas no estándar"}
+SEP = NODE_SEP
 
 
 class UnknownNode(LookupError):
     pass
+
+
+def sort_rows(rows: list[dict[str, Any]], dim: str | None = None, key: str = "fte") -> list[dict[str, Any]]:
+    """Orden de presentacion de una lista de filas: por defecto la mas grande primero (``key``, normalmente el FTE).
+
+    El Management Level Group y el Management Level son ESCALAFONES: se ordenan por senioridad
+    (``ingest.LEVEL_ORDER``), de Accenture Leadership arriba a Associate abajo, porque la lista se lee como un
+    escalafon y un orden por tamano la vuelve ilegible. El tamano sigue desempatando lo que no esta en el escalafon.
+    No cambia ninguna cifra: solo el orden en que se leen.
+    """
+    size = lambda x: -(x.get(key) or 0)  # noqa: E731
+    if dim in ORDERED_DIMS:
+        return sorted(rows, key=lambda x: (value_rank(dim, str(x["label"])), size(x)))
+    return sorted(rows, key=size)
 
 
 @functools.lru_cache(maxsize=8)
@@ -151,7 +171,7 @@ def _grouped(load: StoredLoad, period: str, by: list[str]) -> list[dict[str, Any
             continue
         label = SEP.join(str(r[k]) for k in by)
         rows.append(_row(label, r, total_fte, **{k: r[k] for k in by}))
-    return sorted(rows, key=lambda x: -(x["fte"] or 0))
+    return sort_rows(rows, by[0] if len(by) == 1 else None)
 
 
 def by_service(load: StoredLoad, period: str) -> dict[str, Any]:
@@ -217,7 +237,7 @@ def tree(load: StoredLoad, period: str, path: str | None = None) -> dict[str, An
         r = _scoped(g, load.goals, period, scope)
         has_children = bool((g["node_path"].str.startswith(child_path + SEP)).any()) if label != DIRECT else False
         rows.append(_row(label, r, node_fte, path=child_path, has_children=has_children, direct=label == DIRECT))
-    rows.sort(key=lambda x: -(x["fte"] or 0))
+    rows = sort_rows(rows)
     return clean({**_meta(load, period), "path": prefix, "node": _row(prefix or "Total Iberia", node, node_fte),
                   "children": rows})
 
@@ -236,10 +256,108 @@ def by_dimension(load: StoredLoad, period: str, dim: str, path: str | None = Non
     sub = sub.assign(**{dim: pd.Series(sub[dim], dtype=object).where(sub[dim].notna(), NO_DATA)})
     agg = with_effective_goal(aggregate(sub, period, [dim]), load.goals, period, [dim])
     node_fte = float(node["fte"])
-    rows = [_row(str(r[dim]), r, node_fte, **{dim: r[dim]}) for _, r in agg.iterrows()]
-    rows.sort(key=lambda x: -(x["fte"] or 0))
+    rows = sort_rows([_row(str(r[dim]), r, node_fte, **{dim: r[dim]}) for _, r in agg.iterrows()], dim)
     return clean({**_meta(load, period), "dimension": dim, "dimension_label": DIMENSIONS[dim], "path": prefix,
                   "node": _row(prefix or "Total Iberia", node, node_fte), "rows": rows})
+
+
+# Las categorias del tiempo no cargable tal y como se clican en pantalla, y la columna de horas de cada una. La
+# ausencia esta FUERA de la base de horas disponibles (spec §2.2), pero se puede recorrer igual: por eso esta aqui y
+# viaja marcada para que la pantalla no la presente como un trozo del 100 %.
+CATEGORY_COLUMNS: dict[str, str] = {lab: col for col, lab in CATEGORY_LABELS.items()}
+CATEGORY_COLUMNS["Ausencia"] = "absence_hrs"
+# Por donde se puede partir esas horas. El cliente NO esta: el extracto trae 11 identificadores y ninguno es cliente,
+# proyecto ni persona (spec §2.1), asi que la industria es la ultima parada por ese lado.
+SPLIT_DIMS: dict[str, str] = {"org": "Unidad organizativa", "level": "Management Level Group",
+                              **{k: DIMENSIONS[k] for k in ("mgmt_level", "country", "job_family", "industry")}}
+
+
+def _hours_row(label: str, r: pd.Series, col: str, pct_col: str, node_hours: float, **extra: Any) -> dict[str, Any]:
+    """Una fila del split: sus horas de la categoria, que parte de SUS horas disponibles son, y que parte del nodo."""
+    hours = float(r[col]) if pd.notna(r[col]) else 0.0
+    return clean(
+        {
+            "label": label,
+            "hours": hours,
+            "pct": r[pct_col],  # sobre las horas disponibles de ESTA fila, calculado en kpis
+            "share": (hours / node_hours) if node_hours else None,  # que parte de las horas del nodo se concentra aqui
+            "std_hrs": r["std_hrs"],
+            "fte": r["fte"],
+            "chg": r["chg"],
+            **extra,
+        }
+    )
+
+
+def hours_split(load: StoredLoad, loads: list[StoredLoad], period: str, category: str,
+                path: str | None = None) -> dict[str, Any]:
+    """Donde estan las horas de UNA categoria del tiempo no cargable, y como se mueven corte a corte.
+
+    El gap dice cuanto falta; «a donde van las horas» dice de que esta hecho. Esto es el paso siguiente: de las horas de
+    esa categoria en un nodo, **donde se concentran** (unidad, Management Level Group, Management Level, pais, job family
+    e industria, todas a la vez) y **que vienen haciendo** en los cortes publicados.
+
+    Dos cifras por fila y no son la misma: ``pct`` son esas horas sobre las horas disponibles de la fila (quien tiene mas
+    peso de esa categoria) y ``share`` que parte de las horas del nodo estan ahi (donde se concentra el volumen). Una
+    unidad pequena puede tener el porcentaje mas alto y pesar poco en el total.
+
+    Ninguna cifra se calcula aqui: todas salen de ``kpis.aggregate`` igual que el resto del portal.
+    """
+    _check_period(period)
+    col = CATEGORY_COLUMNS.get(category)
+    if col is None:
+        raise ValueError(f"category must be one of {sorted(CATEGORY_COLUMNS)}")
+    pct_col = "pct_absence" if col == "absence_hrs" else f"pct_{category}"
+    prefix, sub, node_scope = _subtree(load, path)
+    depth = len(_split(prefix))
+    node = _scoped(sub, load.goals, period, node_scope)
+    node_hours = float(node[col]) if pd.notna(node[col]) else 0.0
+    hidden = hidden_units() if depth == 0 else frozenset()
+
+    def rows_for(dim: str) -> list[dict[str, Any]]:
+        if dim == "org":
+            labels = sub["node_path"].map(lambda p: _child_label(p, prefix))
+            agg = aggregate(sub.assign(_child=labels), period, ["_child"])
+            rows = []
+            for _, r in agg.iterrows():
+                label = str(r["_child"])
+                if label in hidden:
+                    continue
+                child = prefix if label == DIRECT else (label if not prefix else prefix + SEP + label)
+                rows.append(_hours_row(label, r, col, pct_col, node_hours,
+                                       path=child, direct=label == DIRECT))
+            return sort_rows(rows, None, key="hours")
+        series = pd.Series(sub[dim], dtype=object).where(sub[dim].notna(), NO_DATA)
+        agg = aggregate(sub.assign(**{dim: series}), period, [dim])
+        rows = [_hours_row(str(r[dim]), r, col, pct_col, node_hours, filter_key=dim, filter_value=str(r[dim]))
+                for _, r in agg.iterrows()]
+        return sort_rows(rows, dim, key="hours")
+
+    cuts = []
+    for other in sorted(loads, key=lambda x: x.manifest.get("as_of", [""])[0]):
+        try:
+            _, osub, _ = _subtree(other, prefix or None)
+        except UnknownNode:
+            continue  # ese nodo no existia en aquel corte: no se inventa una serie continua
+        a = aggregate(osub, period).iloc[0]
+        cuts.append(clean({"as_of": other.manifest.get("as_of", [None])[0], "hours": a[col], "pct": a[pct_col],
+                           "chg": a["chg"], "std_hrs": a["std_hrs"]}))
+
+    return clean({
+        **_meta(load, period),
+        "category": {"key": category, "label": CATEGORY_LABELS_LONG.get(category, category),
+                     "outside_base": col == "absence_hrs"},
+        "path": prefix,
+        "scope_label": prefix.split(SEP)[-1] if prefix else "Total Iberia",
+        "node": _hours_row(prefix or "Total Iberia", node, col, pct_col, node_hours,
+                           goal=node["goal"], goal_source=str(node["goal_source"]), var_pp=node["var_goal_pp_display"],
+                           bench_fte=node["bench_fte"] if col == "susp_hrs" else None),
+        "cuts": cuts,
+        "by": [{"key": dim, "label": label, "rows": rows_for(dim)} for dim, label in SPLIT_DIMS.items()],
+        # El extracto no trae cliente, proyecto ni persona: la industria es la ultima parada. Se dice en la pantalla en
+        # vez de dejar al lector buscando un nivel de detalle que no existe.
+        "deepest": "industry",
+    })
 
 
 def bridge(load: StoredLoad, period: str) -> dict[str, Any]:

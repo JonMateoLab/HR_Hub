@@ -32,7 +32,7 @@ export function QualityPage() {
   const report = useApi<QualityReport>("/api/cargable/quality", { as_of: cut.asOf });
   return (
     <>
-      <PageHeader title="Calidad de la carga" subtitle="Qué se leyó del fichero y qué comprobaciones pasó antes de dar ninguna cifra." />
+      <PageHeader title="Calidad de la carga" subtitle="Qué se leyó del fichero y qué comprobaciones pasó antes de dar ninguna cifra. Es una consulta técnica, no una vista oficial: no está en el menú y se llega desde el pie." />
       <Async state={report}>
         {(r) => (
           <>

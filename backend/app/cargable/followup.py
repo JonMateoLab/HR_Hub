@@ -105,7 +105,7 @@ LABELS = {
     "path": "unidad",
     "country": "país",
     "industry": "industria",
-    "level": "nivel de gestión",
+    "level": "Management Level Group",
     "mgmt_level": "Management Level",
     "job_family": "Job Family Group",
 }

@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import "@fontsource-variable/geist";
 import "./globals.css";
-import { AppShell } from "@/components/shell/AppShell";
 
 export const metadata: Metadata = {
-  title: "Chargeability Monitor · Iberia",
-  description: "Chargeability de Iberia: cifras reconciliadas, alertas por excepción con su causa y calidad de los datos.",
+  title: "HR Hub · Iberia",
+  description: "Las cifras de RR. HH. de Iberia en un sitio: cada área con su motor, sus datos y su evidencia.",
 };
 
+/**
+ * La raíz es el hub, no un portal: aquí no hay lateral, ni periodo, ni corte, porque esas tres cosas son de un área
+ * concreta. Cada área monta su propio armazón en su `layout` (el de chargeability, en `chargeability/layout.tsx`).
+ */
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
-      <body>
-        <Suspense fallback={null}>
-          <AppShell>{children}</AppShell>
-        </Suspense>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

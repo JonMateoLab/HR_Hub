@@ -14,3 +14,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 reports/reconciliation.md
+
+# Los HTML para enseñar el portal y sus capturas llevan cifras reales (tools/revision/LEEME.md)
+tools/revision/*.html
+revision-capturas/

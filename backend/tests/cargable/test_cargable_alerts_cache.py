@@ -25,9 +25,9 @@ def counter(monkeypatch):
     calls = []
     real = alerts.evaluate
 
-    def counting(load, period, cfg=None, previous=None):
+    def counting(load, period, cfg=None, previous=None, noise=None):
         calls.append((load.load_id, period))
-        return real(load, period, cfg, previous=previous)
+        return real(load, period, cfg, previous=previous, noise=noise)
 
     monkeypatch.setattr(alerts, "evaluate", counting)
     return calls

@@ -13,7 +13,7 @@ Proyecto hermano de SPP Monitor: mismo patrón (ingesta determinista → motor d
 | Cálculo | El motor calcula Revenue, CCI, B/(W) desde filas | El motor **recalcula la chargeability desde horas** (`Chg Hrs / Std Available Hrs`) y deriva variaciones. FTE, horas, objetivos y monetizada vienen de la fuente |
 | Reconciliación | Contra el PRD oficial (12 hojas) | Contra el **email HTML oficial de la misma fecha** y por aditividad jerárquica |
 | Unidades | k$ frente a k€ | Chargeability en %, variaciones en **pp**, monetizada en **$K**, horas, FTE |
-| Drill | Hasta fila de Book1 | Hasta nodo L7 × nivel de gestión × país × Management Level × Job Family × industria (no hay persona ni proyecto) |
+| Drill | Hasta fila de Book1 | Hasta nodo L7 × Management Level Group × país × Management Level × Job Family × industria (no hay persona ni proyecto) |
 
 ## 2. Hallazgos sobre `Detalle_Cargable_YYMMDD.xlsx`
 
@@ -22,7 +22,8 @@ Proyecto hermano de SPP Monitor: mismo patrón (ingesta determinista → motor d
 - **11 identificadores**: Date, Org Unit L3…L7, Management Level Group, Country/Territory, Management Level, Job Family Group, Industry Level 1.
 - **38 métricas por periodo**: FTE, Curr Chg %, Official Target %, Var Target, Standard Available Hrs, Prev Chg %, Var Prev, Chg Hrs; y para cada categoría no cargable (BD, MD&I, M&O, S&U, PD&R) su % actual, su % anterior, la variación y las horas; Absence and Non Std Hrs, Dynamic Chg Goal %, Var Dynamic Goal y Var Monetized ($K). Las categorías llegan ahora con su **anterior por nodo**, que antes no existía.
 - **Jerarquía irregular**: unas 12 unidades L3 → 65 L4 → 119 L5 → 111 L6 → 49 L7 (profundidad de nodo 1 a 5). Un nodo puede tener personas propias y además hijos.
-- **Management Level Group**: 6 valores (Accenture Leadership, Senior Manager, Manager, Consultant, Analyst, Associate).
+- **Management Level Group**: 6 valores (Accenture Leadership, Senior Manager, Manager, Consultant, Analyst, Associate). El fichero no trae orden: el portal los presenta **por senioridad** en ese mismo orden (`ingest.LEVEL_ORDER`), nunca por tamaño, porque la lista se lee como un escalafón.
+- **Management Level**: el career level viene **dentro del propio valor** (`5-Associate Director`, `6-Senior Manager`, `7-Manager`, `8-Associate Manager`, `9-Team Lead/Consultant`, `10-Senior Analyst`, `11-Analyst`, `12-Associate`, `13-New Associate`), salvo `Senior Managing Director` y `Managing Director`, que no lo traen y van por delante. El orden sale por tanto del dato (`ingest.value_rank`), sin ninguna tabla CL↔grupo escrita a mano: alfabéticamente `10-` iría antes que `5-`, que es justo lo que había que evitar.
 - **Campos finos** (país, Management Level, Job Family, Industria): hay **dos versiones del fichero**.
   - *Primera versión* (~1,2 MB): solo vienen rellenos para *Accenture Leadership* (191 FTE, el 1,9 %): país Spain 170 y Portugal 21, Management Level en 2 valores (Managing Director, Senior Managing Director), 16 job families y 6 industrias. Para el 98 % restante el detalle paraba en el nivel de gestión.
   - *Versión con detalle completo* (~5,5 MB, la actual): **100 % de los FTE con todos los campos** (comprobado en los cortes 15/09 y 30/09: 3 países incluido Andorra, 10–11 niveles finos, 26 job families, 7 industrias; unas 5.400 hojas por periodo). El control `detail-coverage` de la ingesta informa de esta cobertura en cada carga.
@@ -110,19 +111,34 @@ El histórico son **los propios cortes** (una carga por fecha, ordenadas por `as
 | FTE y peso FTE | suma de FTE y `fte / fte_total` |
 | Var monetizada ($K) | suma de la fuente |
 | % por categoría | `Σ horas categoría / Σ std_hrs` (BD, MD&I, M&O, S&U, PD&R) |
+| % por categoría del periodo anterior | media de `*_prev` de la fuente **ponderada por las horas de ahora** (ESTIMACIÓN, igual que `prev_chg`: la fuente da porcentajes por hoja sin horas detrás). Sirve para decir de qué se mueve el cargable dentro del propio corte |
+| % de ausencia | `Σ absence_hrs / Σ std_hrs`. **Fuera de la base**: no es un trozo del 100 %, es capacidad que ese periodo no existió, y puede pasar del 100 % |
+| Capacidad sin asignar (FTE eq.) | `susp_hrs × fte / std_hrs`: las horas de S&U en la unidad en la que se habla de plantilla (15/11, PTD: 617 FTE de Iberia, el 6,3 % de la capacidad) |
 | Efecto de un nodo | cambio de chargeability del total al quitar el nodo (numerador y denominador) |
+| Déficit bruto / neto de un desglose | `Σ` de los déficit negativos y `Σ` de los positivos de las filas, **por separado**. El neto dice cómo va el perímetro; el bruto, a cuántos equipos hay que ir a ver (15/11, L3: −5.637 h brutas frente a −3.821 h netas) |
+| Cronicidad de un nodo | cortes (de los publicados) con gap peor que −1,0 pp, y la serie completa del gap. No es una media: la serie viaja entera |
+| Mix frente a tasa | `R₁ − R₀ = Σ w₁ᵢ(r₁ᵢ − r₀ᵢ) + Σ (w₁ᵢ − w₀ᵢ)r₀ᵢ` con `w` = peso en horas disponibles. Identidad exacta sobre las unidades presentes en los dos cortes; el resto se declara como residuo, nunca se reparte |
+| Ruido propio de un nodo | desviación típica de los saltos de chargeability entre cortes consecutivos (≥3 cortes). **No valida ningún umbral**: dice si el último salto es excepcional para ESE nodo |
+| Horas de déficit sostenidas | `déficit × cortes por debajo ÷ cortes en los que aparece`. Una sola multiplicación, para ordenar una única lista de prioridad sin pesos elegidos a dedo |
 
 ## 5. Vistas (formato de ventas: vistas reconciliadas, no el formato del email)
 
 1. **Resumen** Iberia: PTD y QTD, KPIs clave y semáforo.
 2. **Por Servicio (L3)** con desglose navegable L4→L7.
-3. **Por Nivel de gestión.**
-4. **Servicio × Nivel.**
+3. **Por Management Level Group** (así se llama la dimensión en la fuente y así se llama en el portal; antes «Nivel de gestión»). Las filas salen en orden de escalafón, no por tamaño, y con el **perfil del escalafón** delante: distribución de FTE y desvío frente al objetivo, las dos medidas en gráficos separados que comparten las filas (nunca dos ejes en uno).
+4. **Servicio × Management Level Group.**
 5. **Por País, Management Level fino, Job Family e Industria** (implementada como una sola vista por dimensión, filtrable por nodo, p. ej. la industria dentro de Digital Core). Las filas suman siempre el nodo; las hojas sin dato forman `(sin dato)`.
 6. **Evolución** PTD y QTD frente al objetivo y frente al corte anterior (implementada).
 7. **Tiempo no cargable** por nodo y su evolución.
 8. **Puente de variación monetizada**: aportación de cada nodo al total.
-9. **Calidad y cobertura de objetivo**: filas sin objetivo, unidades fantasma, residuo de cierre de horas.
+9. **Calidad y cobertura de objetivo**: filas sin objetivo, unidades fantasma, residuo de cierre de horas. Es una comprobación técnica del fichero, **no una vista de negocio**: no está en el menú de secciones, se llega desde el pie de página (y desde Cargar, antes de publicar).
+10. **Análisis entre cortes** (`app/cargable/analysis.py`, `GET /api/cargable/analysis`): lo que una sola foto no dice —cronicidad por nodo sobre todos los cortes, mix frente a tasa, servicios cuyo agregado esconde déficit, y una sola lista de prioridad—. Lee la serie entera, así que **no sigue al corte elegido**, solo al periodo; y como el resto, no calcula: agrega con `kpis` sobre el **subárbol** de cada nodo (`analysis.by_node`, contrastado contra `views.by_service` y `views.tree`).
+
+11. **Dónde están esas horas** (`views.hours_split`, `GET /api/cargable/hours`, pantalla `/horas`): una categoría del
+    tiempo no cargable (BD, MD&I, M&O, S&U, PD&R o la ausencia) partida por **todas las dimensiones a la vez** y seguida
+    corte a corte. Dos medidas por fila: el **peso** dentro de la fila (horas de la categoría / horas disponibles de la
+    fila) y el **volumen** (qué parte de las horas del nodo se concentra ahí). La **industria es la última parada**: no
+    hay cliente en el extracto (§2.1) y la pantalla lo dice.
 
 Cada vista se reconcilia contra el HTML oficial de su fecha y contra el total raíz.
 

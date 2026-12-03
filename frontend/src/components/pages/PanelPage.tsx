@@ -19,7 +19,7 @@ function CutBadge({ card }: { card: RenderedCard }) {
     return (
       <span
         title="Esta tarjeta está fijada a su corte: enseña siempre el resultado de esa quincena."
-        className="whitespace-nowrap rounded-full border border-border bg-sunken px-2 py-0.5 text-caption font-medium text-ink"
+        className="pill pill-tag"
       >
         Quincena del {longDate(card.saved_as_of)}
       </span>
@@ -28,7 +28,7 @@ function CutBadge({ card }: { card: RenderedCard }) {
   return (
     <span
       title="Esta tarjeta se recalcula sobre el corte más reciente cada vez que la abres."
-      className="whitespace-nowrap rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-caption font-medium text-accent"
+      className="pill pill-filter"
     >
       Último corte{card.as_of_used ? `: ${longDate(card.as_of_used)}` : ""}
     </span>
@@ -176,8 +176,8 @@ export function PanelPage() {
   return (
     <>
       <PageHeader
-        title="Mi panel"
-        subtitle="Las vistas que has guardado. Ninguna guarda cifras: se recalculan con el motor cada vez que abres esta página, y cada tarjeta dice sobre qué corte está hecha."
+        title="Mis vistas guardadas"
+        subtitle="Un atajo a una pregunta que repites: desde Foco o Consulta, «Guardar» deja aquí la PREGUNTA, no la respuesta. Al abrir esta página se vuelve a calcular con el motor, y cada tarjeta dice sobre qué corte está hecha: «Último corte» se recalcula sola y «Quincena del …» enseña siempre aquella quincena."
         actions={<Button variant="secondary" onClick={() => state.reload()}>Recalcular</Button>}
       />
       <Async state={state}>

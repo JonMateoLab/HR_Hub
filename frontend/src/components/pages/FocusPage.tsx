@@ -2,36 +2,49 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api";
 import { Async } from "@/components/ui/Async";
 import { Delta, GoalBadge } from "@/components/ui/Delta";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { KpiTile } from "@/components/ui/KpiTile";
+import { HoursGo } from "@/components/ui/HoursGo";
+import { LevelProfile } from "@/components/charts/LevelProfile";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { useCut } from "@/lib/cut";
+import { SidePanel } from "@/components/ui/SidePanel";
+import { CLAVES_DETALLE, PerimetroChips, PerimetroFiltros, type ClaveDetalle } from "@/components/shell/Perimetro";
+import { areaPath, useCut } from "@/lib/cut";
 import { fte, hours, longDate, pct, PERIOD_LABEL } from "@/lib/format";
 import type { BreakdownKey, Evidence, FocusRow, FocusView } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
-/** The filters this page accumulates. They all live in the URL, so a view is shareable and the back button works. */
-const DETAIL_KEYS = ["level", "country", "mgmt_level", "job_family", "industry"] as const;
-type DetailKey = (typeof DETAIL_KEYS)[number];
+/**
+ * Los filtros que esta pantalla acumula son el PERÍMETRO COMPARTIDO (ADR-0050): las claves, las etiquetas y las dos
+ * piezas del lateral vienen de `shell/Perimetro`, no se escriben aquí. Todos viven en la URL, así que una vista se
+ * puede mandar por correo y el botón de atrás funciona.
+ */
+const DETAIL_KEYS = CLAVES_DETALLE;
+type DetailKey = ClaveDetalle;
 type FilterKey = "path" | DetailKey;
 
+/** Desgloses que son un escalafón: su orden lo fija el motor (senioridad) y la tabla no lo cambia. */
+const LADDER = new Set<string>(["level", "mgmt_level"]);
+
+/** Una cifra del lateral: la misma que antes estaba en una tarjeta, en una columna estrecha. */
+/** Qué significa bajar por cada dimensión, en una frase: se lee al pasar el ratón por la píldora del desglose. */
 const BY_HELP: Record<BreakdownKey, string> = {
   org: "Baja un nivel por el árbol de la organización.",
-  level: "Los seis grupos de nivel de gestión.",
+  level: "Los seis grupos del Management Level Group, de Accenture Leadership a Associate.",
   country: "España, Portugal y Andorra.",
-  mgmt_level: "El nivel fino, de Associate a Senior Managing Director.",
+  mgmt_level:
+    "El career level, que viene en el propio dato (5-Associate Director, 11-Analyst...): de Senior MD arriba al CL más bajo abajo.",
   job_family: "La familia de puesto.",
   industry: "La industria asignada.",
 };
 
 /**
- * Saving a view asks ONE question, and it is the one that matters: do you want the result of THIS fortnight, frozen,
- * or a live question that follows the latest cut? They look the same on screen and mean different things, so the choice
- * is made here and never guessed.
+ * Guardar una vista hace UNA pregunta, y es la que importa: ¿quieres el resultado de ESTA quincena, congelado, o una
+ * pregunta viva que siga al último corte? En pantalla se parecen y significan cosas distintas, así que se elige aquí
+ * y no se adivina nunca.
  */
 function SaveToPanel({ v, period, asOf }: { v: FocusView; period: string; asOf: string | null }) {
   const [state, setState] = useState<"idle" | "choosing" | "saving" | "saved">("idle");
@@ -66,7 +79,7 @@ function SaveToPanel({ v, period, asOf }: { v: FocusView; period: string; asOf: 
     return (
       <span className="text-caption text-muted">
         Guardada ·{" "}
-        <Link href="/mi-panel" className="font-medium text-accent underline decoration-hairline underline-offset-4">
+        <Link href={areaPath("/mi-panel")} className="font-medium text-accent underline decoration-hairline underline-offset-4">
           Ver Mi panel
         </Link>
       </span>
@@ -86,12 +99,14 @@ function SaveToPanel({ v, period, asOf }: { v: FocusView; period: string; asOf: 
   return (
     <span className="flex flex-wrap items-center gap-2 text-caption">
       <span className="text-muted">Guardar como:</span>
+      {/* Estos dos EJECUTAN algo, así que llevan forma de botón y no de píldora, aunque estén en la misma fila
+          (ADR-0047 §4): redondos se confundían con una opción de un grupo. */}
       <button
         type="button"
         disabled={state === "saving"}
         onClick={() => void save("pinned")}
         title="Congela el corte: la tarjeta enseñará siempre las cifras de esta quincena."
-        className="rounded-full border border-border bg-surface px-2.5 py-1 font-medium text-ink hover:bg-sunken disabled:opacity-50"
+        className="rounded-md border border-border bg-surface px-2.5 py-1 font-medium text-ink hover:bg-sunken disabled:opacity-50"
       >
         Esta quincena{v.as_of ? ` (${longDate(v.as_of)})` : ""}
       </button>
@@ -100,7 +115,7 @@ function SaveToPanel({ v, period, asOf }: { v: FocusView; period: string; asOf: 
         disabled={state === "saving"}
         onClick={() => void save("latest")}
         title="La tarjeta se recalcula sobre el corte más reciente cada vez que abras Mi panel."
-        className="rounded-full border border-border bg-surface px-2.5 py-1 font-medium text-ink hover:bg-sunken disabled:opacity-50"
+        className="rounded-md border border-border bg-surface px-2.5 py-1 font-medium text-ink hover:bg-sunken disabled:opacity-50"
       >
         Siempre el último corte
       </button>
@@ -112,8 +127,23 @@ function SaveToPanel({ v, period, asOf }: { v: FocusView; period: string; asOf: 
   );
 }
 
-/** Where a number comes from: cut, filters, numerator, denominator, formula and the rows that were added up. */
-function VerCalculo({ ev, what }: { ev: Evidence; what: string }) {
+/**
+ * De dónde sale una cifra: corte, filtros, numerador, denominador, fórmula y las filas que se han sumado.
+ *
+ * Con `row` añade además **a dónde van SUS horas**, comparadas con el reparto de Total Iberia (ADR-0046): sin esa
+ * referencia «S&U 6,4 %» no dice nada; con ella se ve si a esa fila le sobra banquillo o formación.
+ */
+function VerCalculo({
+  ev,
+  what,
+  row,
+  reference,
+}: {
+  ev: Evidence;
+  what: string;
+  row?: FocusRow;
+  reference?: FocusView["reference"];
+}) {
   const num = ev.numerator.value;
   const den = ev.denominator.value;
   return (
@@ -164,8 +194,31 @@ function VerCalculo({ ev, what }: { ev: Evidence; what: string }) {
             {ev.rows.sha256 ? <span className="block text-muted">sha256 {ev.rows.sha256.slice(0, 16)}…</span> : null}
           </dd>
         </dl>
+        {row ? (
+          <div className="border-t border-hairline pt-2">
+            <p className="mb-2 font-semibold">A dónde van sus horas</p>
+            <HoursGo
+              categories={row.categories}
+              prevCategories={row.prev_categories}
+              absencePct={row.absence_pct}
+              benchFte={row.bench_fte}
+              reference={reference?.categories}
+              compact
+            />
+          </div>
+        ) : null}
       </div>
     </details>
+  );
+}
+
+function SideFigure({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+  return (
+    <div>
+      <dt className="eyebrow">{label}</dt>
+      <dd className="num mt-0.5 text-title font-semibold leading-tight text-ink">{value}</dd>
+      {sub ? <dd className="mt-0.5 text-caption text-muted">{sub}</dd> : null}
+    </div>
   );
 }
 
@@ -238,18 +291,18 @@ export function FocusPage() {
     <Async state={state}>
       {(v) => {
         const active = v.filters;
-        const columns: Column<FocusRow>[] = [
+        const columnsFor = (by: BreakdownKey, byLabel: string): Column<FocusRow>[] => [
           {
             key: "name",
-            header: v.by_label,
-            label: v.by_label,
+            header: byLabel,
+            label: byLabel,
             sort: (r) => r.label,
             render: (r) => {
               if (r.direct) return <span className="italic text-muted">(directos)</span>;
               const target =
-                v.by === "org"
+                by === "org"
                   ? linkTo({ path: r.path ?? null, by: nextBy("org", Boolean(r.has_children)) })
-                  : linkTo({ [v.by]: r.filter_value ?? r.label, by: nextBy(v.by, false) });
+                  : linkTo({ [by]: r.filter_value ?? r.label, by: nextBy(by, false) });
               return (
                 <Link href={target} className="font-medium underline decoration-hairline underline-offset-4 hover:decoration-ink">
                   {r.label}
@@ -286,114 +339,174 @@ export function FocusPage() {
           {
             key: "evidence",
             header: "Cálculo",
-            render: (r) => <VerCalculo ev={r.evidence} what={`${r.label} · ${v.by_label}`} />,
+            render: (r) => <VerCalculo ev={r.evidence} what={`${r.label} · ${byLabel}`} row={r} reference={v.reference} />,
           },
         ];
+        const columns = columnsFor(v.by, v.by_label);
 
         return (
           <>
+            {/* El lateral: dónde estoy, qué estoy mirando y cuánto. La pantalla queda entera para las cifras. */}
+            <SidePanel>
+              <div className="space-y-5 border-t border-hairline pt-4">
+                <section aria-label="Filtros activos">
+                  <p className="eyebrow mb-2">Estás mirando</p>
+                  <PerimetroChips chips={active} ruta="/foco" alCambiarUnidad={{ by: "org" }} />
+                  <p className="mt-2 text-caption text-muted">
+                    <strong className="text-ink">
+                      {fte(v.coverage.fte).text} de {fte(v.coverage.fte_total).text} FTE
+                    </strong>{" "}
+                    de Iberia ({pct(v.coverage.share).text})
+                    {v.is_total ? "" : ". No es el total de Iberia."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <SaveToPanel v={v} period={cut.period} asOf={cut.asOf} />
+                    {/* the perimeter travels to Consulta, so a question asked there does not have to repeat the filters */}
+                    <Link
+                      href={cut.href("/ask", { path: path || null, ...details })}
+                      className="text-caption font-medium text-accent underline decoration-hairline underline-offset-4 hover:decoration-current"
+                    >
+                      Preguntar sobre esto
+                    </Link>
+                    {active.length > 0 ? (
+                      <Link href={cut.href("/foco")} className="text-caption text-muted underline decoration-hairline underline-offset-4 hover:text-ink">
+                        Volver al total
+                      </Link>
+                    ) : null}
+                  </div>
+                </section>
+
+                {/* Las cuatro cifras del perímetro, en columna. */}
+                <dl aria-label="Cifras del perímetro" className="space-y-3 border-t border-hairline pt-4">
+                  <SideFigure label="Chargeability" value={pct(v.node.chg).text} sub={<GoalBadge source={v.node.goal_source} />} />
+                  <SideFigure label="Objetivo" value={pct(v.node.goal).text} sub={<span>vs objetivo: <Delta value={v.node.var_pp} /></span>} />
+                  <SideFigure label="Déficit en horas" value={hours(v.node.deficit_hrs).text} sub="horas que faltan para el objetivo" />
+                  <SideFigure label="Monetizada" value={<Delta value={v.node.mon_var_kusd} unit="kusd" />} sub="frente al objetivo dinámico" />
+                </dl>
+
+                {/* Filtrar sin salir de aquí: lo que se puede elegir todavía en cada dimensión, con el resto puesto. */}
+                <section aria-label="Filtros" className="border-t border-hairline pt-4">
+                  <p className="eyebrow mb-2">Filtrar por</p>
+                  <PerimetroFiltros options={v.options} alCambiarUnidad={{ by: "org" }} />
+                </section>
+
+                {/* Desglose: a qué dimensión bajo ahora. Las ya filtradas no se ofrecen. */}
+                <section aria-label="Desglosar por" className="border-t border-hairline pt-4">
+                  <p className="eyebrow mb-2">Desglosar por</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {v.breakdowns
+                      .filter((b) => b.key === "org" || !details[b.key as DetailKey])
+                      .map((b) => (
+                        <Link
+                          key={b.key}
+                          href={linkTo({ by: b.key })}
+                          aria-current={b.key === v.by ? "page" : undefined}
+                          title={BY_HELP[b.key]}
+                          className="pill pill-choice"
+                        >
+                          {b.label}
+                        </Link>
+                      ))}
+                  </div>
+                </section>
+              </div>
+            </SidePanel>
+
             <PageHeader
-              title="Foco"
-              subtitle={`${PERIOD_LABEL[cut.period]}. Elige una unidad, baja al nivel y al detalle sin perder los filtros, y comprueba de dónde sale cada cifra.`}
+              title={v.coverage.scope_label}
+              subtitle={`Foco · ${PERIOD_LABEL[cut.period]} · corte del ${longDate(v.as_of)}. Elige una unidad, baja al nivel y al detalle sin perder los filtros, y comprueba de dónde sale cada cifra.`}
             />
 
-            {/* Qué estoy mirando: siempre visible, siempre con la vuelta al total. */}
-            <section aria-label="Filtros activos" className="mb-5 rounded-2xl border border-hairline bg-surface p-4 shadow-card">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="eyebrow">Estás mirando</span>
-                {active.length === 0 ? (
-                  <span className="rounded-full bg-sunken px-2.5 py-1 text-caption font-medium text-ink">Total Iberia</span>
-                ) : (
-                  active.map((c) => (
-                    <Link
-                      key={`${c.key}-${c.value}`}
-                      href={
-                        c.key === "path"
-                          ? linkTo({ path: c.remove_to || null, by: "org" })
-                          : linkTo({ [c.key]: null })
-                      }
-                      title={`Quitar el filtro ${c.label}: ${c.value}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-sunken px-2.5 py-1 text-caption font-medium text-ink hover:border-ink"
-                    >
-                      <span className="text-muted">{c.label}:</span>
-                      {c.value}
-                      <span aria-hidden="true" className="text-faint">✕</span>
-                    </Link>
-                  ))
-                )}
-                <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <SaveToPanel v={v} period={cut.period} asOf={cut.asOf} />
-                  {/* the perimeter travels to Consulta, so a question asked there does not have to repeat the filters */}
-                  <Link
-                    href={cut.href("/ask", { path: path || null, ...details })}
-                    className="text-caption font-medium text-accent underline decoration-hairline underline-offset-4 hover:decoration-current"
-                  >
-                    Preguntar sobre esto
-                  </Link>
-                  {active.length > 0 ? (
-                    <Link href={cut.href("/foco")} className="text-caption text-muted underline decoration-hairline underline-offset-4 hover:text-ink">
-                      Volver al total
-                    </Link>
-                  ) : null}
-                </span>
-              </div>
-              <p className="mt-2 text-caption text-muted">
-                Corte del {longDate(v.as_of)} · {PERIOD_LABEL[cut.period]} ·{" "}
-                <strong className="text-ink">
-                  {fte(v.coverage.fte).text} de {fte(v.coverage.fte_total).text} FTE de Iberia
-                </strong>{" "}
-                ({pct(v.coverage.share).text} del perímetro cargado)
-                {v.is_total ? "" : ". Esta cifra NO es el total de Iberia."}
+            {/* La evidencia del perímetro: de dónde sale la cifra que está arriba, en el lateral. */}
+            <div className="mb-6">
+              <VerCalculo ev={v.node.evidence} what={v.coverage.scope_label} />
+            </div>
+
+            {/* De qué está hecho el déficit. El gap dice cuánto falta; esto dice de qué, que es lo que se puede accionar. */}
+            <section aria-label="A dónde van las horas" className="mb-6 rounded-2xl border border-hairline bg-surface p-5 shadow-card">
+              <h2 className="eyebrow mb-1">A dónde van las horas</h2>
+              <p className="mb-3 max-w-[80ch] text-caption text-muted">
+                El tiempo no cargable de este perímetro sobre sus horas disponibles, comparado con {v.reference.label}
+                {v.is_total ? "" : " (el perímetro completo)"}. Dos unidades con el mismo gap pueden necesitar decisiones opuestas.
+              </p>
+              <HoursGo
+                categories={v.node.categories}
+                prevCategories={v.node.prev_categories}
+                absencePct={v.node.absence_pct}
+                benchFte={v.node.bench_fte}
+                reference={v.is_total ? undefined : v.reference.categories}
+                referenceLabel={v.reference.label}
+                hrefFor={(key) => cut.href("/horas", { cat: key, path: path || null })}
+              />
+              <p className="mt-3 max-w-[80ch] text-caption text-muted">
+                Clica una categoría para ver <strong className="text-ink">dónde están esas horas</strong>: por unidad,
+                escalafón, país, job family e industria, y qué vienen haciendo corte a corte.
               </p>
             </section>
 
-            {/* El perímetro, con sus cuatro cifras y su evidencia. */}
-            <section aria-label="Cifras del perímetro" className="mb-6">
-              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                <KpiTile label="Chargeability" value={pct(v.node.chg).text} sub={<GoalBadge source={v.node.goal_source} />} />
-                <KpiTile label="Objetivo" value={pct(v.node.goal).text} sub={<span>vs objetivo: <Delta value={v.node.var_pp} /></span>} />
-                <KpiTile
-                  label="Déficit en horas"
-                  value={hours(v.node.deficit_hrs).text}
-                  sub="horas que faltan para el objetivo"
-                />
-                <KpiTile label="Monetizada" value={<Delta value={v.node.mon_var_kusd} unit="kusd" />} sub="frente al objetivo dinámico" />
-              </div>
-              <VerCalculo ev={v.node.evidence} what={v.coverage.scope_label} />
-            </section>
+            {/* El escalafón, cuando el desglose es por Management Level Group: tamaño y desvío de un vistazo. */}
+            {v.by === "level" ? <LevelProfile rows={v.rows} /> : null}
 
             <Rankings v={v} />
 
-            {/* Desglose: a qué dimensión bajo ahora. Las ya filtradas no se ofrecen. */}
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="eyebrow">Desglosar por</span>
-              {v.breakdowns
-                .filter((b) => b.key === "org" || !details[b.key as DetailKey])
-                .map((b) => (
-                  <Link
-                    key={b.key}
-                    href={linkTo({ by: b.key })}
-                    aria-current={b.key === v.by ? "page" : undefined}
-                    title={BY_HELP[b.key]}
-                    className={`rounded-full border px-3 py-1 text-caption font-medium ${
-                      b.key === v.by ? "border-accent bg-accent text-on-accent" : "border-border bg-surface text-muted hover:text-ink"
-                    }`}
-                  >
-                    {b.label}
-                  </Link>
-                ))}
-            </div>
-
+            {/* Un escalafón se lee en su orden, no de peor a mejor: ahí manda el motor y la tabla no reordena sola. */}
             <DataTable
               caption={`${v.by_label} dentro de ${v.coverage.scope_label}`}
               rows={v.rows}
               rowKey={(r) => r.path ?? `${r.filter_key}:${r.label}`}
               total={v.node}
-              initialSort={{ key: "deficit", dir: "asc" }}
+              initialSort={LADDER.has(v.by) ? undefined : { key: "deficit", dir: "asc" }}
               emptyText="Este perímetro no se puede desglosar más por esta dimensión."
               columns={columns}
               minWidth="min-w-[62rem]"
             />
+
+            {/* A5: el neto dice cómo va el perímetro; el bruto dice a cuánta gente hay que ir a ver. No son lo mismo. */}
+            {v.spread.rows_below > 0 && v.spread.rows_above > 0 ? (
+              <section aria-label="Déficit bruto y neto" className="mt-4 rounded-2xl border border-hairline bg-surface p-5 shadow-card">
+                <h2 className="eyebrow mb-1">Déficit bruto y neto</h2>
+                <p className="max-w-[85ch] text-body text-ink">
+                  Las {v.spread.rows_below} filas por debajo del objetivo suman{" "}
+                  <strong className="num text-negative">{hours(v.spread.deficit_hrs).text}</strong>, y las {v.spread.rows_above} que
+                  van por encima aportan <strong className="num text-positive">{hours(v.spread.surplus_hrs).text}</strong>: un neto de{" "}
+                  <span className="num font-semibold">{hours(v.spread.net_hrs).text}</span>.
+                  {v.spread.offset_share !== null ? (
+                    <>
+                      {" "}
+                      Es decir, la compensación tapa el{" "}
+                      <strong className="text-ink">{pct(v.spread.offset_share).text}</strong> del trabajo que hay dentro.
+                    </>
+                  ) : null}
+                </p>
+                <p className="mt-2 max-w-[85ch] text-caption text-muted">
+                  El neto es la cifra que se publica y la correcta para saber cómo va el perímetro; el bruto es la que dice a cuántos
+                  equipos hay que ir a ver. La suma de las filas no tiene por qué coincidir con el déficit del perímetro: cada fila se
+                  compara con SU objetivo efectivo, y el oficial solo existe para Iberia y para un servicio sin filtrar.
+                  {v.spread.rows_without_goal > 0 ? ` ${v.spread.rows_without_goal} fila(s) sin objetivo quedan fuera de esta cuenta.` : ""}
+                </p>
+              </section>
+            ) : null}
+
+            {/* La ficha de una unidad: las subunidades solas no dicen dónde está el problema. */}
+            {v.secondary ? (
+              <section aria-label={`${v.secondary.by_label} dentro de ${v.coverage.scope_label}`} className="mt-8">
+                <h2 className="eyebrow mb-1">{v.secondary.by_label} de {v.coverage.scope_label}</h2>
+                <p className="mb-3 max-w-[85ch] text-caption text-muted">
+                  El mismo perímetro, partido por escalafón: un servicio puede ir bien en agregado y tener un nivel entero
+                  por debajo. Clica un nivel para filtrar por él sin perder la unidad.
+                </p>
+                <LevelProfile rows={v.secondary.rows} />
+                <DataTable
+                  caption={`${v.secondary.by_label} dentro de ${v.coverage.scope_label}`}
+                  rows={v.secondary.rows}
+                  rowKey={(r) => `sec:${r.label}`}
+                  total={v.node}
+                  emptyText="Este perímetro no se puede desglosar por escalafón."
+                  columns={columnsFor(v.secondary.by, v.secondary.by_label)}
+                  minWidth="min-w-[62rem]"
+                />
+              </section>
+            ) : null}
 
             <p className="mt-3 max-w-[85ch] text-caption text-muted">
               Las filas suman siempre el total del perímetro. El déficit en horas es{" "}

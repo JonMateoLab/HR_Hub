@@ -25,7 +25,7 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Reques
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app.cargable import alerts, ask, focus, panel, quality, report, upload, views
+from app.cargable import alerts, analysis, ask, focus, panel, quality, report, upload, views
 from app.cargable.panel_store import CardNotFound, CargablePanelStore, PanelError
 from app.cargable.repo import CargableRepository, RepositoryError, StoredLoad
 
@@ -99,13 +99,15 @@ class AskBody(BaseModel):
 
 
 def _warm_alerts(repo: CargableRepository) -> None:
-    """Compute the current cut's alerts for both periods in the background, so nobody pays for the first request."""
+    """Compute the current cut's alerts AND the cross-cut analysis for both periods in the background, so nobody pays for
+    the first request. The analysis reads every published cut (~3-4 s per period), the alerts only the last two."""
     try:
         lid = repo.current_load_id()
         if lid:
             load = repo.get(lid)
             for period in views.PERIODS:
                 alerts.evaluate_for(repo, load, period)
+                analysis.analyse_for(repo, period)
     except Exception:  # noqa: BLE001  warming is an optimisation: a failure here surfaces on the first real request
         logging.getLogger(__name__).warning("alerts warm-up failed", exc_info=True)
 
@@ -235,6 +237,25 @@ def create_app(
     ) -> dict:
         return views.bridge(load_of(request, load_id, as_of), period)
 
+    @app.get("/api/cargable/hours")
+    def hours_(
+        request: Request,
+        cat: Annotated[str, Query(max_length=20)],
+        period: Period = "PTD",
+        path: str | None = None,
+        load_id: str | None = None,
+        as_of: AsOf = None,
+    ) -> dict:
+        """Donde estan las horas de UNA categoria no cargable dentro de un nodo, por todas las dimensiones a la vez, y
+        que vienen haciendo en los cortes publicados (por eso lee tambien el repositorio entero)."""
+        repo_ = request.app.state.repo
+        try:
+            return views.hours_split(load_of(request, load_id, as_of), repo_.get_all(), period, cat, path or None)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        except views.UnknownNode as e:
+            raise HTTPException(404, str(e)) from e
+
     @app.get("/api/cargable/evolution")
     def evolution(request: Request, period: Period = "PTD") -> dict:
         try:
@@ -247,17 +268,33 @@ def create_app(
     def report_(
         request: Request,
         period: Period = "PTD",
-        country: Annotated[str | None, Query(max_length=80)] = None,
-        l3: Annotated[str | None, Query(max_length=120)] = None,
+        path: Filter = None,
+        level: Filter = None,
+        country: Filter = None,
+        mgmt_level: Filter = None,
+        job_family: Filter = None,
+        industry: Filter = None,
         load_id: str | None = None,
         as_of: AsOf = None,
     ) -> dict:
-        """The report page: a selection of Iberia (all, one country, one Org Unit L3, or both) with its tables and trend."""
+        """El Resumen sobre el MISMO perímetro que Foco (ADR-0050): un nodo del árbol más los filtros que se le acumulan."""
         repo_ = request.app.state.repo
         cur = load_of(request, load_id, as_of)
         loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
         try:
-            return report.report(cur, loads, period, country or None, l3 or None)
+            return report.report(
+                cur,
+                loads,
+                period,
+                path,
+                {
+                    "level": level,
+                    "country": country,
+                    "mgmt_level": mgmt_level,
+                    "job_family": job_family,
+                    "industry": industry,
+                },
+            )
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 
@@ -266,6 +303,15 @@ def create_app(
         request: Request, period: Period = "PTD", load_id: str | None = None, as_of: AsOf = None
     ) -> dict:
         return alerts.evaluate_for(request.app.state.repo, load_of(request, load_id, as_of), period)
+
+    @app.get("/api/cargable/analysis")
+    def analysis_(request: Request, period: Period = "PTD") -> dict:
+        """Lo que una sola foto no dice: cronicidad por nodo, mix frente a tasa, agregados que esconden y la lista de
+        prioridad. Lee TODOS los cortes publicados (por eso no acepta ``as_of``: el analisis es la serie entera)."""
+        try:
+            return analysis.analyse_for(request.app.state.repo, period)
+        except (views.UnknownNode, IndexError, RepositoryError) as e:
+            raise HTTPException(404, "No cuts available: run `python -m app.cargable.ingest --save`") from e
 
     @app.get("/api/cargable/quality/alerts")
     def quality_alerts(request: Request, load_id: str | None = None, as_of: AsOf = None) -> dict:

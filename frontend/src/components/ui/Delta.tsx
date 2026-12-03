@@ -31,7 +31,7 @@ export function GoalBadge({ source }: { source: GoalSource }) {
         : "border-status-mid text-status-mid";
   return (
     <span className="inline-flex items-center gap-1">
-      <span className={`rounded-sm border px-1 py-px text-[0.6875rem] ${tone}`} data-testid="goal-source">
+      <span className={`pill pill-state font-normal ${tone}`} data-testid="goal-source">
         {GOAL_SOURCE_LABEL[source]}
         {source === "dynamic" ? " ~" : ""}
       </span>

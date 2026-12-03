@@ -19,6 +19,28 @@ export interface CutState {
   update: (changes: Extra) => void;
 }
 
+/**
+ * El portal es UN ÁREA del hub (ADR-0049): todas sus pantallas cuelgan de aquí. Las páginas siguen escribiendo rutas
+ * relativas al área —`/foco`, `/horas`, y `/` para el resumen— y es `href()` quien pone el prefijo, así que mover el
+ * área de sitio es una línea y no cuarenta sitios distintos.
+ */
+export const AREA = "/chargeability";
+
+/**
+ * Las claves del PERÍMETRO COMPARTIDO (ADR-0050): el nodo del árbol y los cinco filtros que se le acumulan.
+ *
+ * Viajan con cada enlace entre secciones, igual que el periodo y el corte. Antes no lo hacían, así que pasar de Foco
+ * al Resumen devolvía a Iberia entera y había que volver a elegir; y como las dos pantallas llamaban «l3» y «path» a
+ * lo mismo, ni siquiera se podían copiar de una a otra.
+ */
+export const PERIMETER_KEYS = ["path", "level", "country", "mgmt_level", "job_family", "industry"] as const;
+export type PerimeterKey = (typeof PERIMETER_KEYS)[number];
+
+/** `/foco` → `/chargeability/foco`, y `/` → `/chargeability`. */
+export function areaPath(path: string): string {
+  return path === "/" ? AREA : `${AREA}${path}`;
+}
+
 export function parsePeriod(v: string | null): Period {
   return v === "QTD" ? "QTD" : "PTD";
 }
@@ -36,13 +58,18 @@ export function useCut(): CutState {
       const p = new URLSearchParams();
       p.set("period", period);
       if (asOf) p.set("as_of", asOf);
+      // El perímetro viaja con el enlace: cambiar de sección no es cambiar de perímetro.
+      for (const k of PERIMETER_KEYS) {
+        const v = search.get(k);
+        if (v) p.set(k, v);
+      }
       for (const [k, v] of Object.entries(extra)) {
         if (v) p.set(k, v);
         else p.delete(k);
       }
-      return `${path}?${p.toString()}`;
+      return `${areaPath(path)}?${p.toString()}`;
     },
-    [period, asOf],
+    [period, asOf, search],
   );
 
   const update = useCallback(

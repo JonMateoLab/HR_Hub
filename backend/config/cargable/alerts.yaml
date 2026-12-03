@@ -5,7 +5,7 @@
 #               mon_var_kusd  (variación monetizada de la fuente, $K; contra el objetivo dinámico)
 #               var_prev_cut_pp (pp frente al corte anterior, exacto, desde horas; necesita el corte anterior)
 # threshold   : alerta / revisar, en la unidad de la métrica. ALERTA si la medida es <= alerta; REVISAR si solo es <= revisar
-# scopes      : service (L3), unit (nodos L4 y más profundos hasta max_depth) y level (nivel de gestión)
+# scopes      : service (L3), unit (nodos L4 y más profundos hasta max_depth) y level (Management Level Group)
 # max_depth   : profundidad máxima de nodo evaluada (1 = servicio, 2 = L4...); los niveles más profundos duplican a su padre
 # min_fte     : ignora nodos pequeños: con pocas personas un par de ausencias mueve la chargeability varios pp
 # min_abs     : $K mínimos de impacto (valor absoluto de la monetizada) por periodo: palanca anti-ruido; NO se ajusta

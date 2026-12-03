@@ -25,7 +25,8 @@ from typing import Any
 
 import pandas as pd
 
-from app.cargable.kpis import CATEGORY_LABELS
+from app.cargable import perimeter
+from app.cargable.kpis import CATEGORY_LABELS, PREV_CATEGORY_COLS
 from app.cargable.repo import StoredLoad
 from app.cargable.views import (
     DIRECT,
@@ -38,16 +39,12 @@ from app.cargable.views import (
     _split,
     clean,
     hidden_units,
+    sort_rows,
 )
 
-# Filtros de detalle que se pueden acumular sobre el nodo de organización.
-DETAIL_FILTERS: dict[str, str] = {
-    "level": "Nivel de gestión",
-    "country": "País",
-    "mgmt_level": "Management Level",
-    "job_family": "Job Family Group",
-    "industry": "Industria",
-}
+# El perímetro —el nodo del árbol y los cinco filtros que se le acumulan— vive en `perimeter.py`, porque desde
+# ADR-0050 es el mismo para todo el portal y no un invento de esta pantalla.
+DETAIL_FILTERS = perimeter.DETAIL_FILTERS
 # Desgloses posibles: la organización (bajar un nivel del árbol) o cualquier filtro de detalle.
 BREAKDOWNS: dict[str, str] = {"org": "Unidad organizativa", **DETAIL_FILTERS}
 
@@ -128,52 +125,41 @@ def _row(label: str, r: pd.Series, node_fte: float | None, **extra: Any) -> dict
             "var_prev_pp": r["var_prev_pp_display"],
             "var_prev_pp_exact": r["var_prev_pp"],
             "categories": {lab: r[f"pct_{lab}"] for lab in CATEGORY_LABELS.values()},
+            # El mismo reparto en el periodo anterior (estimado): permite decir de QUE se mueve el cargable sin
+            # necesitar el corte anterior. La ausencia va aparte porque esta fuera de la base de horas disponibles.
+            "prev_categories": {lab: r[f"prev_pct_{lab}"] for lab in PREV_CATEGORY_COLS.values()},
+            "absence_pct": r["pct_absence"],
+            "bench_fte": r["bench_fte"],
             **extra,
         }
     )
 
 
-def _apply(fact: pd.DataFrame, path: str | None, details: dict[str, str | None]) -> tuple[str, pd.DataFrame]:
-    """El perímetro: un nodo del árbol MÁS los filtros de detalle, todos a la vez."""
-    prefix = SEP.join(_split(path))
-    sub = fact
-    if prefix:
-        sub = sub[(sub["node_path"] == prefix) | sub["node_path"].str.startswith(prefix + SEP)]
-    for key, value in details.items():
-        if value is None:
-            continue
-        sub = sub[sub[key].isna()] if value == NO_DATA else sub[sub[key] == value]
-    return prefix, sub
+def _spread(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Deficit BRUTO frente a NETO del desglose: cuanto del problema tapan las filas que van por encima del objetivo.
 
+    El neto es la cifra que se publica, pero esconde el tamano del trabajo: en el corte del 15/11 las unidades L3 por
+    debajo suman -5.637 h y las de encima +1.816 h, asi que un tercio del deficit no se ve. Son dos cifras distintas y
+    las dos importan: el neto dice como va Iberia, el bruto dice a cuanta gente hay que ir a ver.
 
-def _scope_for(prefix: str, details: dict[str, str | None]) -> str:
-    """Dónde puede aplicar un objetivo OFICIAL: solo la raíz sin filtros, o un servicio L3 sin filtros (spec §2.3).
-
-    En cuanto se filtra por país, nivel o cualquier detalle, el objetivo oficial deja de existir para ese recorte y se
-    usa el dinámico, marcado como estimación. No se inventa un objetivo oficial para un subconjunto.
+    OJO: la suma de los deficit de las filas no tiene por que coincidir con el deficit del nodo, porque cada fila se
+    compara con SU objetivo efectivo (el oficial solo existe para Iberia y para un servicio L3 sin filtrar, spec §2.3).
+    Por eso se devuelven las dos y la pantalla las ensena por separado, nunca una como si fuera la otra.
     """
-    if any(v is not None for v in details.values()):
-        return "none"
-    depth = len(_split(prefix))
-    return "total" if depth == 0 else ("l3" if depth == 1 else "none")
-
-
-def _filter_chips(prefix: str, details: dict[str, str | None]) -> list[dict[str, Any]]:
-    chips: list[dict[str, Any]] = []
-    parts = _split(prefix)
-    for i, part in enumerate(parts):
-        chips.append(
-            {
-                "key": "path",
-                "label": "Unidad" if i == 0 else f"Nivel {i + 3}",
-                "value": part,
-                "remove_to": SEP.join(parts[:i]),
-            }
-        )
-    for key, label in DETAIL_FILTERS.items():
-        if details.get(key) is not None:
-            chips.append({"key": key, "label": label, "value": details[key], "remove_to": None})
-    return chips
+    vals = [r["deficit_hrs"] for r in rows if r.get("deficit_hrs") is not None]
+    below = [v for v in vals if v < 0]
+    above = [v for v in vals if v > 0]
+    gross = sum(below)
+    surplus = sum(above)
+    return {
+        "deficit_hrs": gross,
+        "surplus_hrs": surplus,
+        "net_hrs": gross + surplus,
+        "offset_share": (min(-gross, surplus) / -gross) if gross < 0 else None,
+        "rows_below": len(below),
+        "rows_above": len(above),
+        "rows_without_goal": len(rows) - len(vals),
+    }
 
 
 def _children_org(sub: pd.DataFrame, prefix: str, depth: int) -> list[tuple[str, pd.DataFrame, str, bool]]:
@@ -203,58 +189,68 @@ def focus(
     _check_period(period)
     if by not in BREAKDOWNS:
         raise ValueError(f"by must be one of {sorted(BREAKDOWNS)}")
-    details = {k: (details or {}).get(k) or None for k in DETAIL_FILTERS}
+    details = perimeter.normalize(details)
 
-    prefix, sub = _apply(load.fact, path, details)
+    prefix, sub = perimeter.apply(load.fact, path, details)
     if sub.empty:
         raise UnknownNode(f"Sin filas para el perímetro: path={path!r}, filtros={details!r}")
 
-    scope = _scope_for(prefix, details)
+    scope = perimeter.scope_for(prefix, details)
     node = _scoped(sub, load.goals, period, scope)
     node_fte = float(node["fte"]) if pd.notna(node["fte"]) else 0.0
-    chips = _filter_chips(prefix, details)
+    chips = perimeter.chips(prefix, details)
 
     # Cobertura: qué parte de Iberia estoy mirando. Nunca se presenta un recorte como si fuera el total.
     total_all = _scoped(load.fact, load.goals, period, "total")
     total_fte = float(total_all["fte"]) if pd.notna(total_all["fte"]) else 0.0
 
-    rows: list[dict[str, Any]] = []
-    if by == "org":
-        depth = len(_split(prefix))
-        for label, g, child_path, has_children in _children_org(sub, prefix, depth):
-            child_scope = "l3" if depth == 0 and not any(v for v in details.values()) else "none"
-            r = _scoped(g, load.goals, period, child_scope)
-            rows.append(
-                _row(
-                    label,
-                    r,
-                    node_fte,
-                    path=child_path,
-                    has_children=has_children,
-                    direct=label == DIRECT,
-                    evidence=_evidence(g, r, load, period, chips + [{"key": "path", "label": "Unidad", "value": label}]),
+    def _rows_by(key: str) -> list[dict[str, Any]]:
+        """El desglose del perimetro por ``key``, con la evidencia de cada fila. Mismo codigo para el desglose que se
+        pide y para el escalafon que acompana a la ficha de una unidad: dos tablas que no pueden discrepar."""
+        out: list[dict[str, Any]] = []
+        if key == "org":
+            depth = len(_split(prefix))
+            for label, g, child_path, has_children in _children_org(sub, prefix, depth):
+                child_scope = "l3" if depth == 0 and not any(v for v in details.values()) else "none"
+                r = _scoped(g, load.goals, period, child_scope)
+                out.append(
+                    _row(
+                        label,
+                        r,
+                        node_fte,
+                        path=child_path,
+                        has_children=has_children,
+                        direct=label == DIRECT,
+                        evidence=_evidence(g, r, load, period, chips + [{"key": "path", "label": "Unidad", "value": label}]),
+                    )
                 )
-            )
-    else:
-        col = sub[by]
-        tagged = sub.assign(**{by: pd.Series(col, dtype=object).where(col.notna(), NO_DATA)})
-        for value, g in tagged.groupby(by, sort=False):
-            r = _scoped(g, load.goals, period, "none")
-            rows.append(
-                _row(
-                    str(value),
-                    r,
-                    node_fte,
-                    filter_key=by,
-                    filter_value=str(value),
-                    has_children=False,
-                    evidence=_evidence(
-                        g, r, load, period, chips + [{"key": by, "label": BREAKDOWNS[by], "value": str(value)}]
-                    ),
+        else:
+            col = sub[key]
+            tagged = sub.assign(**{key: pd.Series(col, dtype=object).where(col.notna(), NO_DATA)})
+            for value, g in tagged.groupby(key, sort=False):
+                r = _scoped(g, load.goals, period, "none")
+                out.append(
+                    _row(
+                        str(value),
+                        r,
+                        node_fte,
+                        filter_key=key,
+                        filter_value=str(value),
+                        has_children=False,
+                        evidence=_evidence(
+                            g, r, load, period, chips + [{"key": key, "label": BREAKDOWNS[key], "value": str(value)}]
+                        ),
+                    )
                 )
-            )
+        return sort_rows(out, None if key == "org" else key)
 
-    rows.sort(key=lambda x: -(x["fte"] or 0))
+    rows = _rows_by(by)
+    # La ficha de una unidad: con las subunidades sola no se ve donde esta el problema, porque un servicio puede ir bien
+    # en agregado y tener un escalafon entero por debajo. Asi que cuando se mira la organizacion, el Management Level
+    # Group viaja al lado, calculado igual y con su propia evidencia.
+    secondary = {"by": "level", "by_label": BREAKDOWNS["level"], "rows": _rows_by("level")} if by == "org" else None
+
+    options = perimeter.options(load, period, path, details)
 
     def _rank(metric: str) -> list[str]:
         key = "var_pp_exact" if metric == "gap_pp" else metric
@@ -287,6 +283,18 @@ def focus(
                 evidence=_evidence(sub, node, load, period, chips),
             ),
             "rows": rows,
+            "secondary": secondary,
+            "options": options,
+            # Con que comparar el reparto de horas de una fila: el mismo reparto en el total de Iberia. Sin referencia,
+            # «S&U 6,3 %» no dice nada; con ella se ve que a Finance le sobra banquillo y a Supply Chain formacion.
+            "reference": {
+                "label": "Total Iberia",
+                "chg": total_all["chg"],
+                "categories": {lab: total_all[f"pct_{lab}"] for lab in CATEGORY_LABELS.values()},
+                "absence_pct": total_all["pct_absence"],
+                "bench_fte": total_all["bench_fte"],
+            },
+            "spread": _spread(rows),
             "rankings": {
                 "order": list(RANKINGS),
                 "labels": RANKING_LABELS,

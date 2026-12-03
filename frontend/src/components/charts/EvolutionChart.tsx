@@ -7,7 +7,7 @@ import { pct, shortDate } from "@/lib/format";
 const INK = "#1A1A1A";
 const MUTED = "#66666F";
 const HAIRLINE = "#ECECEA";
-export const SERIES_COLORS = ["#5E46B4", "#47708C", "#96845C", "#78649A", "#71717A", "#BA3C34", "#0F7A56"];
+export const SERIES_COLORS = ["#A100FF", "#0891B2", "#B45309", "#C966FF", "#BE185D", "#BA3C34", "#0F7A56"];
 
 export interface Series {
   key: string;

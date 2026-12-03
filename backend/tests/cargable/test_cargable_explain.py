@@ -25,6 +25,10 @@ class Repo:
     def previous_load_id(self, load_id):
         return self.previous.load_id if self.previous else None
 
+    def get_all(self):
+        """Los cortes que este doble conoce. Con menos de tres no hay ruido que medir, así que las alertas no lo llevan."""
+        return [self.previous] if self.previous else []
+
 
 def table(a, i=0):
     return [c for c in a["components"] if c["type"] == "table"][i]
@@ -60,7 +64,7 @@ def test_a_dimension_cuts_the_slice_and_adds_up(syn):
 
 def test_a_country_is_a_slice_too(syn):
     a = ask.answer("¿Dónde tengo los problemas por nivel de gestión en Spain?", alfa(syn), "PTD", Repo())
-    assert a["verified"] and "Spain" in a["understood"] and table(a)["title"].startswith("Nivel de gestión")
+    assert a["verified"] and "Spain" in a["understood"] and table(a)["title"].startswith("Management Level Group")
 
 
 def test_where_it_rose_compares_with_the_previous_cut(syn_two_cuts):

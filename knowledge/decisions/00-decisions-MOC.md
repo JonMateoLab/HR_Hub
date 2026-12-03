@@ -54,6 +54,13 @@ POR QUÉ: un ADR por decisión relevante.
 - [[adr-0041-consulta-v4-single-version]] — ADR-0041 Consulta v4: una sola versión; núcleo v3, v2 congelado como respaldo medido hasta absorberlo
 - [[adr-0042-mi-panel]] — ADR-0042 Mi panel: tarjetas ancladas como definición (plan de Consulta o lente + filtros), recalculadas en cada carga sin LLM, por usuario
 - [[adr-0043-consulta-presentation-preference]] — ADR-0043 Consulta: la forma del gráfico pedida (barras, tarta, línea, tabla) es una preferencia de presentación; el motor decide si es honesta
+- [[adr-0044-cargable-analysis-between-cuts]] — ADR-0044 Análisis entre cortes del Chargeability Monitor: el primitivo agrega el subárbol, la descomposición mix/tasa es una identidad con residuo declarado, y el ruido propio de cada nodo informa pero no cambia ningún umbral
+- [[adr-0045-cargable-ladder-and-sidebar]] — ADR-0045 Chargeability Monitor: la dimensión se llama Management Level Group, el escalafón manda en el orden (y el CL sale del dato), y el armazón pasa a un lateral
+- [[adr-0046-cargable-hours-split]] — ADR-0046 Split de horas del Chargeability Monitor: dos medidas por fila (dónde está el volumen y cuánto pesa dentro) y la industria como última parada porque no hay cliente
+- [[adr-0047-cargable-shell-brand-and-pills]] — ADR-0047 El armazón del Chargeability Monitor lleva la marca: una banda oscura de Accenture en el lateral, el cromo separado del papel, y cuatro familias de píldora que se distinguen por la forma
+- [[adr-0048-cargable-portal-en-un-html]] — ADR-0048 Para enseñar el portal fuera de esta máquina se monta un solo HTML con el DOM de verdad: una réplica navegable y un documento de cuatro páginas, los dos sin una sola petición a la red
+- [[adr-0049-portal-como-area-de-un-hub]] — ADR-0049 El portal pasa a ser un área de un hub: la raíz es un menú de áreas, las pantallas cuelgan de /chargeability, el periodo y el corte suben a la banda de marca y las secciones se parten en dos bloques
+- [[adr-0050-perimetro-compartido]] — ADR-0050 El perímetro es uno para todo el portal: un nodo del árbol más cinco filtros que se le acumulan, el mismo vocabulario en todas las pantallas, y viaja con cada enlace
 
 ## Up
 

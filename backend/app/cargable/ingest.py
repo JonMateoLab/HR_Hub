@@ -3,7 +3,9 @@
 The export is a hierarchical pivot (Org Unit L3..L7 x Management Level Group x Country x Management Level x Job Family
 Group x Industry) that repeats ``Total`` rows at every blank depth. A *leaf* is a row with no ``Total`` in ANY identifier
 column and a real Org Unit L3 and Management Level Group: the finer columns (country, management level, job family,
-industry) are only expanded for part of the population (today only Accenture Leadership), so they may be empty.
+industry) were only expanded for part of the population in the first version of the file (Accenture Leadership alone),
+so they may be empty; in the cuts of FY27 they arrive for everybody (measured: 100 % of the FTE carries country,
+management level and industry; 99,9 % job family).
 The leaves add up exactly to the root total in every cut (checked here), so no number is ever double counted.
 
 CLI: ``uv run python -m app.cargable.ingest [--save] [file.xlsx ...]`` (no file = every cut found in the sources folder)
@@ -45,6 +47,32 @@ ID_COLS = [i[1] for i in IDENTIFIERS]
 ORG_COLS = ["l3", "l4", "l5", "l6", "l7"]
 DETAIL_COLS = ["country", "mgmt_level", "job_family", "industry"]  # only expanded for part of the population
 TOTAL = "Total"
+NODE_SEP = " > "  # separador del camino del arbol (``node_path``); ``views.SEP`` es este mismo
+
+# Orden de presentacion de los dos escalafones. El extracto no trae ninguno: las filas llegan alfabeticas -y en el
+# Management Level eso pone «10-Senior Analyst» antes que «5-Associate Director»-, y ordenadas por tamano no se leen
+# como lo que son. De mas senior a menos, asi que arriba queda Senior MD y abajo el CL mas bajo.
+LEVEL_ORDER: tuple[str, ...] = ("Accenture Leadership", "Senior Manager", "Manager", "Consultant", "Analyst",
+                                "Associate")
+# Los dos valores del Management Level que NO traen numero; el resto lo trae en el propio valor («11-Analyst» es el
+# CL 11), asi que el orden sale del dato y un CL nuevo se coloca solo, sin tabla que mantener. Lo que no sea ninguna de
+# las dos cosas -«(sin dato)» incluido- va al final.
+MGMT_LEVEL_TOP: tuple[str, ...] = ("Senior Managing Director", "Managing Director")
+ORDERED_DIMS: tuple[str, ...] = ("level", "mgmt_level")
+_CL_RE = re.compile(r"^(\d{1,2})-")
+_LAST = 99
+
+
+def value_rank(dim: str, value: str) -> int:
+    """Puesto de ``value`` en el escalafon de ``dim``. Lo desconocido va al final, nunca se descarta."""
+    if dim == "mgmt_level":
+        if value in MGMT_LEVEL_TOP:  # por delante de cualquier CL numerado
+            return MGMT_LEVEL_TOP.index(value) - len(MGMT_LEVEL_TOP)
+        m = _CL_RE.match(value)
+        return int(m.group(1)) if m else _LAST
+    if dim == "level":
+        return LEVEL_ORDER.index(value) if value in LEVEL_ORDER else _LAST
+    return 0  # una dimension sin escalafon no ordena por valor
 
 # Metric columns of ONE period block, in source order: (source header, internal name or None = ignored)
 METRICS: list[tuple[str, str | None]] = [
@@ -172,7 +200,7 @@ def is_leaf(df: pd.DataFrame) -> pd.Series:
 
 
 def _node_path(row: pd.Series) -> str:
-    return " > ".join(v for v in (row[c] for c in ORG_COLS) if v)
+    return NODE_SEP.join(v for v in (row[c] for c in ORG_COLS) if v)
 
 
 def extract_fact(wide: pd.DataFrame, source_name: str = "") -> pd.DataFrame:
@@ -275,7 +303,7 @@ def build_dq_report(wide: pd.DataFrame, fact: pd.DataFrame) -> dict[str, Any]:
     full = all(v >= 0.9999 for v in cov.values())
     add("detail-coverage", "ok" if full else "warn",
         "FTE con el campo informado: " + ", ".join(f"{c} {v:.1%}" for c, v in cov.items())
-        + ("" if full else " (el resto solo llega hasta nivel de gestión)"), coverage=cov)
+        + ("" if full else " (el resto solo llega hasta el Management Level Group)"), coverage=cov)
 
     has_chg = fact["chg"].notna()
     no_goal = has_chg & fact["dynamic_goal"].isna() & fact["official_target"].isna()

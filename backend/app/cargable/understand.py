@@ -41,7 +41,7 @@ DIMENSIONS: list[tuple[str, str]] = [  # the «por X» of «el cargable por X»
     ("industry", r"\bpor industria(s)?\b|\bpor industry\b"),
     ("org", r"\bpor (servicio|unidad|org unit|area)s?\b|subunidad|desglos"),
 ]
-LABEL = {"job_family": "Job Family Group", "mgmt_level": "Management Level", "level": "nivel de gestión", "country": "país",
+LABEL = {"job_family": "Job Family Group", "mgmt_level": "Management Level", "level": "Management Level Group", "country": "país",
          "industry": "industria", "org": "unidad"}
 
 

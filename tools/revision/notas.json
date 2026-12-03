@@ -1,0 +1,155 @@
+{
+  "corte": "15 de noviembre de 2026",
+  "_lee_esto": "Lo unico que hay que tocar en cada corte. Lo leen montar.py (el documento que explica, 4 paginas) y demo.mjs (la replica navegable, que solo usa el campo corte). Es un documento EJECUTIVO: frases cortas, una idea por frase, y el detalle se mira en la demo. Si un texto crece, se recorta, no se parte en otra pagina. Ninguna cifra se escribe aqui que no se pueda ver en una captura o que no este medida en el repositorio. Marcado permitido: <b>.",
+
+  "proyecto": {
+    "lede": "Un portal local que lee el extracto quincenal de Detalle Cargable y contesta las preguntas de la reunión de cargabilidad: quién está por debajo, de qué está hecho ese déficit y dónde están esas horas. Las calcula un motor determinista y cada cifra enseña de dónde sale. Ningún modelo de lenguaje toca un número.",
+    "parrafos": [
+      ["Qué añade sobre el correo", "El resumen que ya se recibe contesta «cuánto». La reunión pregunta <b>por qué y a quién llamo primero</b>: bajar de Iberia a una unidad, a un nivel y al detalle sin perder el perímetro, y comprobar cada cifra en el sitio."],
+      ["De dónde salen las cifras", "De los cinco cortes quincenales del 15/09 al 15/11 (<b>Detalle_Cargable_*.xlsx</b>): un pivot agregado con once identificadores, de la unidad L3-L7 a la industria. Nada se teclea a mano."],
+      ["Una cifra, un sitio donde se calcula", "Cada magnitud tiene una única función en el motor; las pantallas solo la enseñan. Por eso dos pantallas no pueden discrepar, y cada número abre su auditoría hasta las filas del Excel."],
+      ["Dónde vive", "En local. El API escucha solo en <b>127.0.0.1</b> y no se ve desde otros equipos. Los datos no salen de ahí: ni a un servidor, ni a un modelo, ni a la red."]
+    ],
+    "estado": "Estado al preparar esta revisión: 697 tests pasados, 0 fallos. Del extracto al portal con alertas, 32,6 s medidos sobre el corte del 15/11."
+  },
+
+  "alcance": {
+    "nota": "No es una lista de deseos: es lo que el extracto permite y lo que no. Casi toda pregunta que parece un fallo del portal es una columna que no viene en el fichero.",
+    "contesta": [
+      ["Quién está por debajo, y cuánto", "Iberia, cada unidad hasta el último nivel, país, nivel, job family e industria. En horas, en puntos y monetizado, que <b>no ordenan igual</b>."],
+      ["De qué está hecho ese déficit", "Las categorías del tiempo no cargable contra el reparto de Iberia, la ausencia aparte y la capacidad sin asignar traducida a personas."],
+      ["Dónde están esas horas", "Cualquier categoría partida por las seis dimensiones a la vez, con el volumen y el peso de cada fila."],
+      ["Si es de siempre o es de hoy", "Los cinco cortes a la vez: crónico frente a nuevo, y si una mejora es de tasa o solo de mix."],
+      ["De dónde sale cada cifra", "Todas, hasta las filas del Excel."]
+    ],
+    "no_contesta": [
+      ["Clientes", "En el extracto <b>no hay cliente</b>. El detalle para en la industria, y la pantalla lo dice ahí mismo."],
+      ["Personas", "El fichero viene <b>agregado</b>. Quién tiene base positiva y cero horas cargadas no se puede responder, y la Consulta lo rechaza en vez de aproximarlo."],
+      ["Asignados que no cargan", "Necesita el extracto de <b>asignaciones</b>. Es la vía entera de automatización, bloqueada por datos, no por desarrollo."],
+      ["La quincena que viene", "Necesita roll-offs y demanda vendida. YTD tampoco existe: FY27 empezó el 1/09."]
+    ]
+  },
+
+  "cambios": {
+    "nota": "Siete cosas, en orden de lo que más cambia una reunión. Las capturas son del corte del 15/11; para mirar una pantalla de cerca, está la demo.",
+    "bloques": [
+      {
+        "titulo": "El resumen de siempre, pero filtrable",
+        "donde": "Resumen · /",
+        "antes": "El resumen ejecutivo llegaba por correo, cerrado.",
+        "ahora": "El mismo resumen, filtrable por país y por unidad; al filtrar un L3 la tabla baja sola a sus L4. Sin filtros cuadra con las vistas oficiales, así que se contrasta con el correo línea a línea.",
+        "importa": "La puerta de entrada: lo que ya se conoce, pero donde se puede preguntar.",
+        "pregunta": "¿Falta algo de lo que miras hoy en el correo, o sobra algo que no usas nunca?",
+        "tomas": ["01-resumen-a"]
+      },
+      {
+        "titulo": "Del «cuánto» al «a quién llamo primero»",
+        "donde": "Foco · /foco",
+        "antes": "Bajar a una unidad y luego a un nivel obligaba a filtrar desde cero, y por el camino se perdía de vista qué parte de Iberia se estaba mirando.",
+        "ahora": "Un recorrido —unidad → nivel → detalle → evidencia— con los filtros <b>acumulados</b> y el perímetro siempre a la vista. Y tres medidas que <b>no ordenan igual a propósito</b>: en el 15/11, por horas manda Supply Chain and Engineering, por puntos Client Groups y por monetizada Industry and Enterprise.",
+        "importa": "Es la diferencia entre saber cuánto falta y saber a quién llamar primero.",
+        "pregunta": "¿Los tres rankings a la vez ayudan, o preferirías que el portal eligiera uno?",
+        "tomas": ["02-foco-a"]
+      },
+      {
+        "titulo": "Ninguna cifra hay que creérsela",
+        "donde": "«Ver cálculo», debajo de cada número",
+        "antes": "Había que fiarse del número, o pedir que alguien lo rehiciera en un Excel aparte.",
+        "ahora": "Cada cifra abre su auditoría: el corte, los filtros, la fórmula, el numerador y el denominador, el objetivo y de dónde sale, las filas del Excel que se han sumado y el sha256 del fichero.",
+        "importa": "Es lo que hace el portal defendible en una reunión.",
+        "pregunta": "¿Con esto te vale para defender una cifra delante de un lead, o le falta algo?",
+        "tomas": ["11-calculo"]
+      },
+      {
+        "titulo": "Dónde están esas horas, y con qué medida se ordena",
+        "donde": "Dónde están esas horas · /horas",
+        "antes": "El reparto del tiempo no cargable se veía en una barra, y ahí se acababa.",
+        "ahora": "Se clica una categoría y esas horas se parten por las seis dimensiones a la vez, corte a corte, con dos medidas por fila: dónde está el volumen, y cuánto pesa dentro de esa fila.",
+        "importa": "Ordenar por una o por otra cambia a quién se revisa primero. Y la industria es la última parada: ninguno de los once identificadores es el cliente.",
+        "pregunta": "¿Con cuál de las dos medidas ordenarías tú? ¿Y echas de menos el cliente?",
+        "tomas": ["04-horas-a"]
+      },
+      {
+        "titulo": "De una foto a cinco cortes",
+        "donde": "Análisis · /analisis · y las alertas",
+        "antes": "Cada quincena se comparaba con la anterior. Con dos fotos no se distingue un problema crónico de un mal corte.",
+        "ahora": "Los cinco cortes a la vez: una sola lista de prioridad por horas de déficit sostenidas, crónico frente a nuevo, la variación partida en <b>tasa</b> y <b>mix</b>, y los agregados sanos que esconden miles de horas dentro. Cada alerta dice además cuánto se mueve ese nodo y si el último salto es excepcional para él.",
+        "importa": "No cambia qué alertas saltan: cambia cuáles merecen una llamada.",
+        "pregunta": "¿La lista de prioridad coincide con tu intuición de a quién hay que ir a ver?",
+        "tomas": ["05-analisis-a"]
+      },
+      {
+        "titulo": "Cargar un corte sin consola, y sin publicarlo a ciegas",
+        "donde": "Cargar un corte · /cargar",
+        "antes": "Cargar un corte era una orden en una consola: lo hacía quien sabía hacerlo.",
+        "ahora": "Se sube desde el portal, y <b>subir no es publicar</b>: el fichero entra en un área que el portal no lee, se enseña el cuadre frente al corte anterior y solo pasa al portal si lo publicas. Con un fallo de calidad, no se puede publicar.",
+        "importa": "Medido sobre un corte nunca visto: <b>32,6 s</b> del extracto al portal con alertas.",
+        "pregunta": "¿Quién debería poder publicar un corte, y quién solo mirar el cuadre?",
+        "tomas": []
+      },
+      {
+        "titulo": "El armazón: la marca, la forma de las píldoras y el móvil",
+        "donde": "el lateral, en cualquier pantalla",
+        "antes": "Blanco sobre blanco, sin nada de Accenture, y todas las píldoras iguales. En un móvil la cabecera se llevaba el panel entero: en Foco, 1.190 px antes de la primera cifra.",
+        "ahora": "Banda de marca en el morado de Accenture, el <b>único fondo oscuro del portal</b>, para que el color no se mezcle nunca con un número. Las píldoras se distinguen por la <b>forma</b>, así que funcionan impresas en blanco y negro. Y en móvil el panel va detrás del contenido: la cabecera baja a <b>162 px</b>.",
+        "importa": "Esto se juzga en tres segundos, y la mitad de las veces proyectado o impreso.",
+        "pregunta": "¿Se entiende de un vistazo qué filtros tienes puestos y cuáles puedes quitar?",
+        "tomas": ["10-lateral", "09-movil"]
+      }
+    ],
+    "ademas": [
+      ["La Consulta mantiene el hilo", "«Solo España» después de otra pregunta ya es la misma conversación, y el portal dice qué ha heredado. Antes respondía sobre toda Iberia sin avisar: plausible y equivocada."],
+      ["El escalafón manda en el orden", "La dimensión se llama <b>Management Level Group</b>, como en el extracto, y los niveles salen por senioridad desde un único sitio del motor, así que ninguna pantalla puede discrepar."],
+      ["Explorar, sobre toda la población", "Los cortes por país, nivel, job family e industria cubren el 100 % en los cinco cortes. Un comentario viejo del código decía lo contrario."],
+      ["Una vista guardada es una pregunta, no una cifra", "Mi panel guarda la definición y la recalcula, y avisa cuando el corte se ha movido en vez de enseñar una cifra vieja como si fuera la de hoy."]
+    ]
+  },
+
+  "mejoras": [
+    {
+      "grupo": "Lo siguiente, sin datos nuevos",
+      "nota": "Con lo que ya hay en el disco.",
+      "items": [
+        ["Medir el ahorro real", "Los 32,6 s son tiempo de máquina. Lo que justifica esto son las horas-persona de cada quincena, y eso no está medido. Una quincena cronometrada antes y después vale más que cualquier desarrollo nuevo."],
+        ["Ponerlo delante de dos o tres leads", "La hipótesis es que un lead resuelve su consulta solo. Se comprueba en media hora, y si falla cambia el diseño, no el código."],
+        ["Vistas por perfil y perímetro", "Que cada quien entre viendo lo suyo. Falta decidir si el perfil es solo una vista o un permiso; sin identidad, lo honesto es dejarlo en vista y decirlo."]
+      ]
+    },
+    {
+      "grupo": "Lo que necesita otro extracto",
+      "nota": "No es desarrollo: es una conversación con quien genera los ficheros. Tres de las cuatro preguntas que más se piden están aquí.",
+      "items": [
+        ["El cliente", "Con el cliente por hoja y estas mismas horas, el detalle dejaría de parar en la industria. Es la pregunta que más se pide y hoy no tiene respuesta."],
+        ["Las asignaciones", "Quién está asignado y no carga, quién está disponible y sí carga. Es lo que convertiría el portal en algo que avisa solo."],
+        ["Roll-offs y demanda vendida", "Lo que haría falta para predecir en vez de explicar."],
+        ["Una serie más larga", "Con cinco cortes se distingue crónico de nuevo. Con un año se podría hablar de estacionalidad y de umbrales con fundamento."]
+      ]
+    },
+    {
+      "grupo": "Lo que es decisión, no desarrollo",
+      "nota": "Listo para construirse en cuanto alguien decida.",
+      "items": [
+        ["Los umbrales de alerta", "El portal ya sabe cuánto se mueve cada nodo. Falta decir a partir de cuánto una caída merece una llamada."],
+        ["Qué se enseña cuando el objetivo es una estimación", "Hoy se marca con «~». La alternativa es no enseñar objetivo ahí. Las dos son defendibles."],
+        ["Quién publica un corte", "El cuadre ya existe; quién tiene el botón es una decisión de proceso."]
+      ]
+    }
+  ],
+
+  "decisiones": [
+    ["No hay cliente, ni proyecto, ni persona", "Once identificadores, de la unidad L3-L7 a la industria. Por eso el detalle de unas horas para en la industria."],
+    ["Solo PTD y QTD", "YTD no existe en los ficheros: FY27 empezó el 1/09, así que hoy sería igual a QTD."],
+    ["El objetivo oficial solo existe para Iberia y cada servicio (L3)", "Filtrando por país o bajando a L4 se usa un objetivo estimado, marcado con «~». Nunca se presenta como si fuera el oficial."],
+    ["La ausencia va fuera de la base de horas", "Es capacidad que ese periodo no existió, no un trozo del 100 % como el banquillo. Se mueve muchísimo —26,9 % en el 15/11 frente al 8,4 % en el 31/10—, y comparar dos quincenas sin verla engaña."],
+    ["«Capacidad sin asignar» es un proxy", "Horas de suspendido y sin asignar traducidas a personas a tiempo completo (617 en el 15/11, bajando desde 857 en el 15/09); incluye suspendidos, no solo gente disponible."],
+    ["Déficit bruto y neto, los dos correctos", "El neto dice cómo va el perímetro; el bruto, a cuántos equipos hay que ir a ver. En el 15/11, −5.637 h por debajo y +1.816 h por encima."],
+    ["Dos unidades no se publican", "No se listan ni se nombran en ninguna vista. Sus horas siguen dentro de los totales de Iberia, para que reconcilien con el informe oficial."]
+  ],
+
+  "dudas": [
+    ["Los umbrales de alerta", "Los que hay son provisionales: nadie ha decidido a partir de cuántos puntos o cuántas horas un nodo merece una alerta. Es una decisión de negocio."],
+    ["El objetivo cuando filtras", "Donde no hay objetivo oficial se enseña una estimación con «~». ¿Es aceptable, o prefieres que ahí no se enseñe objetivo?"],
+    ["El cliente", "Para bajar a cliente haría falta pedir otro extracto. ¿Merece la pena?"],
+    ["La ausencia", "Se enseña aparte porque está fuera de la base de horas. ¿Se entiende así, o genera más dudas de las que resuelve?"]
+  ]
+}

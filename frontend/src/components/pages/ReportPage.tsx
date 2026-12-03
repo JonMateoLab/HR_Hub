@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { EvolutionChart } from "@/components/charts/EvolutionChart";
+import { LevelProfile } from "@/components/charts/LevelProfile";
 import { rowColumns } from "@/components/tables/rowColumns";
 import { CategoryBar } from "@/components/ui/CategoryBar";
 import { EmptyState } from "@/components/ui/Controls";
@@ -13,21 +14,26 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { KpiHero, KpiTile, Line } from "@/components/ui/KpiTile";
 import { PageHeader, Section } from "@/components/ui/PageHeader";
 import { PageSkeleton } from "@/components/ui/Skeleton";
-import { useCut } from "@/lib/cut";
+import { SidePanel } from "@/components/ui/SidePanel";
+import { CLAVES_DETALLE, PerimetroChips, PerimetroFiltros } from "@/components/shell/Perimetro";
+import { PERIMETER_KEYS, useCut } from "@/lib/cut";
 import { fte, kusd, longDate, pct, PERIOD_LABEL } from "@/lib/format";
 import type { Period, ReportView, Row } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 const isTotal = (r: Row) => r.label.startsWith("Total ");
 
-/** The home page: the executive summary of the monthly e-mail, for all Iberia or for one country / Org Unit L3. */
+/**
+ * La portada del área: el resumen ejecutivo del correo mensual, sobre el PERÍMETRO COMPARTIDO (ADR-0050).
+ *
+ * Antes esta pantalla tenía sus propios filtros —país y Org Unit L3— y su propia forma de escribirlos, así que venir
+ * de Foco significaba volver a Iberia entera. Ahora lee el mismo perímetro que las demás y lo manda tal cual.
+ */
 export function ReportPage() {
   const cut = useCut();
   const search = useSearchParams();
-  const pathname = usePathname();
-  const country = search.get("country");
-  const l3 = search.get("l3");
-  const state = useApi<ReportView>("/api/cargable/report", { ...cut.query, country, l3 });
+  const perimetro = Object.fromEntries(PERIMETER_KEYS.map((k) => [k, search.get(k)]));
+  const state = useApi<ReportView>("/api/cargable/report", { ...cut.query, ...perimetro });
 
   // keep the last good answer on screen while a new one loads, so the filters never disappear under the user's hand
   const [kept, setKept] = useState<ReportView | null>(null);
@@ -37,25 +43,15 @@ export function ReportPage() {
   const data = state.data ?? kept;
   const busy = state.loading && data !== null;
 
-  /** URL of this page with one filter changed (and the period and cut kept). */
-  const withFilter = (key: "country" | "l3", value: string | null) => {
-    const p = new URLSearchParams(search.toString());
-    if (value) p.set(key, value);
-    else p.delete(key);
-    return `${pathname}?${p.toString()}`;
-  };
-  const clearHref = (() => {
-    const p = new URLSearchParams(search.toString());
-    p.delete("country");
-    p.delete("l3");
-    return `${pathname}?${p.toString()}`;
-  })();
-
   if (state.error && state.error.status !== 404) return <ErrorState error={state.error} onRetry={state.reload} />;
   if (data === null && !state.error) return <PageSkeleton />;
 
   const noData = state.error?.status === 404;
-  const options = data?.filters.options ?? { countries: [], l3: [] };
+  const chips = data?.filters.chips ?? [];
+  const path = data?.filters.path ?? "";
+  // Un recorte por país, nivel o cualquier detalle hace que el enlace a «dónde están esas horas» mienta sobre el
+  // perímetro (esa pantalla solo entiende el nodo del árbol), así que con un detalle puesto no se ofrece.
+  const soloNodo = CLAVES_DETALLE.every((k) => !search.get(k));
   const period = cut.period;
 
   return (
@@ -69,15 +65,27 @@ export function ReportPage() {
         }
       />
 
-      <FilterBar
-        countries={options.countries}
-        services={options.l3}
-        country={country}
-        l3={l3}
-        onChange={(key, v) => cut.update({ [key]: v })}
-        onClear={() => cut.update({ country: null, l3: null })}
-        clearHref={clearHref}
-      />
+      {/* El perímetro vive en el lateral y es el MISMO que el de Foco: las mismas piezas, los mismos nombres y el
+          mismo sitio, para que cambiar de sección no sea cambiar de perímetro. */}
+      <SidePanel>
+        <div className="space-y-5 border-t border-hairline pt-4">
+          <section aria-label="Filtros activos">
+            <p className="eyebrow mb-2">Estás mirando</p>
+            <PerimetroChips chips={chips} ruta="/" />
+            {chips.length > 0 ? (
+              <p className="mt-2">
+                <Link href={cut.href("/", Object.fromEntries(PERIMETER_KEYS.map((k) => [k, null])))} className="text-caption text-muted underline decoration-hairline underline-offset-4 hover:text-ink">
+                  Volver al total
+                </Link>
+              </p>
+            ) : null}
+          </section>
+          <section aria-label="Filtros" className="border-t border-hairline pt-4">
+            <p className="eyebrow mb-2">Filtrar por</p>
+            <PerimetroFiltros options={data?.filters.options ?? {}} />
+          </section>
+        </div>
+      </SidePanel>
 
       {noData || !data ? (
         <EmptyState
@@ -90,7 +98,13 @@ export function ReportPage() {
 
           <Section title={`Tiempo no cargable (${period}) · ${data.label}`}>
             <div className="rounded-2xl border border-hairline bg-surface p-5 shadow-card">
-              <CategoryBar categories={data.headline[period].categories} scaleMax={0.2} />
+              {/* El split de horas sigue un nodo del árbol, no un país: con filtro de país el enlace mentiría sobre el
+                  perímetro, así que no se ofrece. */}
+              <CategoryBar
+                categories={data.headline[period].categories}
+                scaleMax={0.2}
+                hrefFor={soloNodo ? (key) => cut.href("/horas", { cat: key }) : undefined}
+              />
             </div>
           </Section>
 
@@ -109,7 +123,7 @@ export function ReportPage() {
           </Section>
 
           <Section title={`${data.main.title} · ${PERIOD_LABEL[period]}`}>
-            {l3 ? <p className="mb-3 text-body text-muted">Org Unit L4 dentro de {l3}. «(directos)» son las personas asignadas al propio servicio.</p> : null}
+            {path ? <p className="mb-3 text-body text-muted">Lo que cuelga de {path}. «(directos)» son las personas asignadas al propio nodo, y por eso no heredan su objetivo oficial.</p> : null}
             <DataTable
               caption={data.main.title}
               rows={data.main.rows}
@@ -117,13 +131,15 @@ export function ReportPage() {
               rowKey={(r) => r.label}
               initialSort={{ key: "fte", dir: "desc" }}
               columns={rowColumns({
-                firstHeader: data.main.kind === "l4" ? "Org Unit L4" : "Servicio (Org Unit L3)",
+                firstHeader: path ? "Unidad" : "Servicio (Org Unit L3)",
                 period,
+                // Cada fila lleva su ruta en el árbol, así que entrar en ella es poner el perímetro ahí: el mismo
+                // gesto que en Foco y el mismo enlace. Los «(directos)» no son un nodo, así que no se enlazan.
                 first: (r) =>
-                  isTotal(r) || data.main.kind === "l4" ? (
+                  isTotal(r) || !r.path ? (
                     <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>
                   ) : (
-                    <FilterLink href={withFilter("l3", r.label)} title={`Filtrar por ${r.label}`}>
+                    <FilterLink href={cut.href("/", { path: r.path })} title={`Entrar en ${r.label}`}>
                       {r.label}
                     </FilterLink>
                   ),
@@ -132,14 +148,14 @@ export function ReportPage() {
           </Section>
 
           <Section title={`${data.levels.title} · ${PERIOD_LABEL[period]}`}>
+            <LevelProfile rows={data.levels.rows} />
             <DataTable
-              caption="Nivel de gestión"
+              caption="Management Level Group"
               rows={data.levels.rows}
               total={data.levels.total}
               rowKey={(r) => r.label}
-              initialSort={{ key: "fte", dir: "desc" }}
               columns={rowColumns({
-                firstHeader: "Nivel",
+                firstHeader: "Management Level Group",
                 period,
                 first: (r) => <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>,
               })}
@@ -147,7 +163,7 @@ export function ReportPage() {
           </Section>
 
           <Section title={`${data.countries.title} · ${PERIOD_LABEL[period]}`}>
-            {country ? <p className="mb-3 text-body text-muted">Todos los países de la selección; filtrado por {country}.</p> : null}
+            {data.countries.ignores ? <p className="mb-3 text-body text-muted">Todos los países del perímetro: esta tabla es donde se elige país, así que no aplica ese filtro.</p> : null}
             <DataTable
               caption="País"
               rows={data.countries.rows}
@@ -161,7 +177,7 @@ export function ReportPage() {
                   isTotal(r) || r.label.startsWith("(") ? (
                     <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>
                   ) : (
-                    <FilterLink href={withFilter("country", r.label)} title={`Filtrar por ${r.label}`}>
+                    <FilterLink href={cut.href("/", { country: r.label })} title={`Filtrar por ${r.label}`}>
                       {r.label}
                     </FilterLink>
                   ),
@@ -196,71 +212,11 @@ function FilterLink({ href, title, children }: { href: string; title: string; ch
   );
 }
 
-function FilterBar({
-  countries,
-  services,
-  country,
-  l3,
-  onChange,
-  onClear,
-  clearHref,
-}: {
-  countries: string[];
-  services: string[];
-  country: string | null;
-  l3: string | null;
-  onChange: (key: "country" | "l3", value: string | null) => void;
-  onClear: () => void;
-  clearHref: string;
-}) {
-  return (
-    <div role="group" aria-label="Filtros" className="mb-6 flex flex-wrap items-end gap-4 rounded-2xl border border-hairline bg-surface px-5 py-4 shadow-card">
-      <Select label="País" allLabel="Todos los países" value={country} options={countries} onChange={(v) => onChange("country", v)} />
-      <Select label="Org Unit L3" allLabel="Todos los servicios" value={l3} options={services} onChange={(v) => onChange("l3", v)} />
-      {country || l3 ? (
-        <a
-          href={clearHref}
-          onClick={(e) => {
-            e.preventDefault();
-            onClear();
-          }}
-          className="inline-flex h-9 items-center rounded-md border border-border bg-surface px-3 text-body font-medium text-ink hover:bg-sunken"
-        >
-          Quitar filtros
-        </a>
-      ) : null}
-    </div>
-  );
-}
-
-function Select({ label, allLabel, value, options, onChange }: { label: string; allLabel: string; value: string | null; options: string[]; onChange: (v: string | null) => void }) {
-  const known = value === null || options.includes(value);
-  return (
-    <label className="flex flex-col gap-1 text-caption text-muted">
-      {label}
-      <select
-        aria-label={label}
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value || null)}
-        className="h-9 min-w-48 rounded-md border border-border bg-surface px-2 text-body text-ink"
-      >
-        <option value="">{allLabel}</option>
-        {known ? null : <option value={value ?? ""}>{value}</option>}
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 function Headline({ data, period }: { data: ReportView; period: Period }) {
   const ptd = data.headline.PTD;
   const qtd = data.headline.QTD;
   const head = data.headline[period];
-  const split = data.filters.country ? null : data.countries.rows.filter((r) => (r.fte_share ?? 0) >= 0.0005 && !r.label.startsWith("("));
+  const split = data.filters.details.country ? null : data.countries.rows.filter((r) => (r.fte_share ?? 0) >= 0.0005 && !r.label.startsWith("("));
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <HeroFor row={ptd} period="PTD" active={period === "PTD"} />

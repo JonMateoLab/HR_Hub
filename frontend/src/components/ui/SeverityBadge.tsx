@@ -42,7 +42,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   return (
     <span
       data-testid="severity-badge"
-      className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide ${STYLE[severity]}`}
+      className={`pill pill-state px-1.5 font-semibold tracking-wide ${STYLE[severity]}`}
     >
       <SeverityIcon severity={severity} />
       {severity}

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.cargable import report, views
+from app.cargable import perimeter, report, views
 
 
 @pytest.fixture(scope="module")
@@ -20,9 +20,16 @@ def cur(loads):
     return next(ld for ld in loads if ld.manifest["as_of"][0] == "2026-11-15")
 
 
+def _sin_clave(fila):
+    """La fila sin lo que la identifica: `l3` en las vistas, `path` / `direct` en el Resumen (ADR-0050)."""
+    return {k: v for k, v in fila.items() if k not in ("l3", "l4", "path", "direct")}
+
+
 def test_no_filter_matches_the_service_view_and_the_summary(cur, loads):
     r = report.report(cur, loads, "PTD")
-    assert r["main"]["rows"] == views.by_service(cur, "PTD")["rows"]
+    # Cifra a cifra, las mismas filas que la vista de servicios: el perimetro cambia COMO se identifica una fila
+    # (su ruta en el arbol en vez de la columna `l3`), nunca lo que vale.
+    assert [_sin_clave(x) for x in r["main"]["rows"]] == [_sin_clave(x) for x in views.by_service(cur, "PTD")["rows"]]
     assert r["headline"]["PTD"] == views.summary(cur, "PTD")["total"]
     assert r["trend"]["points"][-1]["chg"] == pytest.approx(r["headline"]["PTD"]["chg"])
 
@@ -35,34 +42,34 @@ def test_the_country_table_matches_the_official_report(cur, loads):
 
 def test_filtering_one_country_gives_its_official_headline(cur, loads):
     for name, fte, chg in (("Spain", 8831, 0.854), ("Portugal", 970, 0.877)):
-        h = report.report(cur, loads, "PTD", country=name)["headline"]["PTD"]
+        h = report.report(cur, loads, "PTD", None, {"country": name})["headline"]["PTD"]
         assert h["fte"] == pytest.approx(fte, abs=0.6) and h["chg"] == pytest.approx(chg, abs=0.0006) and h["goal_source"] == "dynamic", name
 
 
-def test_a_service_lists_its_l4_and_matches_the_service_row(cur, loads):
-    r = report.report(cur, loads, "PTD", l3="Digital Core")
+def test_a_service_lists_its_children_and_matches_the_service_row(cur, loads):
+    r = report.report(cur, loads, "PTD", "Digital Core")
     svc = next(x for x in views.by_service(cur, "PTD")["rows"] if x["label"] == "Digital Core")
-    assert r["main"]["kind"] == "l4" and r["main"]["title"] == "Org Unit L4 de Digital Core" and len(r["main"]["rows"]) > 5
+    assert r["main"]["kind"] == "node" and r["main"]["title"] == "Dentro de Digital Core" and len(r["main"]["rows"]) > 5
     assert r["headline"]["PTD"]["chg"] == pytest.approx(svc["chg"]) and r["headline"]["PTD"]["goal"] == pytest.approx(svc["goal"])
     assert sum(x["fte"] for x in r["main"]["rows"]) == pytest.approx(svc["fte"])  # the L4 add up to the service
 
 
 def test_countries_partition_every_service(cur, loads):
-    for l3 in report.options(cur)["l3"]:
-        r = report.report(cur, loads, "PTD", l3=l3)
+    for l3 in perimeter.options(cur, "PTD", None, perimeter.normalize(None))["l3"]:
+        r = report.report(cur, loads, "PTD", l3)
         assert sum(x["fte"] for x in r["countries"]["rows"]) == pytest.approx(r["headline"]["PTD"]["fte"]), l3
 
 
 def test_both_filters_and_the_trend_over_the_five_cuts(cur, loads):
-    r = report.report(cur, loads, "PTD", country="Portugal", l3="Digital Core")
+    r = report.report(cur, loads, "PTD", "Digital Core", {"country": "Portugal"})
     assert r["label"] == "Digital Core · Portugal" and 500 < r["headline"]["PTD"]["fte"] < 560
     assert [p["as_of"] for p in r["trend"]["points"]][0] == "2026-09-15" and len(r["trend"]["points"]) == 5
     assert all(p["chg"] is not None for p in r["trend"]["points"])
 
 
 def test_a_combination_with_no_data_is_refused_clearly(cur, loads):
-    with pytest.raises(views.UnknownNode, match="No data"):
-        report.report(cur, loads, "PTD", country="Andorra", l3="Song")
+    with pytest.raises(views.UnknownNode, match="Sin filas"):
+        report.report(cur, loads, "PTD", "Song", {"country": "Andorra"})
 
 
 def test_commercial_and_strategy_never_appear(cur, loads):

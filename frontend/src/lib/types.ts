@@ -30,6 +30,12 @@ export interface Row {
   var_prev_pp: number | null;
   var_prev_pp_exact: number | null;
   categories: Categories;
+  /** El mismo reparto en el periodo ANTERIOR (estimado): de qué se mueve el cargable dentro del propio corte. */
+  prev_categories: Categories;
+  /** Ausencia sobre las horas disponibles. Está FUERA de la base, así que no es un trozo del 100 % como las demás. */
+  absence_pct: number | null;
+  /** Horas de S&U traducidas a personas a tiempo completo del periodo: capacidad disponible sin asignar. */
+  bench_fte: number | null;
   // tree rows
   path?: string;
   has_children?: boolean;
@@ -92,6 +98,35 @@ export interface Evidence {
   period: Period;
 }
 
+/** Una fila del split de horas: sus horas de la categoría, su peso dentro de la fila y su parte del nodo. */
+export interface HoursRow {
+  label: string;
+  hours: number;
+  /** Esas horas sobre las horas disponibles de ESTA fila: quién tiene más peso de la categoría. */
+  pct: number | null;
+  /** Qué parte de las horas del nodo se concentra aquí. Null cuando el nodo no tiene horas de esa categoría. */
+  share: number | null;
+  std_hrs: number | null;
+  fte: number;
+  chg: number | null;
+  path?: string;
+  direct?: boolean;
+  filter_key?: string;
+  filter_value?: string;
+}
+
+/** Dónde están las horas de UNA categoría no cargable, por todas las dimensiones a la vez y corte a corte. */
+export interface HoursSplit extends Meta {
+  category: { key: string; label: string; outside_base: boolean };
+  path: string;
+  scope_label: string;
+  node: HoursRow & { goal: number | null; goal_source: GoalSource; var_pp: number | null; bench_fte: number | null };
+  cuts: { as_of: string; hours: number | null; pct: number | null; chg: number | null; std_hrs: number | null }[];
+  by: { key: BreakdownKey; label: string; rows: HoursRow[] }[];
+  /** Hasta dónde llega el dato: el extracto no trae cliente, proyecto ni persona. */
+  deepest: string;
+}
+
 export interface FocusChip {
   key: string;
   label: string;
@@ -118,12 +153,163 @@ export interface FocusView extends Meta {
   coverage: { fte: number; fte_total: number; share: number | null; scope_label: string };
   node: FocusRow;
   rows: FocusRow[];
+  /** La ficha de una unidad: cuando se mira la organización, su Management Level Group viaja al lado. */
+  secondary: { by: BreakdownKey; by_label: string; rows: FocusRow[] } | null;
+  /** Lo que el lateral puede ofrecer en cada filtro: los valores que siguen existiendo con los demás puestos. */
+  options: { l3: string[] } & Partial<Record<DimensionKey | "level", string[]>>;
   rankings: {
     order: string[];
     labels: Record<string, string>;
     top: Record<string, string[]>;
     /** False when the three measures disagree on who is worst: the page must say so. */
     agree: boolean;
+  };
+  /** Con qué comparar el reparto de horas de una fila: el mismo reparto en el total de Iberia. */
+  reference: { label: string; chg: number | null; categories: Categories; absence_pct: number | null; bench_fte: number | null };
+  /** Déficit BRUTO frente a NETO del desglose: cuánto del problema tapan las filas que van por encima. */
+  spread: {
+    deficit_hrs: number;
+    surplus_hrs: number;
+    net_hrs: number;
+    offset_share: number | null;
+    rows_below: number;
+    rows_above: number;
+    rows_without_goal: number;
+  };
+}
+
+/* --- Análisis entre cortes: lo que una sola foto no dice --- */
+
+/** Lo que ese nodo se mueve de un corte al siguiente. `within_noise` = el último salto no es excepcional para él. */
+export interface Noise {
+  sigma_pp: number | null;
+  last_step_pp: number | null;
+  within_noise: boolean | null;
+  cuts?: number;
+}
+
+export interface Trend {
+  change_pp: number | null;
+  label: "mejora" | "empeora" | "estable" | null;
+}
+
+export interface ChronicityPoint {
+  as_of: string | null;
+  var_pp: number | null;
+  chg: number | null;
+  goal: number | null;
+  deficit_hrs: number | null;
+  fte: number | null;
+}
+
+export interface ChronicityRow {
+  path: string;
+  label: string;
+  depth: number;
+  fte: number | null;
+  chg: number | null;
+  goal: number | null;
+  goal_source: GoalSource;
+  var_pp: number | null;
+  deficit_hrs: number | null;
+  mon_var_kusd: number | null;
+  cuts_present: number;
+  cuts_below: number;
+  worst_pp: number | null;
+  mean_pp: number | null;
+  chronic: boolean;
+  new: boolean;
+  trend: Trend;
+  noise: Noise;
+  series: ChronicityPoint[];
+}
+
+export interface MixRow {
+  label: string;
+  rate_pp: number;
+  mix_pp: number;
+  total_pp: number;
+  chg: number;
+  prev_chg: number;
+  chg_change_pp: number;
+  weight: number;
+  prev_weight: number;
+  weight_change_pp: number;
+  fte: number | null;
+  prev_fte: number | null;
+}
+
+export interface MisleadingRow {
+  label: string;
+  path: string;
+  fte: number | null;
+  chg: number | null;
+  goal: number | null;
+  goal_source: GoalSource;
+  var_pp: number | null;
+  deficit_hrs: number | null;
+  /** El agregado está en objetivo: lo que pasa dentro no se ve desde fuera. */
+  looks_fine: boolean;
+  /** Déficit BRUTO de sus hijas por debajo: el trabajo que hay dentro, sin compensar. */
+  hidden_hrs: number;
+  children_below: number;
+  children: number;
+  worst_child: {
+    label: string;
+    path: string;
+    var_pp: number | null;
+    deficit_hrs: number | null;
+    fte: number | null;
+    chg: number | null;
+    goal: number | null;
+  };
+}
+
+export interface PriorityRow extends Omit<ChronicityRow, "series" | "noise" | "worst_pp" | "mean_pp"> {
+  /** `déficit × cortes por debajo ÷ cortes`: las horas que faltan, descontadas si el problema es de un corte suelto. */
+  persistent_hrs: number;
+  cuts_below_share: number;
+  bench_fte: number | null;
+  absence_pct: number | null;
+  category: { category: CategoryKey; diff_pp: number; pct: number; ref_pct: number | null } | null;
+}
+
+export interface Analysis {
+  period: Period;
+  cuts: (string | null)[];
+  chronicity: {
+    period: Period;
+    cuts: (string | null)[];
+    below_pp: number;
+    min_fte: number;
+    rows: ChronicityRow[];
+    summary: { nodes: number; chronic: number; new: number; improving: number; worsening: number };
+  };
+  mix:
+    | { period: Period; available: false; reason: string }
+    | {
+        period: Period;
+        available: true;
+        as_of: string | null;
+        prev_as_of: string | null;
+        chg: number | null;
+        prev_chg: number | null;
+        change_pp: number;
+        rate_pp: number;
+        mix_pp: number;
+        /** Lo que no cuadra (unidades que entran o salen): se declara, nunca se reparte. */
+        residual_pp: number;
+        driver: "tasa" | "mix";
+        rows: MixRow[];
+      };
+  misleading: { period: Period; as_of?: string | null; min_fte?: number; rows: MisleadingRow[] };
+  priorities: {
+    period: Period;
+    as_of: string | null;
+    criterion: string;
+    criterion_label: string;
+    rows: PriorityRow[];
+    total_nodes: number;
   };
 }
 
@@ -307,6 +493,8 @@ export interface BusinessAlert {
     top_children: Contributor[];
     category: { category: string; pct: number; ref_pct: number | null; diff_pp: number } | null;
   };
+  /** Cuánto se mueve ESTE nodo por corte. No cambia el umbral: dice si el salto es excepcional para él. */
+  noise: Noise | null;
   cause_prev: {
     prev_as_of: string;
     prev_chg: number;
@@ -385,11 +573,13 @@ export interface QualityReport {
   dq: { summary: { fail: number; warn: number; ok: number }; checks: IngestCheck[] };
 }
 
-/** GET /api/cargable/report: the home page for one selection of Iberia (all, a country, an Org Unit L3, or both). */
+/** GET /api/cargable/report: la portada del área sobre el perímetro compartido (ADR-0050). */
 export interface ReportTable {
   title: string;
   rows: Row[];
   total: Row;
+  /** La dimensión cuyo filtro esta tabla ignora, porque es donde se elige (`null` si no hay ninguno puesto). */
+  ignores?: string | null;
 }
 
 export interface ReportPoint {
@@ -414,11 +604,17 @@ export interface ReportView {
   load_id: string;
   period: Period;
   as_of: string | null;
-  filters: { country: string | null; l3: string | null; options: { countries: string[]; l3: string[] } };
+  /** El perímetro compartido: el nodo del árbol, los cinco detalles, las piezas con su aspa y lo que aún se puede elegir. */
+  filters: {
+    path: string;
+    details: Record<string, string | null>;
+    chips: { key: string; label: string; value: string; remove_to?: string | null }[];
+    options: Record<string, string[]>;
+  };
   label: string;
   headline: Record<Period, Row>;
-  /** Org Unit L3 rows, or the L4 of the chosen L3. */
-  main: ReportTable & { kind: "l3" | "l4" };
+  /** Las unidades que cuelgan del perímetro: los servicios en la raíz, y los hijos del nodo dentro de uno. */
+  main: ReportTable & { kind: "node" };
   levels: ReportTable;
   countries: ReportTable;
   trend: { period: Period; points: ReportPoint[] };

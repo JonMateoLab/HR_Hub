@@ -18,12 +18,9 @@ import { PageSkeleton } from "@/components/ui/Skeleton";
 import { useCut } from "@/lib/cut";
 import { filterHref, useFilters, type OrgKey } from "@/lib/filters";
 import { fte, kusd, longDate, pct, PERIOD_LABEL } from "@/lib/format";
+import { isNotANode, isTotal, ORG_UNIT_NAME } from "@/lib/rows";
 import type { Period, ReportView, Row } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
-
-const isTotal = (r: Row) => r.label.startsWith("Total ");
-
-const LEVEL_NAME: Record<"l3" | "l4" | "l5" | "l6" | "l7", string> = { l3: "Org Unit L3", l4: "Org Unit L4", l5: "Org Unit L5", l6: "Org Unit L6", l7: "Org Unit L7" };
 
 /** The home page: the executive summary of the monthly e-mail, for all Iberia or for one country / Org Unit L3. */
 export function ReportPage() {
@@ -108,14 +105,14 @@ export function ReportPage() {
           <Section title={`${data.main.title} · ${PERIOD_LABEL[period]}`}>
             {data.main.leaf ? (
               <p className="mb-3 text-body text-muted">
-                {data.main.selected} has no {LEVEL_NAME[data.main.below as keyof typeof LEVEL_NAME]} below it: its {fte(data.head.fte).text} people are assigned to it directly. The table
-                shows it (highlighted) among the other {LEVEL_NAME[data.main.kind]} of the same parent; click one to filter by it.
+                {data.main.selected} has no {ORG_UNIT_NAME[data.main.below ?? ""]} below it: its {fte(data.head.fte).text} people are assigned to it directly. The table
+                shows it (highlighted) among the other {ORG_UNIT_NAME[data.main.kind]} of the same parent; click one to filter by it.
               </p>
             ) : deepest && data.main.kind === "l3" ? (
               <p className="mb-3 text-body text-muted">Services (Org Unit L3) that contain {org.l4}. Click one to see {org.l4} inside that service.</p>
             ) : deepest ? (
               <p className="mb-3 text-body text-muted">
-                {LEVEL_NAME[data.main.kind]} within {data.label.split(" · ")[0]}. The direct row is the people assigned to {org[deepest]} itself. Click a row to filter by it.
+                {ORG_UNIT_NAME[data.main.kind]} within {data.label.split(" · ")[0]}. The direct row is the people assigned to {org[deepest]} itself. Click a row to filter by it.
               </p>
             ) : null}
             <DataTable
@@ -125,15 +122,15 @@ export function ReportPage() {
               rowKey={(r) => r.label}
               initialSort={{ key: "fte", dir: "desc" }}
               columns={rowColumns({
-                firstHeader: data.main.kind === "l3" ? "Service (Org Unit L3)" : LEVEL_NAME[data.main.kind],
+                firstHeader: data.main.kind === "l3" ? "Service (Org Unit L3)" : (ORG_UNIT_NAME[data.main.kind] ?? "Org Unit"),
                 period,
                 first: (r) =>
                   data.main.leaf && r.label === data.main.selected ? (
                     <span className="font-semibold text-accent">
                       {r.label} <span className="text-caption font-normal text-muted">(selected)</span>
                     </span>
-                  ) : isTotal(r) || r.label.startsWith("(") || data.main.kind === "l7" ? (
-                    <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>
+                  ) : isTotal(r.label) || isNotANode(r.label) || data.main.kind === "l7" ? (
+                    <span className={isTotal(r.label) ? "font-semibold" : undefined}>{r.label}</span>
                   ) : (
                     // a row filters by its own level; the services of an L4 chosen on its own keep that L4
                     <FilterLink href={withFilter(data.main.kind as OrgKey, r.label, data.main.kind === "l3")} title={`Filter by ${r.label}`}>
@@ -161,8 +158,8 @@ export function ReportPage() {
                 firstHeader: "Management Level Group",
                 period,
                 first: (r) =>
-                  isTotal(r) || r.label.startsWith("(") ? (
-                    <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>
+                  isTotal(r.label) || isNotANode(r.label) ? (
+                    <span className={isTotal(r.label) ? "font-semibold" : undefined}>{r.label}</span>
                   ) : (
                     // el escalafón no se queda en una fila muerta: lleva a Foco con ese nivel puesto (el filtro viaja)
                     <FilterLink href={levelHref(r.label)} title={`Open ${r.label} in Focus`}>
@@ -185,8 +182,8 @@ export function ReportPage() {
                 firstHeader: "Country",
                 period,
                 first: (r) =>
-                  isTotal(r) || r.label.startsWith("(") ? (
-                    <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>
+                  isTotal(r.label) || isNotANode(r.label) ? (
+                    <span className={isTotal(r.label) ? "font-semibold" : undefined}>{r.label}</span>
                   ) : (
                     <FilterLink href={withFilter("country", r.label)} title={`Filter by ${r.label}`}>
                       {r.label}
@@ -236,9 +233,9 @@ function Headline({ data, period }: { data: ReportView; period: Period }) {
   const head = data.head;
   // the tiles: the two periods of the extract and, when it is what is being read, the chained year to date
   const shown = (["PTD", "QTD", "YTD"] as const).filter((p): p is Period => Boolean(data.headline[p]));
-  const split = data.filters.country ? null : data.countries.rows.filter((r) => (r.fte_share ?? 0) >= 0.0005 && !r.label.startsWith("("));
+  const split = data.filters.country ? null : data.countries.rows.filter((r) => (r.fte_share ?? 0) >= 0.0005 && !isNotANode(r.label));
   // the country break-down belongs to the period being read: it is the one the rest of the page is about
-  const countries = data.countries.rows.filter((r) => !isTotal(r) && !r.label.startsWith("(") && (r.fte_share ?? 0) >= 0.0005);
+  const countries = data.countries.rows.filter((r) => !isTotal(r.label) && !isNotANode(r.label) && (r.fte_share ?? 0) >= 0.0005);
   const others = shown.filter((p) => p !== period);
   return (
     <div className="space-y-4">

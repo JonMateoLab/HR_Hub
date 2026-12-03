@@ -14,11 +14,10 @@ import { PeriodNote } from "@/components/ui/PeriodNote";
 import { useCut } from "@/lib/cut";
 import { isLadder, rowFilterHref, useFilters } from "@/lib/filters";
 import { fte, hours, kusd, longDate, pct, pp, PERIOD_LABEL } from "@/lib/format";
+import { isTotal, ORG_UNIT_NAME } from "@/lib/rows";
 import type { FocusRank, FocusRow, FocusView } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
-const isTotal = (r: { label: string }) => r.label.startsWith("Total ");
-const LEVEL_NAME: Record<string, string> = { l3: "Org Unit L3", l4: "Org Unit L4", l5: "Org Unit L5", l6: "Org Unit L6", l7: "Org Unit L7" };
 
 /** A deficit in hours column: how many hours are missing against the target (not how many points). */
 function deficitColumn(): Column<FocusRow> {
@@ -61,14 +60,14 @@ export function FocusPage() {
         };
         const t = d.table;
         const tableColumns: Column<FocusRow>[] = rowColumns({
-          firstHeader: t.kind === "org" ? "Org Unit" : (LEVEL_NAME[t.kind] ?? d.tabs.find((x) => x.key === t.kind)?.label ?? "Row"),
+          firstHeader: t.kind === "org" ? "Org Unit" : (ORG_UNIT_NAME[t.kind] ?? d.tabs.find((x) => x.key === t.kind)?.label ?? "Row"),
           period,
           first: (r) =>
             t.leaf && r.label === t.selected ? (
               <span className="font-semibold text-accent">
                 {r.label} <span className="text-caption font-normal text-muted">(selected)</span>
               </span>
-            ) : isTotal(r) ? (
+            ) : isTotal(r.label) ? (
               <span className="font-semibold">{r.label}</span>
             ) : (
               link(t.kind, r.label)
@@ -78,7 +77,7 @@ export function FocusPage() {
         const levelColumns: Column<FocusRow>[] = rowColumns({
           firstHeader: "Management Level Group",
           period,
-          first: (r) => (isTotal(r) ? <span className="font-semibold">{r.label}</span> : link("level", r.label)),
+          first: (r) => (isTotal(r.label) ? <span className="font-semibold">{r.label}</span> : link("level", r.label)),
         });
         levelColumns.splice(5, 0, deficitColumn());
         const label = d.label === "Iberia" ? "Total Iberia" : d.label;
@@ -152,8 +151,8 @@ export function FocusPage() {
               />
               {t.leaf ? (
                 <p className="mb-3 text-body text-muted">
-                  {t.selected} has no {LEVEL_NAME[t.below ?? "l7"]} below it: its {fte(d.headline.fte).text} people are assigned to it directly. The table shows it (highlighted) among the
-                  other {LEVEL_NAME[t.kind]} of the same parent; click one to filter by it.
+                  {t.selected} has no {ORG_UNIT_NAME[t.below ?? "l7"]} below it: its {fte(d.headline.fte).text} people are assigned to it directly. The table shows it (highlighted) among the
+                  other {ORG_UNIT_NAME[t.kind]} of the same parent; click one to filter by it.
                 </p>
               ) : null}
               <DataTable

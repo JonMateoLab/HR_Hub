@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { fte, pct, pp } from "@/lib/format";
+import { isNotANode, isTotal } from "@/lib/rows";
 import type { Row } from "@/lib/types";
 
 /**
@@ -13,7 +14,7 @@ import type { Row } from "@/lib/types";
 export function LevelProfile({ rows, hrefFor, linkTitle = (label) => `Open ${label}` }: { rows: Row[]; hrefFor?: (label: string) => string | null; linkTitle?: (label: string) => string }) {
   // el escalafon llega del servidor por senioridad (`views.sort_rows`, ADR-0045) y aqui no se reordena: una tabla de
   // niveles escrita en el cliente es una clasificacion inventada que acaba discrepando de la del dato
-  const items = rows.filter((r) => !r.label.startsWith("(") && !r.label.startsWith("Total ") && (r.fte ?? 0) > 0);
+  const items = rows.filter((r) => !isNotANode(r.label) && !isTotal(r.label) && (r.fte ?? 0) > 0);
   if (items.length === 0) return null;
   const maxFte = Math.max(...items.map((r) => r.fte));
   const devs = items.map((r) => (r.var_pp === null ? 0 : Math.abs(r.var_pp)));

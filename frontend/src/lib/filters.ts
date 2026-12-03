@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { isNotANode, isTotal } from "./rows";
 
 /** The filters of the Chargeability sheets. They live in the URL, so every sheet reads the same selection and every link keeps it. */
 export const ORG = ["l3", "l4", "l5", "l6"] as const;
@@ -69,7 +70,7 @@ export const isLadder = (kind: string | undefined): boolean => LADDER_DIMS.inclu
  *  family, industry) have no filter, and neither do «(direct)», «(no data)» or a total. An L4 chosen on its own lists services:
  *  choosing one adds the L3 and keeps the L4. */
 export function rowFilterHref(pathname: string, search: URLSearchParams | { toString: () => string }, kind: string, label: string): string | null {
-  if (label.startsWith("(") || label.startsWith("Total ")) return null;
+  if (isNotANode(label) || isTotal(label)) return null;
   const key = (FILTER_KEYS as readonly string[]).includes(kind) ? (kind as FilterKey) : null;
   return key ? filterHref(pathname, search, key, label, kind === "l3") : null;
 }

@@ -22,7 +22,6 @@ export function HcShell({ children }: { children: ReactNode }) {
       icon="hc-plan"
       base={BASE}
       nav={NAV}
-      layout="side"
       filters={<HcFilters />}
       carry={HC_FILTER_KEYS}
       footer="Local data: it does not leave this machine. Every figure is calculated by the engine from the ATP export; the plan after the last actual month is a forecast."

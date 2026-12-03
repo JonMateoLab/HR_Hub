@@ -19,7 +19,6 @@ export function AtShell({ children }: { children: ReactNode }) {
       icon="attrition"
       base={BASE}
       nav={NAV}
-      layout="side"
       filters={<AtFilters />}
       carry={AT_FILTER_KEYS}
       footer="Local data: it does not leave this machine. Every figure is calculated by the engine from the HC & Attrition file; no names of people are kept."

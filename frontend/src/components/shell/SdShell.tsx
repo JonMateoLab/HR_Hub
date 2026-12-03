@@ -20,7 +20,6 @@ export function SdShell({ children }: { children: ReactNode }) {
       icon="supply-demand"
       base={BASE}
       nav={NAV}
-      layout="side"
       filters={<SdFilters />}
       carry={SD_FILTER_KEYS}
       footer="Local data: it does not leave this machine. Every figure is calculated by the engine from the monthly Availability and Demand files."

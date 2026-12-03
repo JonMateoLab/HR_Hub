@@ -25,8 +25,8 @@ Dos cosas que solo se ven usando el portal, no leyéndolo:
 
 | Qué | Cómo |
 |---|---|
-| La casa y el área, en la columna | Con `layout="side"` **no hay barra superior**: arriba de la columna van `accenture >` y «← All areas» en una línea, y debajo el bloque del área. Como la columna es pegajosa, en cualquier vista y a cualquier altura se ve qué se está leyendo |
-| El bloque del área se monta una vez | `AreaShell.identity` (icono, nombre y subtítulo) lo usan los dos layouts; `allAreas(className)` y `methodology` igual. Lo que cambia entre layouts es la colocación, nunca el contenido |
+| La casa y el área, en la columna | El armazón **no tiene barra superior**: arriba de la columna van `accenture >` y «← All areas» en una línea, y debajo el bloque del área. Como la columna es pegajosa, en cualquier vista y a cualquier altura se ve qué se está leyendo |
+| Una sola forma | El armazón tenía dos (`layout="top"`, la barra de pestañas clásica, y `layout="side"`): la primera no la usaba ninguna área, así que se quitó con el `controls` que tampoco pasaba nadie. Un solo camino que mantener, y ningún área que elegir |
 | La metodología, al final de la columna | Deja de ser un enlace suelto arriba a la derecha y cierra la columna, debajo de los enlaces a las pantallas. La columna pasa de 14 a 15 rem |
 | Cada escalafón es una puerta | `LevelProfile` acepta `hrefFor` (y `linkTitle`): cada nombre abre **lo mismo que su tabla de debajo**. En el Resumen, Foco con ese nivel puesto; en Foco, el filtro por ese nivel |
 | Cambiar de grupo sigue soltando el career level | El enlace del Resumen (`levelHref`) manda `mgmt_level: null`: las opciones de un CL solo existen dentro de su grupo (ADR-0054) |
@@ -41,8 +41,9 @@ Dos cosas que solo se ven usando el portal, no leyéndolo:
 
 ## Consecuencias
 
-* Las cinco áreas comparten `AreaShell` y todas usan `layout="side"`, así que **todas** ganan lo mismo (comprobado en
-  Chargeability y en Talent Acquisition). El `layout="top"` sigue montado con las mismas piezas por si un área lo pide.
+* Las cinco áreas comparten `AreaShell` y ya no eligen forma, así que **todas** ganan lo mismo (comprobado en
+  Chargeability, HC Plan y Talent Acquisition). Un área que quisiera la barra de pestañas tendría que volver a
+  escribirla; mientras ninguna la pida, no se mantiene de balde.
 * En un portátil de 768 px de alto la columna mide más que la pantalla: tiene scroll propio y el enlace a la
   metodología queda al final de ese scroll. Es el precio de no robarle alto al contenido.
 * En móvil la columna es un bloque encima del contenido y el orden es **marca → pestañas → filtros → metodología**.

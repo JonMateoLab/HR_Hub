@@ -20,7 +20,6 @@ export function TaShell({ children }: { children: ReactNode }) {
       icon="talent-acquisition"
       base={BASE}
       nav={NAV}
-      layout="side"
       filters={<TaFilters />}
       carry={TA_FILTER_KEYS}
       footer="Local data: it does not leave this machine. Every figure is calculated by the engine from the monthly Recruiting file; no names of people are kept."

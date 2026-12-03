@@ -67,7 +67,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       base={BASE}
       nav={NAV}
       keepCut
-      layout="side"
       filters={
         <>
           <Controls />

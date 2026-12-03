@@ -17,7 +17,15 @@ import pandas as pd
 import yaml
 
 from app.cargable.ingest import ORDERED_DIMS, value_rank
-from app.cargable.kpis import CATEGORY_LABELS, aggregate, display_var_pp, with_effective_goal
+from app.cargable.kpis import (
+    CATEGORY_LABELS,
+    aggregate,
+    base_hours,
+    deficit_hours,
+    display_var_pp,
+    impact_pp,
+    with_effective_goal,
+)
 from app.cargable.paths import CONFIG_DIR
 from app.cargable.repo import StoredLoad
 
@@ -123,8 +131,13 @@ def _check_period(period: str) -> str:
     return period
 
 
-def _row(label: str, r: pd.Series, total_fte: float | None = None, **extra: Any) -> dict[str, Any]:
+def _row(label: str, r: pd.Series, total_fte: float | None = None, base_hrs: float | None = None,
+         **extra: Any) -> dict[str, Any]:
+    """One table row. ``base_hrs`` is the whole cut's available hours (``kpis.base_hours``): give it and the row also
+    carries ``deficit_h`` and ``impact_pp``, the additive pair. Leave it out and both are ``None``: an impact without its
+    fixed yardstick would be a different number on every screen."""
     fte = float(r["fte"]) if pd.notna(r["fte"]) else 0.0
+    deficit = deficit_hours(r["chg_hrs"], r["goal"], r["std_hrs"])
     return clean(
         {
             "label": label,
@@ -137,6 +150,9 @@ def _row(label: str, r: pd.Series, total_fte: float | None = None, **extra: Any)
             "goal_source": str(r["goal_source"]),
             "var_pp": r["var_goal_pp_display"],
             "var_pp_exact": r["var_goal_pp"],
+            # hours short of target, and what they cost the WHOLE cut: both add up, unlike var_pp (ADR-0057)
+            "deficit_h": deficit,
+            "impact_pp": impact_pp(deficit, base_hrs),
             "mon_var_kusd": r["mon_var_kusd"],
             # previous period: the source's exact value on service totals and the root, an ESTIMATE elsewhere
             "prev_chg": r["prev_chg"],
@@ -174,21 +190,22 @@ def summary(load: StoredLoad, period: str) -> dict[str, Any]:
     d = f[f["period_type"] == period]
     cats = {lab: {"hours": float(d[c].sum()), "pct": float(d[c].sum() / d["std_hrs"].sum())}
             for c, lab in CATEGORY_LABELS.items()}
-    return clean({**_meta(load, period), "total": _row("Total Iberia", total, float(total["fte"])), "categories": cats,
-                  "dq": _dq_without_hidden_units(load.dq)["summary"]})
+    return clean({**_meta(load, period), "total": _row("Total Iberia", total, float(total["fte"]), base_hours(f, period)),
+                  "categories": cats, "dq": _dq_without_hidden_units(load.dq)["summary"]})
 
 
 def _grouped(load: StoredLoad, period: str, by: list[str]) -> list[dict[str, Any]]:
     agg = aggregate(load.fact, period, by)
     agg = with_effective_goal(agg, load.goals, period, by)
     total_fte = float(agg["fte"].sum())
+    base = base_hours(load.fact, period)
     hidden = hidden_units()
     rows = []
     for _, r in agg.iterrows():
         if "l3" in by and r["l3"] in hidden:
             continue
         label = SEP.join(str(r[k]) for k in by)
-        rows.append(_row(label, r, total_fte, **{k: r[k] for k in by}))
+        rows.append(_row(label, r, total_fte, base, **{k: r[k] for k in by}))
     return sort_rows(drop_empty(rows), by[0] if len(by) == 1 else None)
 
 
@@ -196,14 +213,14 @@ def by_service(load: StoredLoad, period: str) -> dict[str, Any]:
     _check_period(period)
     total = _scoped(load.fact, load.goals, period, "total")
     return clean({**_meta(load, period), "rows": _grouped(load, period, ["l3"]),
-                  "total": _row("Total Iberia", total, float(total["fte"]))})
+                  "total": _row("Total Iberia", total, float(total["fte"]), base_hours(load.fact, period))})
 
 
 def by_level(load: StoredLoad, period: str) -> dict[str, Any]:
     _check_period(period)
     total = _scoped(load.fact, load.goals, period, "total")
     return clean({**_meta(load, period), "rows": _grouped(load, period, ["level"]),
-                  "total": _row("Total Iberia", total, float(total["fte"]))})
+                  "total": _row("Total Iberia", total, float(total["fte"]), base_hours(load.fact, period))})
 
 
 def service_by_level(load: StoredLoad, period: str) -> dict[str, Any]:
@@ -246,6 +263,7 @@ def tree(load: StoredLoad, period: str, path: str | None = None) -> dict[str, An
     sub = sub.assign(_child=labels)
     rows = []
     node_fte = float(node["fte"])
+    base = base_hours(load.fact, period)  # el patron de medida es el corte entero, no el subarbol que se mira
     hidden = hidden_units() if depth == 0 else frozenset()  # units that must have no people are not listed under Iberia
     for label, g in sub.groupby("_child", sort=False):
         if label in hidden:
@@ -254,9 +272,9 @@ def tree(load: StoredLoad, period: str, path: str | None = None) -> dict[str, An
         scope = "l3" if depth == 0 else "none"
         r = _scoped(g, load.goals, period, scope)
         has_children = bool((g["node_path"].str.startswith(child_path + SEP)).any()) if label != DIRECT else False
-        rows.append(_row(label, r, node_fte, path=child_path, has_children=has_children, direct=label == DIRECT))
+        rows.append(_row(label, r, node_fte, base, path=child_path, has_children=has_children, direct=label == DIRECT))
     # el arbol ensena las mismas filas que las tablas: una subunidad sin nadie y sin horas no es un hijo que mirar (ADR-0053)
-    return clean({**_meta(load, period), "path": prefix, "node": _row(prefix or "Total Iberia", node, node_fte),
+    return clean({**_meta(load, period), "path": prefix, "node": _row(prefix or "Total Iberia", node, node_fte, base),
                   "children": sort_rows(drop_empty(rows))})
 
 
@@ -274,10 +292,11 @@ def by_dimension(load: StoredLoad, period: str, dim: str, path: str | None = Non
     sub = sub.assign(**{dim: pd.Series(sub[dim], dtype=object).where(sub[dim].notna(), NO_DATA)})
     agg = with_effective_goal(aggregate(sub, period, [dim]), load.goals, period, [dim])
     node_fte = float(node["fte"])
-    rows = [_row(str(r[dim]), r, node_fte, **{dim: r[dim]}) for _, r in agg.iterrows()]
+    base = base_hours(load.fact, period)
+    rows = [_row(str(r[dim]), r, node_fte, base, **{dim: r[dim]}) for _, r in agg.iterrows()]
     rows = sort_rows(drop_empty(rows), dim)
     return clean({**_meta(load, period), "dimension": dim, "dimension_label": DIMENSIONS[dim], "path": prefix,
-                  "node": _row(prefix or "Total Iberia", node, node_fte), "rows": rows})
+                  "node": _row(prefix or "Total Iberia", node, node_fte, base), "rows": rows})
 
 
 def bridge(load: StoredLoad, period: str) -> dict[str, Any]:

@@ -64,6 +64,7 @@ POR QUÉ: un ADR por decisión relevante.
 - [[adr-0054-el-career-level-tambien-filtra]] — ADR-0054 El career level también filtra: dos escalafones, uno dentro del otro, y las opciones de uno salen del otro
 - [[adr-0055-el-hub-va-en-la-columna]] — ADR-0055 El hub va en la columna: la marca y el área viajan con el scroll, y cada escalafón del perfil es una puerta
 - [[adr-0056-una-sola-cascada-de-filtros]] — ADR-0056 Una sola cascada para los filtros de las cinco áreas: la regla se declara al lado de las claves, no se recuerda en cada select
+- [[adr-0057-impacto-con-denominador-fijo]] — ADR-0057 El impacto se mide contra el corte entero: una cifra por fila que sí se suma, y el resto que dejan los objetivos se publica
 
 ## Up
 

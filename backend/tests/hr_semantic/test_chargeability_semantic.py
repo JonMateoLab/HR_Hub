@@ -42,7 +42,7 @@ def test_every_engine_field_of_a_metric_exists_in_the_aggregate():
         col = m["engine"]
         if col == "pct_<category>":
             assert {f"pct_{label}" for label in kpis.CATEGORY_LABELS.values()} <= set(out.columns)
-        elif col != "deficit_h":  # computed on the view rows by report.deficit_hours
+        elif col not in ("deficit_h", "impact_pp"):  # computed on the view rows by views._row, not in the aggregate
             assert col in out.columns, f"{m['id']}: the engine has no {col!r}"
 
 

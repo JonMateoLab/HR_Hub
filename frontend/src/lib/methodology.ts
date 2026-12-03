@@ -61,15 +61,17 @@ export const AREAS: MethodArea[] = [
       { term: "Focus and Hours", text: "Focus ranks who is furthest from target by net deficit in hours, by gap in points and by monetized variance, and splits gross from net deficit. Every figure of «Where the hours go» opens Hours: for a category, where its volume is and how much it weighs on its own available hours." },
       { term: "Analysis", text: "Reads every published cut. Nodes are the two Org Unit levels below the selection with at least 30 FTE. A cut is «below» when the exact gap is worse than −1,0 pp; the sustained deficit is deficit × cuts below ÷ cuts; the trend is the mean of the last two cuts minus the mean of the first two (1,0 pp or more is a move); the noise is the sample standard deviation of the jumps between cuts. The change between the last two cuts is split into rate and mix; what does not fit is «assigned to no one»." },
       { term: "Level group and Management level", text: "Two different fields of the source, and both filter: Management Level Group (Analyst, Consultant, Manager…) and Management Level (the fine detail, 7-Manager). The extract leaves the Management Level empty for part of the population, so a cut by it holds fewer hours than its group." },
+      { term: "Impact, and why it is not «vs target»", text: "Two questions that look alike and are not. «vs target» is the row against its own target, measured on its own available hours: it says whether the unit is doing what it committed to, and it cannot be added up, because every row divides by a different base — a unit of 98 people at −12,6 pp and one of 915 at −3,2 pp are not comparable that way. «Impact» is the same shortfall expressed as points of the WHOLE cut's chargeability: hours short of target ÷ available hours of every leaf of the cut, so one point of impact is 1 % of the hours the cut had. That denominator is fixed and never follows the filters, so a filter narrows the numerator only, a unit is worth the same read from the Iberia table or entered with the filter on, and the rows add up. In short: «vs target» says who is doing worst, «Impact» says whom to call first. A positive impact is a row above its target, which lifts the whole: it also means part of somebody else's shortfall is being covered, and Focus splits the gross deficit from the net for that reason. A row with no target shows a dash in both columns, never a zero. Where the rows do not add up to their total, the line under the table says so: the reason is always that they are measured against different targets (a service carries its official one, Iberia its own), never the arithmetic." },
     ],
     limits: [
       "No official target by country, by level or below L3: those cuts use the dynamic target.",
+      "Because of that, the Impact column of a table does not always add up to its total on its own: the part the rows do not explain is the distance between their targets and the target of the total, and it is printed under the table instead of being hidden.",
       "PTD and QTD come as columns of the file; the year to date is chained here from the quarters already closed, and says so on screen.",
       "In some leaves the categories add up to more than 100 % of the available hours (see the live checks); the root total is within 0,6 %.",
       "Some leaves have chargeable hours and no FTE, and some have no target; they are counted and listed in the checks.",
       "Commercial appears only as a quality alert, without figures.",
     ],
-    reviewed: "2026-11-26",
+    reviewed: "2026-12-03",
   },
   {
     id: "hc-plan",

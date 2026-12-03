@@ -29,7 +29,7 @@ import pandas as pd
 from app.cargable import views
 from app.cargable.fmt import kusd, num, pct, pp
 from app.cargable.ingest import value_rank
-from app.cargable.kpis import CATEGORY_LABELS, aggregate, display_var_pp, with_effective_goal
+from app.cargable.kpis import CATEGORY_LABELS, aggregate, base_hours, display_var_pp, with_effective_goal
 from app.cargable.repo import StoredLoad
 
 MIN_FTE_HIGHLIGHT = 10  # rows with fewer people are tables' business, not headlines (2 FTE at +32 pp says nothing)
@@ -84,15 +84,17 @@ def _label(country: str | None, org: dict[str, str], lev: dict[str, str] | None 
     return " · ".join(x for x in (_path(org), country, *(lev or {}).values()) if x) or "Iberia"
 
 
-def _total(sub: pd.DataFrame, goals: pd.DataFrame, period: str, scope: str, label: str) -> dict[str, Any]:
+def _total(sub: pd.DataFrame, goals: pd.DataFrame, period: str, scope: str, label: str,
+           base_hrs: float | None = None) -> dict[str, Any]:
     r = views._scoped(sub, goals, period, scope)
-    return views._row(label, r, float(r["fte"]) if pd.notna(r["fte"]) else None)
+    return views._row(label, r, float(r["fte"]) if pd.notna(r["fte"]) else None, base_hrs)
 
 
 def _table(sub: pd.DataFrame, goals: pd.DataFrame, period: str, by: str, node_fte: float, *, official: bool = False,
-           keep: str | None = None) -> list[dict[str, Any]]:
+           keep: str | None = None, base_hrs: float | None = None) -> list[dict[str, Any]]:
     """Rows of ``sub`` grouped by one column, biggest first. ``official`` lets a row per service use its official target;
-    ``keep`` is the row that is never dropped for being empty (the selected one)."""
+    ``keep`` is the row that is never dropped for being empty (the selected one). ``base_hrs`` is the whole cut's available
+    hours, the fixed yardstick every ``impact_pp`` divides by (ADR-0057)."""
     d = sub
     if by in ("l4", "l5", "l6", "l7"):  # people attached to the node itself have no child at this level
         d = d.assign(**{by: d[by].where(d[by].notna(), views.DIRECT)})
@@ -108,9 +110,35 @@ def _table(sub: pd.DataFrame, goals: pd.DataFrame, period: str, by: str, node_ft
     for _, r in agg.iterrows():
         if by == "l3" and r["l3"] in hidden:
             continue
-        rows.append(views._row(str(r[by]), r, node_fte, **{by: str(r[by])}))
+        rows.append(views._row(str(r[by]), r, node_fte, base_hrs, **{by: str(r[by])}))
     # un escalafon va por senioridad, lo demas por tamano (ADR-0045); las filas vacias no llegan a la pantalla
     return views.sort_rows(views.drop_empty(rows, keep), by)
+
+
+def _adds_up(table: dict[str, Any]) -> dict[str, Any]:
+    """Annotate a table with how its rows add up to its total, in impact points.
+
+    With the denominator fixed (``kpis.base_hours``) the impacts of the rows add up to the impact of their total WHENEVER
+    both sides measure against the same target. They do not always: a service row carries its OFFICIAL target while
+    Iberia carries its own, and the two are not the same number (spec §2.3). What is left over is therefore a fact about
+    the TARGETS, not about the arithmetic, and it is published instead of being quietly absorbed into a row: ``residual_pp``
+    is zero wherever the goals agree, and where it is not, the screen says so.
+    """
+    rows = [r for r in table["rows"] if r.get("impact_pp") is not None and r["label"] != views.DIRECT]
+    total = (table.get("total") or {}).get("impact_pp")
+    if not rows or total is None:
+        return table
+    rows_sum = sum(r["impact_pp"] for r in rows)
+    # el resto solo puede venir de los objetivos: no de la fuente del objetivo (dos filas «official» pueden llevar
+    # numeros distintos), sino del numero en si. Se compara el de cada fila con el de la cabecera.
+    goal = (table.get("total") or {}).get("goal")
+    mixed = goal is None or any(r.get("goal") is None or abs(float(r["goal"]) - float(goal)) > 1e-9 for r in rows)
+    return {**table, "adds_up": {
+        "rows_sum_pp": rows_sum,
+        "total_pp": total,
+        "residual_pp": total - rows_sum,
+        "mixed_goals": mixed,  # las filas y su cabecera no miden contra el mismo objetivo (spec §2.3)
+    }}
 
 
 def _trend(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], lev: dict[str, str] | None = None) -> list[dict[str, Any]]:
@@ -190,7 +218,7 @@ def _summary(label: str, period: str, head: dict[str, Any], rows: list[dict[str,
 
 
 def _siblings(load: StoredLoad, period: str, country: str | None, org: dict[str, str], below: str, goals: pd.DataFrame,
-              lev: dict[str, str] | None = None) -> dict[str, Any] | None:
+              lev: dict[str, str] | None = None, base_hrs: float | None = None) -> dict[str, Any] | None:
     """The table for a selection with nothing below it: the selected node together with its siblings (the same level, inside the
     same parent), whose total is the parent's. ``selected`` says which row is the one chosen and ``below`` which level is empty."""
     deepest = [k for k in ORG_FILTERS if k in org][-1]
@@ -199,9 +227,9 @@ def _siblings(load: StoredLoad, period: str, country: str | None, org: dict[str,
     if sub[sub["period_type"] == period].empty:
         return None
     parent_label = _label(country, parent, lev)
-    total = _total(sub, goals, period, _scope(country, parent, lev), f"Total {parent_label}")
+    total = _total(sub, goals, period, _scope(country, parent, lev), f"Total {parent_label}", base_hrs)
     rows = _table(sub, goals, period, deepest, total["fte"] or 0.0,
-                  official=deepest == "l3" and not country and not parent and not lev, keep=org[deepest])
+                  official=deepest == "l3" and not country and not parent and not lev, keep=org[deepest], base_hrs=base_hrs)
     title = f"Org Unit {deepest.upper()} of {_path(parent)}" if parent else "Org Unit L3 (services)"
     return {"kind": deepest, "title": title, "rows": rows, "total": total, "leaf": True, "selected": org[deepest], "below": below}
 
@@ -272,7 +300,11 @@ def report(load: StoredLoad, loads: list[StoredLoad], period: str, country: str 
 
     # «Total Iberia» like every table's total row. The two periods of the source are always there (the page shows both
     # as headline tiles) plus, when the year to date is what is being read, its own (ADR-0052).
-    headline = {p: _total(sub, goals, p, scope, f"Total {label}") for p in dict.fromkeys([*views.PERIODS, period])}
+    # El patron de medida de los impactos: las horas disponibles del CORTE ENTERO, no de la seleccion. Se calcula una vez
+    # por periodo y viaja a cada tabla, que es lo que hace que las filas sumen su cabecera y los servicios sumen Iberia.
+    bases = {p: base_hours(load.fact, p) for p in dict.fromkeys([*views.PERIODS, period])}
+    base = bases[period]
+    headline = {p: _total(sub, goals, p, scope, f"Total {label}", bases[p]) for p in dict.fromkeys([*views.PERIODS, period])}
     head = headline[period]
     node_fte = head["fte"] or 0.0
     if not org:
@@ -283,19 +315,19 @@ def report(load: StoredLoad, loads: list[StoredLoad], period: str, country: str 
         deepest = [k for k in ORG_FILTERS if k in org][-1]
         by = NEXT_LEVEL[deepest]
         title = f"Org Unit {by.upper()} of {_path(org)}"
-    main_rows = _table(sub, goals, period, by, node_fte, official=not country and not org and not lev)
+    main_rows = _table(sub, goals, period, by, node_fte, official=not country and not org and not lev, base_hrs=base)
     main: dict[str, Any] = {"kind": by, "title": title, "rows": main_rows, "total": head}
     if org and not [r for r in main_rows if r["label"] != views.DIRECT]:
-        main = _siblings(load, period, country, org, by, goals, lev) or main
+        main = _siblings(load, period, country, org, by, goals, lev, base) or main
     # the level table ignores the level filter and the country table the country filter (they are where you choose one);
     # un career level puesto SI se mantiene en la tabla de grupos: es un corte mas fino dentro de ella
     no_level = _but(lev, "level")
     sub_levels = _select(load.fact, country, org, no_level)
-    levels_total = _total(sub_levels, goals, period, _scope(country, org, no_level), f"Total {_label(country, org, no_level)}")
-    levels = _table(sub_levels, goals, period, "level", levels_total["fte"] or 0.0)
+    levels_total = _total(sub_levels, goals, period, _scope(country, org, no_level), f"Total {_label(country, org, no_level)}", base)
+    levels = _table(sub_levels, goals, period, "level", levels_total["fte"] or 0.0, base_hrs=base)
     by_org = _select(load.fact, None, org, lev)
-    country_total = _total(by_org, goals, period, _scope(None, org, lev), f"Total {_label(None, org, lev)}")
-    countries = _table(by_org, goals, period, "country", country_total["fte"] or 0.0)
+    country_total = _total(by_org, goals, period, _scope(None, org, lev), f"Total {_label(None, org, lev)}", base)
+    countries = _table(by_org, goals, period, "country", country_total["fte"] or 0.0, base_hrs=base)
     points = _trend(loads, period, country, org, lev)
 
     return views.clean({
@@ -305,9 +337,11 @@ def report(load: StoredLoad, loads: list[StoredLoad], period: str, country: str 
         "label": label,
         "headline": headline,
         "head": head,  # the period being read, so no screen has to pick it out of `headline` itself
-        "main": main,
-        "levels": {"title": "Level group", "rows": levels, "total": levels_total},
-        "countries": {"title": "Country", "rows": countries, "total": country_total},
+        # the yardstick every impact_pp divides by: the whole cut's hours, so the screen can say what 1 pp is worth
+        "impact_base_hrs": None if base != base else base,  # NaN -> None
+        "main": _adds_up(main),
+        "levels": _adds_up({"title": "Level group", "rows": levels, "total": levels_total}),
+        "countries": _adds_up({"title": "Country", "rows": countries, "total": country_total}),
         "trend": {"period": period, "points": points},
         "summary": _summary(label, period, head, main_rows, points, load.load_id),
         "category_labels": list(CATEGORY_LABELS.values()),
@@ -323,19 +357,6 @@ FOCUS_DIMS = {  # table dimension -> (column of the fact, title)
     "industry": ("industry", "Industry"),
 }
 TOP_RANK = 5
-
-
-def deficit_hours(row: dict[str, Any]) -> float | None:
-    """Hours short of the target: charged hours minus target x available hours. It measures how many hours are missing, not how
-    many points; None when the row has no target (or no hours) to compare with."""
-    goal, std, chg = row.get("goal"), row.get("std_hrs"), row.get("chg_hrs")
-    if goal is None or std is None or chg is None:
-        return None
-    return float(chg) - float(goal) * float(std)
-
-
-def _with_deficit(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{**r, "deficit_h": deficit_hours(r)} for r in rows]
 
 
 def _ranking(rows: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
@@ -362,9 +383,10 @@ def focus(load: StoredLoad, loads: list[StoredLoad], period: str, country: str |
         table = {**rep["main"]}
     else:
         col, title = FOCUS_DIMS[by]
-        table = {"kind": by, "title": f"{title} of {rep['label']}", "rows": _table(sub, load.goals, period, col, head["fte"] or 0.0), "total": head}
-    table["rows"] = _with_deficit(table["rows"])
-    table["total"] = {**table["total"], "deficit_h": deficit_hours(table["total"])}
+        base = base_hours(load.fact, period)
+        table = {"kind": by, "title": f"{title} of {rep['label']}",
+                 "rows": _table(sub, load.goals, period, col, head["fte"] or 0.0, base_hrs=base), "total": head}
+    # deficit_h e impact_pp vienen ya de ``views._row``: no se recalculan aqui (un punto de calculo por cantidad)
     real = [r for r in table["rows"] if r["label"] != views.DIRECT and not r["label"].startswith("(")]
 
     d = sub[sub["period_type"] == period]
@@ -374,7 +396,7 @@ def focus(load: StoredLoad, loads: list[StoredLoad], period: str, country: str |
     below = [r["deficit_h"] for r in real if r["deficit_h"] is not None and r["deficit_h"] < 0]
     above = [r["deficit_h"] for r in real if r["deficit_h"] is not None and r["deficit_h"] > 0]
     gross = sum(below)
-    levels = {"rows": _with_deficit(rep["levels"]["rows"]), "total": {**rep["levels"]["total"], "deficit_h": deficit_hours(rep["levels"]["total"])}}
+    levels = rep["levels"]
     return views.clean({
         "load_id": rep["load_id"], "period": period, "as_of": rep["as_of"], "filters": rep["filters"], "label": rep["label"],
         "headline": head,
@@ -556,12 +578,13 @@ def _node_rows(loads: list[StoredLoad], period: str, country: str | None, org: d
         sub = _select(ld.fact, country, org, lev)
         if sub[sub["period_type"] == period].empty:
             continue
-        for r1 in _table(sub, ld.goals, period, by1, 1.0, official=official):
+        base = base_hours(ld.fact, period)  # cada corte tiene su propio patron de medida
+        for r1 in _table(sub, ld.goals, period, by1, 1.0, official=official, base_hrs=base):
             if r1["label"] == views.DIRECT:
                 continue
             nodes.setdefault((r1["label"],), {})[as_of] = r1
             if by2:
-                for r2 in _table(sub[sub[by1] == r1["label"]], ld.goals, period, by2, 1.0):
+                for r2 in _table(sub[sub[by1] == r1["label"]], ld.goals, period, by2, 1.0, base_hrs=base):
                     if r2["label"] != views.DIRECT:
                         nodes.setdefault((r1["label"], r2["label"]), {})[as_of] = r2
     return [ld.manifest["as_of"][0] for ld in loads], nodes
@@ -611,7 +634,7 @@ def analysis(loads: list[StoredLoad], period: str, country: str | None = None, l
         elif len(present) >= 2:
             trend = present[-1] - present[0]
         noise = _std(jumps)
-        deficit = deficit_hours(cur)
+        deficit = cur.get("deficit_h")  # lo trae ya la fila (``views._row``)
         # what its non-chargeable time is made of: the category it has most in excess against the selection as a whole
         cats = cur.get("categories") or {}
         excess = {k: (cats.get(k) or 0.0) - (ref_cat.get(k) or 0.0) for k in cats}

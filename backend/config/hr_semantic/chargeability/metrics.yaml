@@ -96,6 +96,14 @@ metrics:
     formula: "chargeable hours - target x available hours"
     engine: deficit_h
     definition: "Hours missing (negative) or in excess (positive) against the target."
+  - id: impact_pp
+    label: Impact on Iberia
+    kind: derived
+    unit: pp
+    additive: true
+    formula: "deficit in hours / available hours of the whole cut x 100"
+    engine: impact_pp
+    definition: "What this row costs the chargeability of the whole cut, in percentage points. The denominator is FIXED (every leaf of the cut, whatever the filters), so a filter narrows the numerator only and the rows add up to their total and the services add up to Iberia. It is not the gap of the row against its own target (var_goal_pp), which divides by the row's own hours and cannot be added up."
   - id: mon_var_kusd
     label: Monetized variance
     kind: sum

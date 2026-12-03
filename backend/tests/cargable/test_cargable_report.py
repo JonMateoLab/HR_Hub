@@ -348,6 +348,41 @@ def test_an_unknown_level_group_is_refused_and_the_endpoint_takes_it(syn_repo):
         assert c.get("/api/cargable/report", params={"period": "PTD", "level": "Nope"}).status_code == 404
 
 
+# ---------- Impact on the whole cut: the figure that CAN be added up (ADR-0057)
+def test_impact_divides_by_the_whole_cut_and_the_rows_add_up_to_their_total(syn):
+    r = run(syn)
+    base = syn.fact[syn.fact["period_type"] == "PTD"]["std_hrs"].sum()
+    assert r["impact_base_hrs"] == pytest.approx(base)
+    head = r["head"]
+    assert head["impact_pp"] == pytest.approx(head["deficit_h"] / base * 100.0)
+    # cada tabla cuadra con su cabecera y dice lo que falta: filas + resto = total, siempre (eso var_pp no lo cumple)
+    for table in (r["main"], r["levels"], r["countries"]):
+        a = table["adds_up"]
+        assert a["rows_sum_pp"] + a["residual_pp"] == pytest.approx(a["total_pp"])
+        assert a["total_pp"] == pytest.approx(table["total"]["impact_pp"])
+        # y el resto solo puede venir de los objetivos: donde todos miden contra el mismo, es cero
+        if not a["mixed_goals"]:
+            assert a["residual_pp"] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_a_filter_narrows_the_numerator_and_never_moves_the_yardstick(syn):
+    whole, one = run(syn), run(syn, l3="A")
+    assert one["impact_base_hrs"] == pytest.approx(whole["impact_base_hrs"])  # el patron de medida no se mueve
+    # la fila del servicio en la pagina sin filtros dice lo mismo que su cabecera cuando se entra en el
+    row = next(x for x in whole["main"]["rows"] if x["label"] == "A")
+    assert one["head"]["impact_pp"] == pytest.approx(row["impact_pp"])
+    # el gap contra el objetivo propio viaja igual, pero mide otra cosa: sobre las horas de la fila, no sobre las de Iberia
+    assert one["head"]["var_pp_exact"] == pytest.approx(row["var_pp_exact"])
+    assert row["impact_pp"] == pytest.approx(row["deficit_h"] / whole["impact_base_hrs"] * 100.0)
+
+
+def test_without_a_target_there_is_no_impact_rather_than_a_zero(syn):
+    rows = run(syn)["main"]["rows"]
+    for x in rows:
+        if x["goal_source"] == "none":
+            assert x["deficit_h"] is None and x["impact_pp"] is None
+
+
 # ---------- Foco, the filtered evolution and the shared filter options
 def test_focus_deficit_hours_and_rankings_on_the_synthetic_cut(syn):
     f = report.focus(syn, [syn], "PTD")

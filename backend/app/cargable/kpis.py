@@ -115,6 +115,45 @@ def with_effective_goal(agg: pd.DataFrame, goals: pd.DataFrame, period: str, by:
     return out
 
 
+def base_hours(fact: pd.DataFrame, period: str) -> float:
+    """Available hours of the WHOLE cut for one period: the fixed denominator of every impact.
+
+    It is read from the unfiltered fact on purpose. A filter must narrow the NUMERATOR of an impact and leave the
+    yardstick where it is; that is what makes the impacts of the children add up to the impact of their parent and the
+    services add up to Iberia, instead of each slice showing a bigger number than the whole (spec §2.3).
+    """
+    f = fact[fact["period_type"] == period]
+    total = float(f["std_hrs"].fillna(0).sum())
+    return total if total > 0 else float("nan")
+
+
+def deficit_hours(chg_hrs: float | None, goal: float | None, std_hrs: float | None) -> float | None:
+    """Hours short of the target: charged hours minus target x available hours. Negative = below target.
+
+    It counts HOURS, not points, so it is additive over any set of leaves whatever goal each one carries. ``None`` when
+    the row has no target or no hours to compare with ("Sin objetivo": nothing is invented).
+    """
+    if goal is None or std_hrs is None or chg_hrs is None:
+        return None
+    if any(isinstance(v, float) and np.isnan(v) for v in (chg_hrs, goal, std_hrs)):
+        return None
+    return float(chg_hrs) - float(goal) * float(std_hrs)
+
+
+def impact_pp(deficit_h: float | None, base_hrs: float | None) -> float | None:
+    """The shortfall of ``deficit_h`` hours expressed as points of the WHOLE cut's chargeability.
+
+    ``base_hrs`` is ``base_hours`` for the period and never follows the filters, so this figure reads as «what this
+    slice costs Iberia» and the slices add up. It is NOT the gap of the slice against its own target: that is
+    ``var_goal_pp``, which divides by the slice's own hours and therefore cannot be added up.
+    """
+    if deficit_h is None or base_hrs is None:
+        return None
+    if not np.isfinite(base_hrs) or base_hrs <= 0:
+        return None
+    return float(deficit_h) / float(base_hrs) * 100.0
+
+
 def node_effect(fact: pd.DataFrame, period: str, node_prefix: str, scope_prefix: str = "") -> dict[str, float]:
     """Change in chargeability (pp) of ``scope_prefix`` (all if empty) caused by the node ``node_prefix``.
 

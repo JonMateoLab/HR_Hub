@@ -36,6 +36,14 @@ export interface Row {
   var_pp: number | null;
   /** Unrounded variance, what alerts use. */
   var_pp_exact: number | null;
+  /** Hours short of the target (negative) or in excess (positive). Additive. */
+  deficit_h: number | null;
+  /**
+   * What the row costs the chargeability of the WHOLE cut, in pp. The denominator is fixed, so a filter narrows the
+   * numerator only and the rows add up to their total (ADR-0057). Not the same as `var_pp`, which is the row's gap
+   * against its own target, measured on its own hours and not addable.
+   */
+  impact_pp: number | null;
   mon_var_kusd: number | null;
   prev_chg: number | null;
   prev_is_estimate: boolean;
@@ -234,6 +242,12 @@ export interface ReportTable {
   title: string;
   rows: Row[];
   total: Row;
+  /**
+   * How the rows add up to their total, in impact points. `residual_pp` is what the rows do not explain, and it can
+   * only come from the targets: a service measures against its OFFICIAL target and Iberia against its own, and the two
+   * are not the same number. Zero wherever every row measures against the same target as the total.
+   */
+  adds_up?: { rows_sum_pp: number; total_pp: number; residual_pp: number; mixed_goals: boolean };
 }
 
 export interface ReportPoint {
@@ -280,6 +294,8 @@ export interface ReportView {
   headline: Record<SourcePeriod, Row> & Partial<Record<Period, Row>>;
   /** The period being read, so no screen has to pick it out of `headline`. */
   head: Row;
+  /** Available hours of the WHOLE cut: the fixed denominator every `impact_pp` divides by, so the screen can say what one point is worth. */
+  impact_base_hrs: number | null;
   /** The level the table lists: L3 (services) with no filter, or the one below the deepest filter (L4 under an L3, ... L7 under an L6). */
   main: ReportTable & {
     kind: "l3" | "l4" | "l5" | "l6" | "l7";
@@ -297,11 +313,8 @@ export interface ReportView {
   period_basis?: PeriodBasis | null;
 }
 
-/** GET /api/cargable/focus: one selection as a meeting reads it. */
-export interface FocusRow extends Row {
-  /** Hours short of the target: charged hours minus target x available hours (null without a target). */
-  deficit_h: number | null;
-}
+/** GET /api/cargable/focus: one selection as a meeting reads it. `deficit_h` and `impact_pp` come from `Row`. */
+export type FocusRow = Row;
 export interface FocusRank {
   label: string;
   value: number;

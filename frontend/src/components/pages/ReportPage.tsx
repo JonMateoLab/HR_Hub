@@ -17,9 +17,9 @@ import { PeriodNote } from "@/components/ui/PeriodNote";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { useCut } from "@/lib/cut";
 import { filterHref, useFilters, type OrgKey } from "@/lib/filters";
-import { fte, kusd, longDate, pct, PERIOD_LABEL } from "@/lib/format";
+import { fte, kusd, longDate, pct, pp, PERIOD_LABEL } from "@/lib/format";
 import { isNotANode, isTotal, ORG_UNIT_NAME } from "@/lib/rows";
-import type { Period, ReportView, Row } from "@/lib/types";
+import type { Period, ReportTable, ReportView, Row } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 /** The home page: the executive summary of the monthly e-mail, for all Iberia or for one country / Org Unit L3. */
@@ -139,6 +139,7 @@ export function ReportPage() {
                   ),
               })}
             />
+            <AddsUp table={data.main} />
           </Section>
 
           <Section title={`Management Level Group · ${PERIOD_LABEL[period]}`}>
@@ -168,6 +169,7 @@ export function ReportPage() {
                   ),
               })}
             />
+            <AddsUp table={data.levels} />
           </Section>
 
           <Section title={`${data.countries.title} · ${PERIOD_LABEL[period]}`}>
@@ -191,6 +193,7 @@ export function ReportPage() {
                   ),
               })}
             />
+            <AddsUp table={data.countries} />
           </Section>
 
           <Section title="Trend by cut">
@@ -207,6 +210,23 @@ export function ReportPage() {
 
 /** A point of a conclusion. What comes before the first colon is the subject (a row, a measure): it goes in ink, the
  *  figures after it stay quieter, so the three cards are read by scanning the left edge. */
+/**
+ * Under a table, one line, and only when the Impact column does not add up to its total: the sum, the total and the
+ * one-clause reason. The long version lives in Methodology, which is where «how this is calculated» belongs.
+ */
+function AddsUp({ table }: { table: ReportTable }) {
+  const a = table.adds_up;
+  if (!a || Math.abs(a.residual_pp) < 0.005) return null;
+  return (
+    <p className="mt-2 text-caption text-muted">
+      Impact: the rows come to {pp(a.rows_sum_pp, 2).text} and the total is {pp(a.total_pp, 2).text}, because each one is measured against its own target.{" "}
+      <Link href="/methodology#chargeability" className="underline underline-offset-2 hover:text-accent">
+        Methodology
+      </Link>
+    </p>
+  );
+}
+
 function Bullet({ children }: { children: string }) {
   const cut = children.indexOf(": ");
   const [head, rest] = cut > 0 ? [children.slice(0, cut), children.slice(cut + 2)] : [null, children];

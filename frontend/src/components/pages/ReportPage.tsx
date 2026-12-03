@@ -45,6 +45,9 @@ export function ReportPage() {
 
   /** URL of this page with one filter changed (and the period, the cut and the other filters kept). */
   const withFilter = (key: "country" | "level" | OrgKey, value: string | null, keepDeeper = false) => filterHref(pathname, search, key, value, keepDeeper);
+  /** Un escalafon no se queda en una fila muerta: lleva a Foco con ese nivel puesto y el resto de la seleccion intacta. El
+   *  career level del grupo anterior se cae, que sus opciones solo existen dentro de un grupo (ADR-0054). */
+  const levelHref = (label: string) => cut.href("/chargeability/focus", { level: label, mgmt_level: null });
   const deepest = (["l6", "l5", "l4", "l3"] as const).find((k) => org[k]) ?? null;
 
   if (state.error && state.error.status !== 404) return <ErrorState error={state.error} onRetry={state.reload} />;
@@ -146,7 +149,8 @@ export function ReportPage() {
               Click a level group to open it in Focus: where its hours go, who is worst by which measure and its break-down by Management Level
               (the career level of the data itself), with the rest of the selection kept.
             </p>
-            <LevelProfile rows={data.levels.rows} />
+            {/* el perfil es lo primero que se mira: sus nombres abren lo mismo que la tabla de debajo (ADR-0055) */}
+            <LevelProfile rows={data.levels.rows} hrefFor={levelHref} linkTitle={(l) => `Open ${l} in Focus`} />
             <DataTable
               caption="Level group"
               rows={data.levels.rows}
@@ -161,7 +165,7 @@ export function ReportPage() {
                     <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>
                   ) : (
                     // el escalafón no se queda en una fila muerta: lleva a Foco con ese nivel puesto (el filtro viaja)
-                    <FilterLink href={cut.href("/chargeability/focus", { level: r.label })} title={`Open ${r.label} in Focus`}>
+                    <FilterLink href={levelHref(r.label)} title={`Open ${r.label} in Focus`}>
                       {r.label}
                     </FilterLink>
                   ),

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { fte, pct, pp } from "@/lib/format";
 import type { Row } from "@/lib/types";
 
@@ -12,8 +13,11 @@ const rank = (label: string) => {
  * Chargeability by Management Level Group at a glance: per level its chargeability next to the name, how the FTE are distributed
  * (bar = share of the biggest level) and how far it is from its target in pp (bars share one scale, red to the left, green to the
  * right). The figures are the table's own rows; the table below carries every number, this only draws them.
+ *
+ * `hrefFor` makes each name a door: the profile is what the eye lands on first, so it has to open the same thing the table under
+ * it opens, never be a picture you click on in vain (ADR-0055).
  */
-export function LevelProfile({ rows }: { rows: Row[] }) {
+export function LevelProfile({ rows, hrefFor, linkTitle = (label) => `Open ${label}` }: { rows: Row[]; hrefFor?: (label: string) => string | null; linkTitle?: (label: string) => string }) {
   const items = rows
     .filter((r) => !r.label.startsWith("(") && !r.label.startsWith("Total ") && (r.fte ?? 0) > 0)
     .sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label));
@@ -37,12 +41,19 @@ export function LevelProfile({ rows }: { rows: Row[] }) {
         <tbody>
           {items.map((r) => {
             const dev = r.var_pp;
+            const href = hrefFor?.(r.label) ?? null;
             const w = dev === null ? 0 : (Math.abs(dev) / maxDev) * 100;
             const tone = dev === null || dev === 0 ? "text-muted" : dev < 0 ? "text-negative" : "text-positive";
             return (
               <tr key={r.label} className="border-t border-hairline/70">
                 <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">
-                  {r.label}
+                  {href ? (
+                    <Link href={href} title={linkTitle(r.label)} className="underline decoration-hairline underline-offset-4 hover:decoration-ink">
+                      {r.label}
+                    </Link>
+                  ) : (
+                    r.label
+                  )}
                   <span className="num ml-2 font-normal text-muted">{pct(r.chg).text}</span>
                 </th>
                 <td className="py-2 pr-3">

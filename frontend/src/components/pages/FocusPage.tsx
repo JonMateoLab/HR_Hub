@@ -176,7 +176,7 @@ export function FocusPage() {
               <p className="mb-4 max-w-[80ch] text-body text-muted">
                 The same selection split by level: a service can do well overall and have a whole level below target. Click a level to filter by it without losing the unit.
               </p>
-              <LevelProfile rows={d.levels.rows} />
+              <LevelProfile rows={d.levels.rows} hrefFor={(l) => rowHref("level", l)} linkTitle={(l) => `Filter by ${l}`} />
               <DataTable
                 caption="Management Level Group"
                 rows={d.levels.rows}

@@ -206,13 +206,14 @@ def create_app(
         l5: Annotated[str | None, Query(max_length=120)] = None,
         l6: Annotated[str | None, Query(max_length=120)] = None,
         level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+        mgmt_level: Annotated[str | None, Query(max_length=80, description="Management Level (career level)")] = None,
     ) -> dict:
         """Every cut for Iberia and its services, or for the selection the filters describe (its own line and its children's)."""
         try:
             loads = request.app.state.repo.get_all()
-            if not any((country, l3, l4, l5, l6, level)):
+            if not any((country, l3, l4, l5, l6, level, mgmt_level)):
                 return views.evolution(loads, period)
-            return report.evolution_for(loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None)
+            return report.evolution_for(loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, mgmt_level or None)
         except views.UnknownNode as e:
             raise HTTPException(404, "No cuts available: run `python -m app.cargable.ingest --save`") from e
 
@@ -226,6 +227,7 @@ def create_app(
         l5: Annotated[str | None, Query(max_length=120)] = None,
         l6: Annotated[str | None, Query(max_length=120)] = None,
         level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+        mgmt_level: Annotated[str | None, Query(max_length=80, description="Management Level (career level)")] = None,
         load_id: str | None = None,
         as_of: AsOf = None,
     ) -> dict:
@@ -235,7 +237,7 @@ def create_app(
         loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
         cur, loads, basis = ytd.prepare(cur, loads, period)
         try:
-            return _with_basis(report.report(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None), basis)
+            return _with_basis(report.report(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, mgmt_level or None), basis)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 
@@ -249,6 +251,7 @@ def create_app(
         l5: Annotated[str | None, Query(max_length=120)] = None,
         l6: Annotated[str | None, Query(max_length=120)] = None,
         level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+        mgmt_level: Annotated[str | None, Query(max_length=80, description="Management Level (career level)")] = None,
         by: Annotated[str, Query(pattern="^(org|level|country|mgmt_level|job_family|industry)$")] = "org",
         load_id: str | None = None,
         as_of: AsOf = None,
@@ -259,7 +262,7 @@ def create_app(
         loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
         cur, loads, basis = ytd.prepare(cur, loads, period)
         try:
-            return _with_basis(report.focus(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, by), basis)
+            return _with_basis(report.focus(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, by, mgmt_level or None), basis)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 
@@ -274,6 +277,7 @@ def create_app(
         l5: Annotated[str | None, Query(max_length=120)] = None,
         l6: Annotated[str | None, Query(max_length=120)] = None,
         level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+        mgmt_level: Annotated[str | None, Query(max_length=80, description="Management Level (career level)")] = None,
         load_id: str | None = None,
         as_of: AsOf = None,
     ) -> dict:
@@ -283,7 +287,7 @@ def create_app(
         loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
         cur, loads, basis = ytd.prepare(cur, loads, period)
         try:
-            return _with_basis(report.hours(cur, loads, period, cat, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None), basis)
+            return _with_basis(report.hours(cur, loads, period, cat, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, mgmt_level or None), basis)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 
@@ -297,13 +301,14 @@ def create_app(
         l5: Annotated[str | None, Query(max_length=120)] = None,
         l6: Annotated[str | None, Query(max_length=120)] = None,
         level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
+        mgmt_level: Annotated[str | None, Query(max_length=80, description="Management Level (career level)")] = None,
     ) -> dict:
         """Analysis: what a single photo does not say, over every published cut, for the selection of the filters."""
         repo_ = request.app.state.repo
         try:
             loads = [repo_.get(c["load_id"]) for c in repo_.cuts()]
             _, loads, basis = ytd.prepare(loads[-1], loads, period)
-            return _with_basis(report.analysis(loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None), basis)
+            return _with_basis(report.analysis(loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, mgmt_level or None), basis)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 
@@ -313,12 +318,13 @@ def create_app(
         l3: Annotated[str | None, Query(max_length=120)] = None,
         l4: Annotated[str | None, Query(max_length=120)] = None,
         l5: Annotated[str | None, Query(max_length=120)] = None,
+        level: Annotated[str | None, Query(max_length=80, description="Management Level Group")] = None,
         load_id: str | None = None,
         as_of: AsOf = None,
     ) -> dict:
         """What the filters of the left column offer for the selection so far (every sheet shares them)."""
         org = {k: v for k, v in (("l3", l3), ("l4", l4), ("l5", l5)) if v}
-        return report.options(load_of(request, load_id, as_of), org)
+        return report.options(load_of(request, load_id, as_of), org, level or None)
 
     @app.get("/api/cargable/alerts")
     def alerts_(

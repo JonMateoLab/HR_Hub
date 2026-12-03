@@ -12,8 +12,8 @@ from app.cargable.api import create_app
 from app.cargable.ingest import value_rank
 
 
-def run(load, loads=None, period="PTD", country=None, l3=None, l4=None, l5=None, l6=None, level=None):
-    return report.report(load, loads or [load], period, country, l3, l4, l5, l6, level)
+def run(load, loads=None, period="PTD", country=None, l3=None, l4=None, l5=None, l6=None, level=None, mgmt_level=None):
+    return report.report(load, loads or [load], period, country, l3, l4, l5, l6, level, mgmt_level)
 
 
 # ---------- no filter: the same numbers as the other views
@@ -29,7 +29,7 @@ def test_without_filters_it_is_exactly_the_service_view_and_the_summary(syn):
 
 
 def test_the_filters_offer_countries_and_visible_services(syn):
-    assert run(syn)["filters"]["options"] == {"countries": ["Portugal", "Spain"], "l3": ["A"], "l4": ["X", "Y"], "l5": [], "l6": [], "levels": options_levels(syn)}
+    assert run(syn)["filters"]["options"] == {"countries": ["Portugal", "Spain"], "l3": ["A"], "l4": ["X", "Y"], "l5": [], "l6": [], "levels": options_levels(syn), "mgmt_levels": ["Managing Director"]}
 
 
 # ---------- Org Unit L3 filter: the table switches to L4
@@ -167,7 +167,7 @@ def test_report_endpoint_filters_and_errors(syn_repo):
         ok = c.get("/api/cargable/report", params={"period": "PTD", "l3": "A", "country": "Spain"})
         assert ok.status_code == 200
         body = ok.json()
-        assert body["label"] == "A · Spain" and body["filters"] == {"country": "Spain", "l3": "A", "l4": None, "l5": None, "l6": None, "level": None, "options": body["filters"]["options"]}
+        assert body["label"] == "A · Spain" and body["filters"] == {"country": "Spain", "l3": "A", "l4": None, "l5": None, "l6": None, "level": None, "mgmt_level": None, "options": body["filters"]["options"]}
         assert len(body["trend"]["points"]) == 1 and body["summary"]
         assert c.get("/api/cargable/report").status_code == 200  # all defaults
         assert c.get("/api/cargable/report", params={"l3": "Nope"}).status_code == 404
@@ -407,7 +407,7 @@ def test_the_new_endpoints(syn_repo):
         plain = c.get("/api/cargable/evolution", params={"period": "PTD"}).json()
         assert "kind" not in plain and "services" in plain  # no filter: the legacy answer, unchanged
         opts = c.get("/api/cargable/filter-options", params={"l3": "A"}).json()
-        assert opts["l4"] == ["X", "Y"] and set(opts) == {"countries", "l3", "l4", "l5", "l6", "levels"}
+        assert opts["l4"] == ["X", "Y"] and set(opts) == {"countries", "l3", "l4", "l5", "l6", "levels", "mgmt_levels"}
 
 
 # ---------- Hours: where the hours of one non-chargeable category are
@@ -483,3 +483,58 @@ def test_the_analysis_endpoint(syn_repo):
         ok = c.get("/api/cargable/analysis", params={"period": "PTD"})
         assert ok.status_code == 200 and set(ok.json()) >= {"review", "persistence", "mix", "hidden", "cuts", "thresholds"}
         assert c.get("/api/cargable/analysis", params={"l3": "Nope"}).status_code == 404
+
+
+# ---------- Management Level (CL) filter: the fine ladder, inside its group
+def test_the_career_level_is_offered_inside_the_chosen_group(syn):
+    """El CL solo existe DENTRO de un grupo: con «Leadership» puesto queda el suyo, y con «Analyst» no queda ninguno.
+
+    En el corte sintetico el unico Management Level que traen los datos es «Managing Director», en las dos hojas de
+    Leadership (Espana y Portugal, 1 FTE cada una); las demas hojas vienen sin CL, como en el fichero real.
+    """
+    assert run(syn)["filters"]["options"]["mgmt_levels"] == ["Managing Director"]
+    assert run(syn, level="Leadership")["filters"]["options"]["mgmt_levels"] == ["Managing Director"]
+    assert run(syn, level="Analyst")["filters"]["options"]["mgmt_levels"] == []
+
+
+def test_the_career_level_filter_narrows_everything_and_has_no_official_target(syn):
+    r = run(syn, mgmt_level="Managing Director")
+    want = syn.fact[(syn.fact["period_type"] == "PTD") & (syn.fact["mgmt_level"] == "Managing Director")]["fte"].sum()
+    assert r["headline"]["PTD"]["fte"] == pytest.approx(want) == pytest.approx(2)
+    assert r["label"] == "Managing Director" and r["filters"]["mgmt_level"] == "Managing Director"
+    assert r["headline"]["PTD"]["goal_source"] != "official"  # cualquier recorte usa el objetivo dinamico
+    assert r["countries"]["total"]["fte"] == pytest.approx(want)  # la tabla de paises lo sigue
+    assert r["trend"]["points"][-1]["fte"] == pytest.approx(want)
+
+
+def test_the_level_group_table_keeps_the_career_level(syn):
+    """La tabla de grupos ignora el filtro de GRUPO (es donde se escoge) pero no el de career level: es un corte mas fino
+    dentro de ella, asi que sus filas tienen que sumar el total de la cabecera."""
+    r = run(syn, mgmt_level="Managing Director")
+    assert [x["label"] for x in r["levels"]["rows"]] == ["Leadership"]
+    assert sum(x["fte"] for x in r["levels"]["rows"]) == pytest.approx(r["headline"]["PTD"]["fte"])
+
+
+def test_the_career_level_combines_with_its_group_and_with_a_country(syn):
+    r = run(syn, country="Spain", level="Leadership", mgmt_level="Managing Director")
+    assert r["label"] == "Spain · Leadership · Managing Director"
+    assert r["headline"]["PTD"]["fte"] == pytest.approx(1)
+
+
+def test_an_unknown_career_level_is_refused_and_the_endpoint_takes_it(syn_repo):
+    with pytest.raises(views.UnknownNode):
+        report.report(syn_repo.get(), [syn_repo.get()], "PTD", mgmt_level="Nope")
+    with TestClient(create_app(syn_repo)) as c:
+        ok = c.get("/api/cargable/report", params={"period": "PTD", "mgmt_level": "Managing Director"})
+        assert ok.status_code == 200 and ok.json()["filters"]["mgmt_level"] == "Managing Director"
+        assert c.get("/api/cargable/report", params={"period": "PTD", "mgmt_level": "Nope"}).status_code == 404
+        # un CL que existe pero no dentro del grupo elegido tampoco vale
+        assert c.get("/api/cargable/report", params={"period": "PTD", "level": "Analyst", "mgmt_level": "Managing Director"}).status_code == 404
+        opts = c.get("/api/cargable/filter-options", params={"level": "Leadership"}).json()
+        assert opts["mgmt_levels"] == ["Managing Director"]
+
+
+def test_focus_by_career_level_stays_filtered_so_its_rows_add_up_to_the_header(syn):
+    f = report.focus(syn, [syn], "PTD", by="mgmt_level", mgmt_level="Managing Director")
+    assert [x["label"] for x in f["table"]["rows"]] == ["Managing Director"]
+    assert sum(x["fte"] for x in f["table"]["rows"]) == pytest.approx(f["table"]["total"]["fte"]) == pytest.approx(2)

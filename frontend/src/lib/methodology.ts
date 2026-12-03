@@ -57,13 +57,14 @@ export const AREAS: MethodArea[] = [
       { what: "Detalle_Cargable_AAMMDD.xlsx, one file per fortnightly cut (15th and month end).", where: "The usual folder. The cut date is the one in the file name; the latest is the default and all of them feed the trends." },
     ],
     definitions: [
-      { term: "Filters", text: "Country, Org Unit L3 > L4 > L5 > L6 and Management Level Group. Each Org Unit filter takes the table one level down; a node with nothing below is listed among its siblings and marked «(selected)»." },
+      { term: "Filters", text: "Country, Org Unit L3 > L4 > L5 > L6, Management Level Group and, inside the chosen group, Management Level. Each Org Unit filter takes the table one level down; a node with nothing below is listed among its siblings and marked «(selected)». The Management Level options are cut to the group on screen, and changing or clearing the group clears the level with it. Rows without people, available hours and charged hours are not listed anywhere: they add up to zero." },
       { term: "Focus and Hours", text: "Focus ranks who is furthest from target by net deficit in hours, by gap in points and by monetized variance, and splits gross from net deficit. Every figure of «Where the hours go» opens Hours: for a category, where its volume is and how much it weighs on its own available hours." },
       { term: "Analysis", text: "Reads every published cut. Nodes are the two Org Unit levels below the selection with at least 30 FTE. A cut is «below» when the exact gap is worse than −1,0 pp; the sustained deficit is deficit × cuts below ÷ cuts; the trend is the mean of the last two cuts minus the mean of the first two (1,0 pp or more is a move); the noise is the sample standard deviation of the jumps between cuts. The change between the last two cuts is split into rate and mix; what does not fit is «assigned to no one»." },
-      { term: "Level group and Management level", text: "Two different fields: Management Level Group (Analyst, Consultant, Manager…) and Management Level (the fine detail)." },
+      { term: "Level group and Management level", text: "Two different fields of the source, and both filter: Management Level Group (Analyst, Consultant, Manager…) and Management Level (the fine detail, 7-Manager). The extract leaves the Management Level empty for part of the population, so a cut by it holds fewer hours than its group." },
     ],
     limits: [
-      "No official target by country or below L3: those cuts use the dynamic target.",
+      "No official target by country, by level or below L3: those cuts use the dynamic target.",
+      "PTD and QTD come as columns of the file; the year to date is chained here from the quarters already closed, and says so on screen.",
       "In some leaves the categories add up to more than 100 % of the available hours (see the live checks); the root total is within 0,6 %.",
       "Some leaves have chargeable hours and no FTE, and some have no target; they are counted and listed in the checks.",
       "Commercial appears only as a quality alert, without figures.",

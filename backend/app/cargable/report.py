@@ -35,27 +35,41 @@ from app.cargable.repo import StoredLoad
 MIN_FTE_HIGHLIGHT = 10  # rows with fewer people are tables' business, not headlines (2 FTE at +32 pp says nothing)
 TOP_N = 3
 ORG_FILTERS = ("l3", "l4", "l5", "l6")  # the Org Unit levels that can be filtered, top down
+# Los dos ESCALAFONES por los que se puede cortar, de mas ancho a mas fino: el grupo y el career level del propio dato
+# (ADR-0054). Van juntos en un diccionario, como las unidades, para que anadir uno no sea anadir un parametro a quince
+# funciones. El orden de este tuple es el orden en que se leen y en que se nombran.
+LEVEL_FILTERS = ("level", "mgmt_level")
 NEXT_LEVEL = {"l3": "l4", "l4": "l5", "l5": "l6", "l6": "l7"}  # the level the table lists below a filter
 # El orden de los dos escalafones (Management Level Group y Management Level) sale de ``ingest.value_rank``: no hay
 # ninguna lista escrita a mano aqui (ADR-0045).
 
 
-def _select(fact: pd.DataFrame, country: str | None, org: dict[str, str], level: str | None = None) -> pd.DataFrame:
+def _lev(level: str | None = None, mgmt_level: str | None = None) -> dict[str, str]:
+    """Los escalafones puestos, en el orden en que se leen: primero el grupo, despues el career level."""
+    return {k: v for k, v in (("level", level), ("mgmt_level", mgmt_level)) if v}
+
+
+def _but(lev: dict[str, str], key: str) -> dict[str, str]:
+    """El corte por escalafon sin uno de los dos: la tabla donde ESCOGES un nivel no puede venir ya filtrada por el."""
+    return {k: v for k, v in lev.items() if k != key}
+
+
+def _select(fact: pd.DataFrame, country: str | None, org: dict[str, str], lev: dict[str, str] | None = None) -> pd.DataFrame:
     f = fact
     if country:
         f = f[f["country"] == country]
-    if level:  # Management Level Group
-        f = f[f["level"] == level]
+    for key, value in (lev or {}).items():  # Management Level Group y/o Management Level
+        f = f[f[key] == value]
     if org and "l3" not in org:  # an L4 chosen on its own may sit under a hidden unit: never include those people
         f = f[~f["l3"].isin(views.hidden_units())]
-    for level, value in org.items():
-        f = f[f[level] == value]
+    for key, value in org.items():
+        f = f[f[key] == value]
     return f
 
 
-def _scope(country: str | None, org: dict[str, str], level: str | None = None) -> str:
+def _scope(country: str | None, org: dict[str, str], lev: dict[str, str] | None = None) -> str:
     """Where an OFFICIAL target may apply: the root, one whole service, or nowhere (a country or level cut, or anything below an L3)."""
-    if country or level:
+    if country or lev:
         return "none"
     if not org:
         return "total"
@@ -66,8 +80,8 @@ def _path(org: dict[str, str]) -> str:
     return views.SEP.join(org[k] for k in ORG_FILTERS if k in org)
 
 
-def _label(country: str | None, org: dict[str, str], level: str | None = None) -> str:
-    return " · ".join(x for x in (_path(org), country, level) if x) or "Iberia"
+def _label(country: str | None, org: dict[str, str], lev: dict[str, str] | None = None) -> str:
+    return " · ".join(x for x in (_path(org), country, *(lev or {}).values()) if x) or "Iberia"
 
 
 def _total(sub: pd.DataFrame, goals: pd.DataFrame, period: str, scope: str, label: str) -> dict[str, Any]:
@@ -99,14 +113,14 @@ def _table(sub: pd.DataFrame, goals: pd.DataFrame, period: str, by: str, node_ft
     return views.sort_rows(views.drop_empty(rows, keep), by)
 
 
-def _trend(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], level: str | None = None) -> list[dict[str, Any]]:
+def _trend(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], lev: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Chargeability, goal and impact of the selection in every cut (oldest first). A cut where the selection has no hours is a gap."""
-    scope = _scope(country, org, level)
+    scope = _scope(country, org, lev)
     points: list[dict[str, Any]] = []
     prev: float | None = None
     for ld in sorted(loads, key=lambda x: x.manifest["as_of"][0]):
         as_of = ld.manifest["as_of"][0]
-        sub = _select(ld.fact, country, org, level)
+        sub = _select(ld.fact, country, org, lev)
         d = sub[sub["period_type"] == period]
         if d.empty or not (d["std_hrs"].fillna(0).sum() > 0):
             points.append({"as_of": as_of, "load_id": ld.load_id, "chg": None, "goal": None, "goal_source": "none", "var_pp": None,
@@ -176,26 +190,29 @@ def _summary(label: str, period: str, head: dict[str, Any], rows: list[dict[str,
 
 
 def _siblings(load: StoredLoad, period: str, country: str | None, org: dict[str, str], below: str, goals: pd.DataFrame,
-              level: str | None = None) -> dict[str, Any] | None:
+              lev: dict[str, str] | None = None) -> dict[str, Any] | None:
     """The table for a selection with nothing below it: the selected node together with its siblings (the same level, inside the
     same parent), whose total is the parent's. ``selected`` says which row is the one chosen and ``below`` which level is empty."""
     deepest = [k for k in ORG_FILTERS if k in org][-1]
     parent = {k: v for k, v in org.items() if k != deepest}
-    sub = _select(load.fact, country, parent, level)
+    sub = _select(load.fact, country, parent, lev)
     if sub[sub["period_type"] == period].empty:
         return None
-    parent_label = _label(country, parent, level)
-    total = _total(sub, goals, period, _scope(country, parent, level), f"Total {parent_label}")
+    parent_label = _label(country, parent, lev)
+    total = _total(sub, goals, period, _scope(country, parent, lev), f"Total {parent_label}")
     rows = _table(sub, goals, period, deepest, total["fte"] or 0.0,
-                  official=deepest == "l3" and not country and not parent and not level, keep=org[deepest])
+                  official=deepest == "l3" and not country and not parent and not lev, keep=org[deepest])
     title = f"Org Unit {deepest.upper()} of {_path(parent)}" if parent else "Org Unit L3 (services)"
     return {"kind": deepest, "title": title, "rows": rows, "total": total, "leaf": True, "selected": org[deepest], "below": below}
 
 
-def options(load: StoredLoad, org: dict[str, str] | None = None) -> dict[str, list[str]]:
+def options(load: StoredLoad, org: dict[str, str] | None = None, level: str | None = None) -> dict[str, list[str]]:
     """What the filters offer: the countries of the cut and its visible services, then each Org Unit level inside what is already
     chosen above it (L4 inside the L3 if there is one, L5 inside the L4, L6 inside the L5). A level whose parent is not chosen
-    offers nothing, except L4, which can be chosen on its own."""
+    offers nothing, except L4, which can be chosen on its own.
+
+    Los dos escalafones salen por SENIORIDAD, no por el alfabeto (``value_rank``, ADR-0045), y el career level se ofrece
+    dentro del grupo que ya este elegido: con «Manager» puesto, el unico CL que queda es el 7 (ADR-0054)."""
     org = org or {}
     hidden = views.hidden_units()
     # un nodo sin nadie y sin horas en NINGUN periodo no se ofrece: elegirlo solo lleva a una pantalla en blanco (ADR-0053)
@@ -207,10 +224,12 @@ def options(load: StoredLoad, org: dict[str, str] | None = None) -> dict[str, li
         return sorted(str(u) for u in frame[col].dropna().unique())
 
     in_org = _select(visible, None, org)
+    by_rank = lambda dim, xs: sorted(xs, key=lambda n: (value_rank(dim, n), n))  # noqa: E731
     out = {
         "countries": sorted(str(c) for c in f["country"].dropna().unique()),
         "l3": names(visible, "l3"),
-        "levels": sorted(names(in_org, "level"), key=lambda n: (value_rank("level", n), n)),  # el escalafon, no el alfabeto
+        "levels": by_rank("level", names(in_org, "level")),
+        "mgmt_levels": by_rank("mgmt_level", names(_select(in_org, None, {}, _lev(level)), "mgmt_level")),
     }
     sel = visible[visible["l3"] == org["l3"]] if "l3" in org else visible
     out["l4"] = names(sel, "l4")
@@ -225,15 +244,17 @@ def options(load: StoredLoad, org: dict[str, str] | None = None) -> dict[str, li
 
 
 def report(load: StoredLoad, loads: list[StoredLoad], period: str, country: str | None = None, l3: str | None = None,
-           l4: str | None = None, l5: str | None = None, l6: str | None = None, level: str | None = None) -> dict[str, Any]:
-    """The whole page for one cut (``load``), one period and an optional country, Org Unit L3 > L4 > L5 > L6 and Management Level
-    Group selection. ``loads`` are every cut (the trend)."""
+           l4: str | None = None, l5: str | None = None, l6: str | None = None, level: str | None = None,
+           mgmt_level: str | None = None) -> dict[str, Any]:
+    """The whole page for one cut (``load``), one period and an optional country, Org Unit L3 > L4 > L5 > L6, Management Level
+    Group and Management Level selection. ``loads`` are every cut (the trend)."""
     views._check_period(period)
     org = {k: v for k, v in zip(ORG_FILTERS, (l3, l4, l5, l6), strict=True) if v}
     for child, parent in (("l5", "l4"), ("l6", "l5")):
         if child in org and parent not in org:
             raise views.UnknownNode(f"Org Unit {child.upper()} can only be chosen after Org Unit {parent.upper()}")
-    opts = options(load, org)
+    lev = _lev(level, mgmt_level)
+    opts = options(load, org, level)
     if country and country not in opts["countries"]:
         raise views.UnknownNode(f"Unknown country: {country!r}")
     for key, value in org.items():
@@ -241,10 +262,12 @@ def report(load: StoredLoad, loads: list[StoredLoad], period: str, country: str 
             raise views.UnknownNode(f"Unknown Org Unit {key.upper()}: {value!r}")
     if level and level not in opts["levels"]:
         raise views.UnknownNode(f"Unknown Management Level Group: {level!r}")
-    sub = _select(load.fact, country, org, level)
+    if mgmt_level and mgmt_level not in opts["mgmt_levels"]:  # tambien si esta fuera del grupo elegido
+        raise views.UnknownNode(f"Unknown Management Level: {mgmt_level!r}")
+    sub = _select(load.fact, country, org, lev)
     if sub[sub["period_type"] == period].empty:
         raise views.UnknownNode("No data for that combination of filters")
-    scope, label = _scope(country, org, level), _label(country, org, level)
+    scope, label = _scope(country, org, lev), _label(country, org, lev)
     goals = load.goals
 
     # «Total Iberia» like every table's total row. The two periods of the source are always there (the page shows both
@@ -260,22 +283,25 @@ def report(load: StoredLoad, loads: list[StoredLoad], period: str, country: str 
         deepest = [k for k in ORG_FILTERS if k in org][-1]
         by = NEXT_LEVEL[deepest]
         title = f"Org Unit {by.upper()} of {_path(org)}"
-    main_rows = _table(sub, goals, period, by, node_fte, official=not country and not org and not level)
+    main_rows = _table(sub, goals, period, by, node_fte, official=not country and not org and not lev)
     main: dict[str, Any] = {"kind": by, "title": title, "rows": main_rows, "total": head}
     if org and not [r for r in main_rows if r["label"] != views.DIRECT]:
-        main = _siblings(load, period, country, org, by, goals, level) or main
-    # the level table ignores the level filter and the country table the country filter (they are where you choose one)
-    no_level = _select(load.fact, country, org)
-    levels_total = _total(no_level, goals, period, _scope(country, org), f"Total {_label(country, org)}")
-    levels = _table(no_level, goals, period, "level", levels_total["fte"] or 0.0)
-    by_org = _select(load.fact, None, org, level)
-    country_total = _total(by_org, goals, period, _scope(None, org, level), f"Total {_label(None, org, level)}")
+        main = _siblings(load, period, country, org, by, goals, lev) or main
+    # the level table ignores the level filter and the country table the country filter (they are where you choose one);
+    # un career level puesto SI se mantiene en la tabla de grupos: es un corte mas fino dentro de ella
+    no_level = _but(lev, "level")
+    sub_levels = _select(load.fact, country, org, no_level)
+    levels_total = _total(sub_levels, goals, period, _scope(country, org, no_level), f"Total {_label(country, org, no_level)}")
+    levels = _table(sub_levels, goals, period, "level", levels_total["fte"] or 0.0)
+    by_org = _select(load.fact, None, org, lev)
+    country_total = _total(by_org, goals, period, _scope(None, org, lev), f"Total {_label(None, org, lev)}")
     countries = _table(by_org, goals, period, "country", country_total["fte"] or 0.0)
-    points = _trend(loads, period, country, org, level)
+    points = _trend(loads, period, country, org, lev)
 
     return views.clean({
         "load_id": load.load_id, "period": period, "as_of": load.manifest.get("as_of", [None])[0],
-        "filters": {"country": country, "l3": l3, "l4": l4, "l5": l5, "l6": l6, "level": level, "options": opts},
+        "filters": {"country": country, "l3": l3, "l4": l4, "l5": l5, "l6": l6, "level": level,
+                    "mgmt_level": mgmt_level, "options": opts},
         "label": label,
         "headline": headline,
         "head": head,  # the period being read, so no screen has to pick it out of `headline` itself
@@ -319,14 +345,18 @@ def _ranking(rows: list[dict[str, Any]], key: str) -> list[dict[str, Any]]:
 
 
 def focus(load: StoredLoad, loads: list[StoredLoad], period: str, country: str | None = None, l3: str | None = None,
-         l4: str | None = None, l5: str | None = None, l6: str | None = None, level: str | None = None, by: str = "org") -> dict[str, Any]:
+         l4: str | None = None, l5: str | None = None, l6: str | None = None, level: str | None = None, by: str = "org",
+         mgmt_level: str | None = None) -> dict[str, Any]:
     """One selection as a meeting reads it: where its hours go, who is worst by which measure, the gross and net deficit, and the
     rows by the chosen dimension (the Org Unit level below the selection by default). Every figure is one of the report's own."""
     if by != "org" and by not in FOCUS_DIMS:
         raise views.UnknownNode(f"Unknown view: {by!r}")
-    rep = report(load, loads, period, country, l3, l4, l5, l6, level)
+    rep = report(load, loads, period, country, l3, l4, l5, l6, level, mgmt_level)
     org = {k: v for k, v in zip(ORG_FILTERS, (l3, l4, l5, l6), strict=True) if v}
-    sub = _select(load.fact, country, org, level)
+    lev = _lev(level, mgmt_level)
+    # La pestana de un escalafon SI llega filtrada por el: sus filas tienen que sumar el total de la seleccion, que es
+    # el de la cabecera. Un escalafon se escoge desde la pestana cuando aun no hay filtro, o desde la columna izquierda.
+    sub = _select(load.fact, country, org, lev)
     head = rep["headline"][period]
     if by == "org":
         table = {**rep["main"]}
@@ -366,7 +396,8 @@ def focus(load: StoredLoad, loads: list[StoredLoad], period: str, country: str |
 
 
 def evolution_for(loads: list[StoredLoad], period: str, country: str | None = None, l3: str | None = None, l4: str | None = None,
-                  l5: str | None = None, l6: str | None = None, level: str | None = None) -> dict[str, Any]:
+                  l5: str | None = None, l6: str | None = None, level: str | None = None,
+                  mgmt_level: str | None = None) -> dict[str, Any]:
     """The evolution page for a selection: the selection's own line per cut and one line per child (the Org Unit level below the
     selection: services with no filter), in the same shape as ``views.evolution`` (so the page does not care which one it got)."""
     views._check_period(period)
@@ -374,7 +405,8 @@ def evolution_for(loads: list[StoredLoad], period: str, country: str | None = No
         raise views.UnknownNode("no cuts available")
     org = {k: v for k, v in zip(ORG_FILTERS, (l3, l4, l5, l6), strict=True) if v}
     loads = sorted(loads, key=lambda ld: ld.manifest["as_of"][0])
-    scope = _scope(country, org, level)
+    lev = _lev(level, mgmt_level)
+    scope = _scope(country, org, lev)
     cuts = [ld.manifest["as_of"][0] for ld in loads]
     if not org or set(org) == {"l4"}:
         by = "l3"
@@ -387,7 +419,7 @@ def evolution_for(loads: list[StoredLoad], period: str, country: str | None = No
     empty = {"fte": None, "chg": None, "goal": None, "goal_source": "none", "var_pp": None, "mon_var_kusd": None, "prev_cut_chg": None, "var_vs_prev_cut_pp": None}
     for ld in loads:
         as_of = ld.manifest["as_of"][0]
-        sub = _select(ld.fact, country, org, level)
+        sub = _select(ld.fact, country, org, lev)
         d = sub[sub["period_type"] == period]
         if d.empty or not (d["std_hrs"].fillna(0).sum() > 0):
             points.append({**empty, "as_of": as_of, "load_id": ld.load_id, "var_pp_exact": None, "categories": {lab: None for lab in CATEGORY_LABELS.values()}})
@@ -413,7 +445,7 @@ def evolution_for(loads: list[StoredLoad], period: str, country: str | None = No
             }
             prev_child[r["label"]] = c
     services = {name: [by_cut.get(c, {**empty, "as_of": c}) for c in cuts] for name, by_cut in children.items()}  # aligned to the cuts
-    return views.clean({"period": period, "cuts": cuts, "points": points, "services": services, "kind": by, "label": _label(country, org, level)})
+    return views.clean({"period": period, "cuts": cuts, "points": points, "services": services, "kind": by, "label": _label(country, org, lev)})
 
 
 # ---- Hours: where the hours of one non-chargeable category are -------------------------------------------------------------
@@ -448,16 +480,18 @@ def _hours_rows(d: pd.DataFrame, key: str, col: str, total_cat: float, *, fill: 
 
 
 def hours(load: StoredLoad, loads: list[StoredLoad], period: str, cat: str, country: str | None = None, l3: str | None = None,
-          l4: str | None = None, l5: str | None = None, l6: str | None = None, level: str | None = None) -> dict[str, Any]:
+          l4: str | None = None, l5: str | None = None, l6: str | None = None, level: str | None = None,
+          mgmt_level: str | None = None) -> dict[str, Any]:
     """Where the hours of ONE non-chargeable category (BD, MD&I, M&O, S&U, PD&R or Absence) are, for the selection: what it has been
     doing cut by cut and, by Org Unit, Management Level Group, Management Level, country, job family and industry, where the volume is
     and how much it weighs inside each row."""
     if cat not in HOURS_CATS:
         raise views.UnknownNode(f"Unknown category: {cat!r}")
     col, name = HOURS_CATS[cat]
-    rep = report(load, loads, period, country, l3, l4, l5, l6, level)  # validates the selection and names it
+    rep = report(load, loads, period, country, l3, l4, l5, l6, level, mgmt_level)  # validates the selection and names it
     org = {k: v for k, v in zip(ORG_FILTERS, (l3, l4, l5, l6), strict=True) if v}
-    sub = _select(load.fact, country, org, level)
+    lev = _lev(level, mgmt_level)
+    sub = _select(load.fact, country, org, lev)
     d = sub[sub["period_type"] == period]
     total_cat, total_std = float(d[col].fillna(0).sum()), float(d["std_hrs"].fillna(0).sum())
     if not org or set(org) == {"l4"}:
@@ -470,7 +504,7 @@ def hours(load: StoredLoad, loads: list[StoredLoad], period: str, cat: str, coun
     tables += [{"key": k, "title": t, "kind": k, "rows": _hours_rows(d, c, col, total_cat, fill=views.NO_DATA)} for k, c, t in HOURS_DIMS]
     trend = []
     for ld in sorted(loads, key=lambda x: x.manifest["as_of"][0]):
-        dd = _select(ld.fact, country, org, level)
+        dd = _select(ld.fact, country, org, lev)
         dd = dd[dd["period_type"] == period]
         std = float(dd["std_hrs"].fillna(0).sum())
         h = float(dd[col].fillna(0).sum())
@@ -511,15 +545,15 @@ def _std(xs: list[float]) -> float | None:
     return (sum((x - m) ** 2 for x in xs) / (len(xs) - 1)) ** 0.5
 
 
-def _node_rows(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], level: str | None,
+def _node_rows(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], lev: dict[str, str],
                by1: str, by2: str | None) -> tuple[list[str], dict[tuple[str, ...], dict[str, dict[str, Any]]]]:
     """Every node of the two levels below the selection, cut by cut: ``nodes[path][as_of]`` is the row the report would show."""
     loads = sorted(loads, key=lambda ld: ld.manifest["as_of"][0])
     nodes: dict[tuple[str, ...], dict[str, dict[str, Any]]] = {}
-    official = not country and not org and not level
+    official = not country and not org and not lev
     for ld in loads:
         as_of = ld.manifest["as_of"][0]
-        sub = _select(ld.fact, country, org, level)
+        sub = _select(ld.fact, country, org, lev)
         if sub[sub["period_type"] == period].empty:
             continue
         for r1 in _table(sub, ld.goals, period, by1, 1.0, official=official):
@@ -539,22 +573,24 @@ def _gap(r: dict[str, Any] | None) -> float | None:
 
 
 def analysis(loads: list[StoredLoad], period: str, country: str | None = None, l3: str | None = None, l4: str | None = None,
-             l5: str | None = None, l6: str | None = None, level: str | None = None) -> dict[str, Any]:
+             l5: str | None = None, l6: str | None = None, level: str | None = None,
+             mgmt_level: str | None = None) -> dict[str, Any]:
     """What one photo does not say, for the selection of the filters, over EVERY published cut: whom to review first (deficit hours
     sustained over the cuts), whether each node is chronic or recent, whether the move of the total is rate or mix, and what a healthy
     aggregate hides. Every figure is a row of the report's own tables, cut by cut."""
     views._check_period(period)
     if not loads:
         raise views.UnknownNode("no cuts available")
-    key = (tuple(sorted(ld.load_id for ld in loads)), period, country, l3, l4, l5, l6, level)
+    key = (tuple(sorted(ld.load_id for ld in loads)), period, country, l3, l4, l5, l6, level, mgmt_level)
     if key in _ANALYSIS_CACHE:
         return _ANALYSIS_CACHE[key]
     org = {k: v for k, v in zip(ORG_FILTERS, (l3, l4, l5, l6), strict=True) if v}
     latest = sorted(loads, key=lambda ld: ld.manifest["as_of"][0])[-1]
     # validates the selection against the latest cut (unknown names raise UnknownNode)
-    rep = report(latest, loads, period, country, l3, l4, l5, l6, level)
+    rep = report(latest, loads, period, country, l3, l4, l5, l6, level, mgmt_level)
+    lev = _lev(level, mgmt_level)
     by1, by2 = _below_levels(org)
-    cuts, nodes = _node_rows(loads, period, country, org, level, by1, by2)
+    cuts, nodes = _node_rows(loads, period, country, org, lev, by1, by2)
     last = cuts[-1]
     ref_cat = rep["headline"][period].get("categories") or {}
     label = "Iberia" if rep["label"] == "Iberia" else rep["label"]
@@ -620,7 +656,7 @@ def analysis(loads: list[StoredLoad], period: str, country: str | None = None, l
     out = {
         "period": period, "label": label, "filters": rep["filters"], "cuts": cuts, "kind": {"first": by1, "second": by2},
         "thresholds": {"min_fte": MIN_FTE, "below_pp": BELOW_PP, "trend_pp": TREND_PP},
-        "review": review, "persistence": {"rows": persistence, "counts": counts}, "mix": _mix(loads, period, country, org, level, by1, cuts),
+        "review": review, "persistence": {"rows": persistence, "counts": counts}, "mix": _mix(loads, period, country, org, lev, by1, cuts),
         "hidden": {"rows": hidden}, "reference": "Iberia" if not (country or org or level) else label,
     }
     out = views.clean(out)
@@ -630,24 +666,24 @@ def analysis(loads: list[StoredLoad], period: str, country: str | None = None, l
     return out
 
 
-def _mix(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], level: str | None, by1: str, cuts: list[str]) -> dict[str, Any] | None:
+def _mix(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], lev: dict[str, str], by1: str, cuts: list[str]) -> dict[str, Any] | None:
     """The move of the selection between the last two cuts split into what each unit did (rate, at today's weight) and how the weight
     moved between units (mix, at yesterday's chargeability). The two add up to the move of the REAL total; what does not
     add up (units that enter or leave, the ones the portal does not show) is declared apart, never spread."""
     if len(cuts) < 2:
         return None
     by_id = {ld.manifest["as_of"][0]: ld for ld in loads}
-    scope = _scope(country, org, level)
+    scope = _scope(country, org, lev)
     seen: dict[str, dict[str, dict[str, Any]]] = {}
     totals: dict[str, dict[str, Any]] = {}
     for c in cuts[-2:]:
         ld = by_id[c]
-        sub = _select(ld.fact, country, org, level)
+        sub = _select(ld.fact, country, org, lev)
         d = sub[sub["period_type"] == period]
         if d.empty:
             return None
         totals[c] = _total(sub, ld.goals, period, scope, "total")
-        seen[c] = {r["label"]: r for r in _table(sub, ld.goals, period, by1, 1.0, official=not country and not org and not level) if r["label"] != views.DIRECT}
+        seen[c] = {r["label"]: r for r in _table(sub, ld.goals, period, by1, 1.0, official=not country and not org and not lev) if r["label"] != views.DIRECT}
     c0, c1 = cuts[-2], cuts[-1]
     t0, t1 = totals[c0]["chg"], totals[c1]["chg"]
     if t0 is None or t1 is None:

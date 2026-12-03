@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useCut } from "@/lib/cut";
-import { deeperThan, FILTER_KEYS, NO_FILTERS, useFilters, type FilterKey } from "@/lib/filters";
+import { clearedBy, FILTER_KEYS, NO_FILTERS, useFilters, type FilterKey } from "@/lib/filters";
 
 /** What each filter is called when it is said out loud, at the top of the sheet. */
 export const FILTER_LABEL: Record<FilterKey, string> = {
@@ -12,6 +12,7 @@ export const FILTER_LABEL: Record<FilterKey, string> = {
   l5: "Org Unit L5",
   l6: "Org Unit L6",
   level: "Level group",
+  mgmt_level: "Career level",
 };
 
 /** Sheets that answer each question on its own and do not cut by the selection: saying what is filtered there would lie. */
@@ -30,9 +31,8 @@ export function SelectionBar() {
   const pathname = usePathname();
   const { values, any } = useFilters();
   if (INACTIVE.some((p) => pathname.startsWith(p))) return null;
-  // taking off an Org Unit also takes off the ones below it: their options only exist inside it
-  const remove = (key: FilterKey) =>
-    cut.update({ [key]: null, ...(key === "country" || key === "level" ? {} : Object.fromEntries(deeperThan(key).map((k) => [k, null]))) });
+  // taking one off takes with it what only exists inside it (the Org Units below, the career level of a group)
+  const remove = (key: FilterKey) => cut.update({ [key]: null, ...Object.fromEntries(clearedBy(key).map((k) => [k, null])) });
   return (
     <nav aria-label="Current selection" data-testid="selection-bar" className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
       <span className="eyebrow">You are looking at</span>

@@ -56,7 +56,7 @@ export function ReportPage() {
   return (
     <div aria-busy={busy} className={busy ? "opacity-70 transition-opacity" : "transition-opacity"}>
       <PageHeader
-        title="Iberia summary"
+        title={`${data && !noData ? data.label : "Iberia"} summary`}
         subtitle={
           data
             ? `Cut of ${longDate(data.as_of)} · ${PERIOD_LABEL[period]} · ${noData ? "no data" : data.label}. Chargeability recalculated from the hours; the variance against target follows the official report's convention.`

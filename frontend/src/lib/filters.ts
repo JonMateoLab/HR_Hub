@@ -5,14 +5,16 @@ import { useSearchParams } from "next/navigation";
 /** The filters of the Chargeability sheets. They live in the URL, so every sheet reads the same selection and every link keeps it. */
 export const ORG = ["l3", "l4", "l5", "l6"] as const;
 export type OrgKey = (typeof ORG)[number];
-export type FilterKey = "country" | "level" | OrgKey;
+export type FilterKey = "country" | "level" | "mgmt_level" | OrgKey;
 /** Every URL parameter that is a filter, in the order the left column shows them. */
-export const FILTER_KEYS: readonly FilterKey[] = ["country", ...ORG, "level"];
+export const FILTER_KEYS: readonly FilterKey[] = ["country", ...ORG, "level", "mgmt_level"];
 
 export interface Filters {
   country: string | null;
-  /** Management Level Group. */
+  /** Management Level Group (Analyst, Consultant, Manager...). */
   level: string | null;
+  /** Management Level: the career level of the data itself (`7-Manager`), inside its group. */
+  mgmt_level: string | null;
   l3: string | null;
   l4: string | null;
   l5: string | null;
@@ -21,11 +23,24 @@ export interface Filters {
 
 /** The levels below an Org Unit filter: choosing one clears them (their options depend on it). */
 export const deeperThan = (key: OrgKey) => ORG.slice(ORG.indexOf(key) + 1);
+/** What a filter DRAGS with it when it changes: an Org Unit takes the ones below it, and the level group takes the
+ *  career level, whose options only exist inside a group. One rule, so the left column, a row click and the chips of
+ *  the selection bar can never disagree about what a change clears. */
+export const clearedBy = (key: FilterKey): readonly string[] =>
+  key === "level" ? ["mgmt_level"] : ORG.includes(key as OrgKey) ? deeperThan(key as OrgKey) : [];
 /** What to pass to `cut.update` to remove every filter. */
-export const NO_FILTERS: Record<FilterKey, null> = { country: null, level: null, l3: null, l4: null, l5: null, l6: null };
+export const NO_FILTERS: Record<FilterKey, null> = { country: null, level: null, mgmt_level: null, l3: null, l4: null, l5: null, l6: null };
 
 export function readFilters(search: { get: (k: string) => string | null }): Filters {
-  return { country: search.get("country"), level: search.get("level"), l3: search.get("l3"), l4: search.get("l4"), l5: search.get("l5"), l6: search.get("l6") };
+  return {
+    country: search.get("country"),
+    level: search.get("level"),
+    mgmt_level: search.get("mgmt_level"),
+    l3: search.get("l3"),
+    l4: search.get("l4"),
+    l5: search.get("l5"),
+    l6: search.get("l6"),
+  };
 }
 
 /** The selection of the URL, as values and as the query the API takes. */
@@ -41,7 +56,7 @@ export function filterHref(pathname: string, search: URLSearchParams | { toStrin
   const p = new URLSearchParams(search.toString());
   if (value) p.set(key, value);
   else p.delete(key);
-  if (key !== "country" && key !== "level" && !keepDeeper) for (const k of deeperThan(key)) p.delete(k);
+  if (!keepDeeper) for (const k of clearedBy(key)) p.delete(k);
   return `${pathname}?${p.toString()}`;
 }
 
@@ -55,6 +70,6 @@ export const isLadder = (kind: string | undefined): boolean => LADDER_DIMS.inclu
  *  choosing one adds the L3 and keeps the L4. */
 export function rowFilterHref(pathname: string, search: URLSearchParams | { toString: () => string }, kind: string, label: string): string | null {
   if (label.startsWith("(") || label.startsWith("Total ")) return null;
-  const key: FilterKey | null = kind === "l3" || kind === "l4" || kind === "l5" || kind === "l6" ? kind : kind === "level" ? "level" : kind === "country" ? "country" : null;
+  const key = (FILTER_KEYS as readonly string[]).includes(kind) ? (kind as FilterKey) : null;
   return key ? filterHref(pathname, search, key, label, kind === "l3") : null;
 }

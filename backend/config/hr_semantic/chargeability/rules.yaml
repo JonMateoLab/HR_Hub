@@ -19,6 +19,8 @@ rules:
     text: "YTD is not in the extract: this portal chains it from the QTD of the last cut of each closed quarter of the fiscal year plus the QTD of the cut on screen. The fiscal year starts in September, so while every cut is in Q1 the year to date equals the quarter to date. Headcount is not accumulated (it is the photo of the cut) and the previous period is left empty; a closed quarter with no closing cut stored is said on screen, because the figure is then short by those hours."
   - id: ytd-is-not-everywhere
     text: "The chained year to date is a reading period, not a source one: Summary, Focus, Hours and Analysis take it; alerts, data quality and Ask work on PTD and QTD only."
+  - id: career-level-filter
+    text: "Management Level Group and Management Level are two different fields of the source and both filter: the group (Analyst, Consultant, Manager...) and, inside it, the career level of the data itself (7-Manager). The career level is offered within the chosen group, and the extract leaves it empty for part of the population, so a cut by career level holds fewer hours than its group: it never carries the official target."
   - id: hidden-units
     text: "Units in hidden_units.yaml are never listed or named, and their hours stay inside every total."
   - id: leaves

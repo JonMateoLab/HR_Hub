@@ -61,6 +61,7 @@ POR QUÉ: un ADR por decisión relevante.
 - [[adr-0051-integracion-paquete-hr-hub]] — ADR-0051 La línea principal pasa a ser el paquete del equipo (HR Hub): una base, no una fusión
 - [[adr-0052-ytd-encadenado]] — ADR-0052 El ejercicio (YTD) no viene en el extracto: se encadena con los cortes guardados y se dice en pantalla
 - [[adr-0053-la-pantalla-dice-que-estas-mirando]] — ADR-0053 La pantalla dice qué estás mirando: perímetro arriba, escalafón con salida, barra a su escala, conclusiones en puntos
+- [[adr-0054-el-career-level-tambien-filtra]] — ADR-0054 El career level también filtra: dos escalafones, uno dentro del otro, y las opciones de uno salen del otro
 
 ## Up
 

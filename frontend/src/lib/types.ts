@@ -271,7 +271,9 @@ export interface ReportView {
     l6: string | null;
     /** Management Level Group. */
     level: string | null;
-    options: { countries: string[]; l3: string[]; l4: string[]; l5: string[]; l6: string[]; levels: string[] };
+    /** Management Level: the career level of the data itself, inside its group. */
+    mgmt_level: string | null;
+    options: { countries: string[]; l3: string[]; l4: string[]; l5: string[]; l6: string[]; levels: string[]; mgmt_levels: string[] };
   };
   label: string;
   /** The two periods of the extract (both are shown as tiles) plus the chained one when it is what is being read. */

@@ -28,6 +28,7 @@ import pandas as pd
 
 from app.cargable import views
 from app.cargable.fmt import kusd, num, pct, pp
+from app.cargable.ingest import value_rank
 from app.cargable.kpis import CATEGORY_LABELS, aggregate, display_var_pp, with_effective_goal
 from app.cargable.repo import StoredLoad
 
@@ -35,8 +36,8 @@ MIN_FTE_HIGHLIGHT = 10  # rows with fewer people are tables' business, not headl
 TOP_N = 3
 ORG_FILTERS = ("l3", "l4", "l5", "l6")  # the Org Unit levels that can be filtered, top down
 NEXT_LEVEL = {"l3": "l4", "l4": "l5", "l5": "l6", "l6": "l7"}  # the level the table lists below a filter
-# Management Level Group (the filter and its options), most senior first; anything else goes last
-LEVEL_GROUP_ORDER = ("Accenture Leadership", "Senior Managing Director", "Managing Director", "Senior Manager", "Manager", "Consultant", "Analyst", "Associate")
+# El orden de los dos escalafones (Management Level Group y Management Level) sale de ``ingest.value_rank``: no hay
+# ninguna lista escrita a mano aqui (ADR-0045).
 
 
 def _select(fact: pd.DataFrame, country: str | None, org: dict[str, str], level: str | None = None) -> pd.DataFrame:
@@ -92,7 +93,7 @@ def _table(sub: pd.DataFrame, goals: pd.DataFrame, period: str, by: str, node_ft
         if by == "l3" and r["l3"] in hidden:
             continue
         rows.append(views._row(str(r[by]), r, node_fte, **{by: str(r[by])}))
-    return sorted(rows, key=lambda x: -(x["fte"] or 0))
+    return views.sort_rows(rows, by)  # un escalafon va por senioridad, lo demas por tamano (ADR-0045)
 
 
 def _trend(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], level: str | None = None) -> list[dict[str, Any]]:
@@ -193,7 +194,7 @@ def options(load: StoredLoad, org: dict[str, str] | None = None) -> dict[str, li
     out = {
         "countries": sorted(str(c) for c in f["country"].dropna().unique()),
         "l3": names(visible, "l3"),
-        "levels": sorted(names(in_org, "level"), key=lambda n: (LEVEL_GROUP_ORDER.index(n) if n in LEVEL_GROUP_ORDER else len(LEVEL_GROUP_ORDER), n)),
+        "levels": sorted(names(in_org, "level"), key=lambda n: (value_rank("level", n), n)),  # el escalafon, no el alfabeto
     }
     sel = visible[visible["l3"] == org["l3"]] if "l3" in org else visible
     out["l4"] = names(sel, "l4")
@@ -423,7 +424,7 @@ def _hours_rows(d: pd.DataFrame, key: str, col: str, total_cat: float, *, fill: 
          "weight": float(r["h"]) / float(r["std"]) if r["std"] > 0 else None}
         for k, r in g.iterrows() if str(k) not in skip
     ]
-    return sorted(rows, key=lambda x: -x["hours"])
+    return views.sort_rows(rows, key, key="hours")  # un escalafon va por senioridad, lo demas por volumen (ADR-0045)
 
 
 def hours(load: StoredLoad, loads: list[StoredLoad], period: str, cat: str, country: str | None = None, l3: str | None = None,

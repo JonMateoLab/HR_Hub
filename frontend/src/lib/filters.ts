@@ -45,6 +45,11 @@ export function filterHref(pathname: string, search: URLSearchParams | { toStrin
   return `${pathname}?${p.toString()}`;
 }
 
+/** Las dos dimensiones que son un ESCALAFÓN: el servidor ya las manda por senioridad (`views.sort_rows`, ADR-0045) y la tabla no
+ *  las reordena, que si no el servidor ordena y el cliente deshace. El resto de tablas sí arrancan por tamaño. */
+export const LADDER_DIMS = ["level", "mgmt_level"];
+export const isLadder = (kind: string | undefined): boolean => LADDER_DIMS.includes(kind ?? "");
+
 /** Where a click on a row goes: that row as a filter (an Org Unit, a level group or a country). Other cuts (Management Level, job
  *  family, industry) have no filter, and neither do «(direct)», «(no data)» or a total. An L4 chosen on its own lists services:
  *  choosing one adds the L3 and keeps the L4. */

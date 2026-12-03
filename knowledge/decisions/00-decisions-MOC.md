@@ -54,6 +54,11 @@ POR QUÉ: un ADR por decisión relevante.
 - [[adr-0041-consulta-v4-single-version]] — ADR-0041 Consulta v4: una sola versión; núcleo v3, v2 congelado como respaldo medido hasta absorberlo
 - [[adr-0042-mi-panel]] — ADR-0042 Mi panel: tarjetas ancladas como definición (plan de Consulta o lente + filtros), recalculadas en cada carga sin LLM, por usuario
 - [[adr-0043-consulta-presentation-preference]] — ADR-0043 Consulta: la forma del gráfico pedida (barras, tarta, línea, tabla) es una preferencia de presentación; el motor decide si es honesta
+- [[adr-0044-cargable-analysis-between-cuts]] — ADR-0044 Análisis entre cortes: subárbol, identidad mix/tasa con residuo declarado y ruido sin umbrales nuevos
+- [[adr-0045-cargable-ladder-and-sidebar]] — ADR-0045 La dimensión se llama Management Level Group y el escalafón manda en el orden (el CL sale del propio dato)
+- [[adr-0046-cargable-hours-split]] — ADR-0046 Dónde están esas horas: dos medidas por fila (volumen y peso) y la industria como última parada
+- [[adr-0049-portal-como-area-de-un-hub]] — ADR-0049 El portal es un área de un hub: la raíz es un menú de áreas y las pantallas cuelgan de /chargeability
+- [[adr-0051-integracion-paquete-hr-hub]] — ADR-0051 La línea principal pasa a ser el paquete del equipo (HR Hub): una base, no una fusión
 
 ## Up
 

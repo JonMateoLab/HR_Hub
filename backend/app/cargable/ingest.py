@@ -46,6 +46,32 @@ ORG_COLS = ["l3", "l4", "l5", "l6", "l7"]
 DETAIL_COLS = ["country", "mgmt_level", "job_family", "industry"]  # only expanded for part of the population
 TOTAL = "Total"
 
+# Orden de presentacion de los dos escalafones (ADR-0045). El extracto no trae ninguno: las filas llegan alfabeticas
+# -y en el Management Level eso pone «10-Senior Analyst» antes que «5-Associate Director»-, y ordenadas por tamano no
+# se leen como lo que son. De mas senior a menos, asi que arriba queda Senior MD y abajo el CL mas bajo.
+LEVEL_ORDER: tuple[str, ...] = ("Accenture Leadership", "Senior Manager", "Manager", "Consultant", "Analyst",
+                                "Associate")
+# Los dos valores del Management Level que NO traen numero; el resto lo trae en el propio valor («11-Analyst» es el
+# CL 11), asi que el orden sale del dato y un CL nuevo se coloca solo, sin tabla que mantener. Lo que no sea ninguna de
+# las dos cosas -«(no data)» incluido- va al final. No hay ninguna tabla CL<->grupo escrita a mano: seria una
+# clasificacion inventada, y el extracto no la trae.
+MGMT_LEVEL_TOP: tuple[str, ...] = ("Senior Managing Director", "Managing Director")
+ORDERED_DIMS: tuple[str, ...] = ("level", "mgmt_level")
+_CL_RE = re.compile(r"^(\d{1,2})-")
+_LAST = 99
+
+
+def value_rank(dim: str, value: str) -> int:
+    """Puesto de ``value`` en el escalafon de ``dim``. Lo desconocido va al final, nunca se descarta."""
+    if dim == "mgmt_level":
+        if value in MGMT_LEVEL_TOP:  # por delante de cualquier CL numerado
+            return MGMT_LEVEL_TOP.index(value) - len(MGMT_LEVEL_TOP)
+        m = _CL_RE.match(value)
+        return int(m.group(1)) if m else _LAST
+    if dim == "level":
+        return LEVEL_ORDER.index(value) if value in LEVEL_ORDER else _LAST
+    return 0  # una dimension sin escalafon no ordena por valor
+
 # Metric columns of ONE period block, in source order: (source header, internal name or None = ignored)
 METRICS: list[tuple[str, str | None]] = [
     ("FTE", "fte"),

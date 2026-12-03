@@ -138,7 +138,7 @@ export function ReportPage() {
               rows={data.levels.rows}
               total={data.levels.total}
               rowKey={(r) => r.label}
-              initialSort={{ key: "fte", dir: "desc" }}
+              /* escalafón: llega ordenado por senioridad y la tabla no lo reordena (ADR-0045) */
               columns={rowColumns({
                 firstHeader: "Management Level Group",
                 period,

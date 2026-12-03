@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.cargable import report, views
 from app.cargable.api import create_app
+from app.cargable.ingest import value_rank
 
 
 def run(load, loads=None, period="PTD", country=None, l3=None, l4=None, l5=None, l6=None, level=None):
@@ -285,9 +286,11 @@ def test_l5_and_l6_always_list_the_next_level_even_without_an_l3(syn):
 
 
 def options_levels(syn):
-    """The level groups of the synthetic cut, most senior first (what the filter offers)."""
-    order = report.LEVEL_GROUP_ORDER
-    names = sorted({str(x) for x in syn.fact["level"].dropna().unique()}, key=lambda n: (order.index(n) if n in order else len(order), n))
+    """The level groups of the synthetic cut, most senior first (what the filter offers).
+
+    The order comes from the ladder itself (``ingest.value_rank``, ADR-0045); there is no hand-written list any more.
+    """
+    names = sorted({str(x) for x in syn.fact["level"].dropna().unique()}, key=lambda n: (value_rank("level", n), n))
     return names
 
 
@@ -405,7 +408,11 @@ def test_hours_of_a_category_add_up_in_every_cut(syn, cat):
         assert sum(r["hours"] for r in t["rows"]) == pytest.approx(h["hours"]), t["key"]  # a cut never loses hours
         if h["hours"] > 0:
             assert sum(r["share"] for r in t["rows"]) == pytest.approx(1.0), t["key"]
-        assert [r["hours"] for r in t["rows"]] == sorted((r["hours"] for r in t["rows"]), reverse=True)
+        if t["key"] in ("level", "mgmt_level"):  # un escalafón se lee por senioridad, no por volumen (ADR-0045)
+            ranks = [value_rank(t["key"], r["label"]) for r in t["rows"]]
+            assert ranks == sorted(ranks), t["key"]
+        else:
+            assert [r["hours"] for r in t["rows"]] == sorted((r["hours"] for r in t["rows"]), reverse=True)
     assert h["trend"][-1]["share"] == pytest.approx(h["share"])
 
 

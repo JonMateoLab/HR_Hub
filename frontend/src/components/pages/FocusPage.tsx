@@ -11,7 +11,7 @@ import { Tabs } from "@/components/ui/Controls";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { PageHeader, Section } from "@/components/ui/PageHeader";
 import { useCut } from "@/lib/cut";
-import { rowFilterHref, useFilters } from "@/lib/filters";
+import { isLadder, rowFilterHref, useFilters } from "@/lib/filters";
 import { fte, hours, kusd, longDate, pct, pp, PERIOD_LABEL } from "@/lib/format";
 import type { FocusRank, FocusRow, FocusView } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -159,7 +159,8 @@ export function FocusPage() {
                 rows={t.rows}
                 total={t.total}
                 rowKey={(r) => r.label}
-                initialSort={{ key: "fte", dir: "desc" }}
+                /* un escalafón llega por senioridad y no se reordena; el resto arranca por tamaño (ADR-0045) */
+                initialSort={isLadder(t.kind) ? undefined : { key: "fte", dir: "desc" }}
                 columns={tableColumns}
                 minWidth="min-w-[860px]"
               />
@@ -179,7 +180,7 @@ export function FocusPage() {
                 rows={d.levels.rows}
                 total={d.levels.total}
                 rowKey={(r) => r.label}
-                initialSort={{ key: "fte", dir: "desc" }}
+                /* escalafón: llega ordenado por senioridad y la tabla no lo reordena (ADR-0045) */
                 columns={levelColumns}
                 minWidth="min-w-[860px]"
               />

@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from app.cargable.ingest import ORDERED_DIMS, value_rank
 from app.cargable.kpis import CATEGORY_LABELS, aggregate, display_var_pp, with_effective_goal
 from app.cargable.paths import CONFIG_DIR
 from app.cargable.repo import StoredLoad
@@ -31,6 +32,23 @@ SEP = " > "
 
 class UnknownNode(LookupError):
     pass
+
+
+def sort_rows(rows: list[dict[str, Any]], dim: str | None = None, key: str = "fte") -> list[dict[str, Any]]:
+    """Orden de presentacion de una lista de filas: por defecto la mas grande primero (``key``, normalmente el FTE).
+
+    El Management Level Group y el Management Level son ESCALAFONES: se ordenan por senioridad
+    (``ingest.LEVEL_ORDER`` y el CL que viene en el propio valor), de Accenture Leadership arriba a Associate abajo,
+    porque la lista se lee como un escalafon y un orden por tamano la vuelve ilegible -«11-Analyst» antes que
+    «5-Associate Director»-. El tamano sigue desempatando lo que no esta en el escalafon.
+
+    Es el UNICO sitio donde se ordena una lista de filas de las vistas, para que las pantallas que ensenan niveles no
+    puedan discrepar entre si (ADR-0045). No cambia ninguna cifra: solo el orden en que se leen.
+    """
+    size = lambda x: -(x.get(key) or 0)  # noqa: E731
+    if dim in ORDERED_DIMS:
+        return sorted(rows, key=lambda x: (value_rank(dim, str(x["label"])), size(x)))
+    return sorted(rows, key=size)
 
 
 @functools.lru_cache(maxsize=8)
@@ -151,7 +169,7 @@ def _grouped(load: StoredLoad, period: str, by: list[str]) -> list[dict[str, Any
             continue
         label = SEP.join(str(r[k]) for k in by)
         rows.append(_row(label, r, total_fte, **{k: r[k] for k in by}))
-    return sorted(rows, key=lambda x: -(x["fte"] or 0))
+    return sort_rows(rows, by[0] if len(by) == 1 else None)
 
 
 def by_service(load: StoredLoad, period: str) -> dict[str, Any]:
@@ -237,7 +255,7 @@ def by_dimension(load: StoredLoad, period: str, dim: str, path: str | None = Non
     agg = with_effective_goal(aggregate(sub, period, [dim]), load.goals, period, [dim])
     node_fte = float(node["fte"])
     rows = [_row(str(r[dim]), r, node_fte, **{dim: r[dim]}) for _, r in agg.iterrows()]
-    rows.sort(key=lambda x: -(x["fte"] or 0))
+    rows = sort_rows(rows, dim)
     return clean({**_meta(load, period), "dimension": dim, "dimension_label": DIMENSIONS[dim], "path": prefix,
                   "node": _row(prefix or "Total Iberia", node, node_fte), "rows": rows})
 

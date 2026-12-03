@@ -4,6 +4,7 @@ version: 1
 area: attrition
 metrics:
 - id: hc_begin
+  api: {query: overview, field: hc_begin}
   label: Beginning FY headcount
   kind: sum
   unit: fte
@@ -11,6 +12,7 @@ metrics:
   engine: hc_begin
   definition: 'Active headcount at the start of the fiscal year (a stock: never added across periods).'
 - id: hc_end
+  api: {query: overview, field: hc_end}
   label: End of month headcount
   kind: sum
   unit: fte
@@ -18,6 +20,7 @@ metrics:
   engine: hc_end
   definition: Active headcount at the end of the month of the file.
 - id: monthly_growth
+  api: {query: overview, field: monthly_growth}
   label: Monthly HC growth
   kind: derived
   unit: fte
@@ -25,6 +28,7 @@ metrics:
   engine: monthly_growth
   definition: Change of headcount in the month.
 - id: monthly_growth_pct
+  api: {query: overview, field: monthly_growth_pct}
   label: Monthly HC growth %
   kind: ratio
   unit: pct
@@ -32,6 +36,7 @@ metrics:
   engine: monthly_growth_pct
   definition: Monthly change over the headcount at the start of the month.
 - id: quarter_growth
+  api: {query: overview, field: quarter_growth}
   label: In-quarter HC growth
   kind: derived
   unit: fte
@@ -39,6 +44,7 @@ metrics:
   engine: quarter_growth
   definition: Change of headcount in the quarter so far.
 - id: quarter_growth_pct
+  api: {query: overview, field: quarter_growth_pct}
   label: In-quarter HC growth %
   kind: ratio
   unit: pct
@@ -46,6 +52,7 @@ metrics:
   engine: quarter_growth_pct
   definition: Change in the quarter over the headcount at its start.
 - id: year_growth
+  api: {query: overview, field: year_growth}
   label: In-year HC growth
   kind: derived
   unit: fte
@@ -54,6 +61,7 @@ metrics:
   formula: end of month - beginning FY headcount
   definition: Change of headcount in the fiscal year so far.
 - id: year_growth_pct
+  api: {query: overview, field: year_growth_pct}
   label: In-year HC growth %
   kind: ratio
   unit: pct
@@ -61,6 +69,7 @@ metrics:
   engine: year_growth_pct
   definition: Change in the year over the beginning FY headcount.
 - id: avg_hc_1m
+  api: {query: overview, field: avg_hc_1m}
   label: Average active headcount 1M
   kind: sum
   unit: fte
@@ -68,6 +77,7 @@ metrics:
   engine: avg_hc_1m
   definition: 'Average active headcount of the last 1 month(s): the denominator of the 1M rates.'
 - id: avg_hc_3m
+  api: {query: overview, field: avg_hc_3m}
   label: Average active headcount 3M
   kind: sum
   unit: fte
@@ -75,6 +85,7 @@ metrics:
   engine: avg_hc_3m
   definition: 'Average active headcount of the last 3 month(s): the denominator of the 3M rates.'
 - id: avg_hc_12m
+  api: {query: overview, field: avg_hc_12m}
   label: Average active headcount 12M
   kind: sum
   unit: fte
@@ -82,6 +93,7 @@ metrics:
   engine: avg_hc_12m
   definition: 'Average active headcount of the last 12 month(s): the denominator of the 12M rates.'
 - id: voluntary_sep_1m
+  api: {query: overview, field: voluntary_1m.n}
   label: Voluntary separations 1M
   kind: sum
   unit: fte
@@ -89,6 +101,7 @@ metrics:
   engine: voluntary_1m.n
   definition: People who left (voluntary) in the last 1 month(s).
 - id: voluntary_rate_1m
+  api: {query: overview, field: voluntary_1m.rate}
   label: Voluntary attrition 1M
   kind: ratio
   unit: pct
@@ -99,6 +112,7 @@ metrics:
   denominator: avg_hc_1m
   definition: Voluntary separations over the average active headcount, annualised.
 - id: voluntary_sep_3m
+  api: {query: overview, field: voluntary_3m.n}
   label: Voluntary separations 3M
   kind: sum
   unit: fte
@@ -106,6 +120,7 @@ metrics:
   engine: voluntary_3m.n
   definition: People who left (voluntary) in the last 3 month(s).
 - id: voluntary_rate_3m
+  api: {query: overview, field: voluntary_3m.rate}
   label: Voluntary attrition 3M
   kind: ratio
   unit: pct
@@ -116,6 +131,7 @@ metrics:
   denominator: avg_hc_3m
   definition: Voluntary separations over the average active headcount, annualised.
 - id: voluntary_sep_12m
+  api: {query: overview, field: voluntary_12m.n}
   label: Voluntary separations 12M
   kind: sum
   unit: fte
@@ -123,6 +139,7 @@ metrics:
   engine: voluntary_12m.n
   definition: People who left (voluntary) in the last 12 month(s).
 - id: voluntary_rate_12m
+  api: {query: overview, field: voluntary_12m.rate}
   label: Voluntary attrition 12M
   kind: ratio
   unit: pct
@@ -133,6 +150,7 @@ metrics:
   denominator: avg_hc_12m
   definition: Voluntary separations over the average active headcount, as it stands.
 - id: involuntary_sep_1m
+  api: {query: overview, field: involuntary_1m.n}
   label: Involuntary separations 1M
   kind: sum
   unit: fte
@@ -140,6 +158,7 @@ metrics:
   engine: involuntary_1m.n
   definition: People who left (involuntary) in the last 1 month(s).
 - id: involuntary_rate_1m
+  api: {query: overview, field: involuntary_1m.rate}
   label: Involuntary attrition 1M
   kind: ratio
   unit: pct
@@ -150,6 +169,7 @@ metrics:
   denominator: avg_hc_1m
   definition: Involuntary separations over the average active headcount, annualised.
 - id: involuntary_sep_3m
+  api: {query: overview, field: involuntary_3m.n}
   label: Involuntary separations 3M
   kind: sum
   unit: fte
@@ -157,6 +177,7 @@ metrics:
   engine: involuntary_3m.n
   definition: People who left (involuntary) in the last 3 month(s).
 - id: involuntary_rate_3m
+  api: {query: overview, field: involuntary_3m.rate}
   label: Involuntary attrition 3M
   kind: ratio
   unit: pct
@@ -167,6 +188,7 @@ metrics:
   denominator: avg_hc_3m
   definition: Involuntary separations over the average active headcount, annualised.
 - id: involuntary_sep_12m
+  api: {query: overview, field: involuntary_12m.n}
   label: Involuntary separations 12M
   kind: sum
   unit: fte
@@ -174,6 +196,7 @@ metrics:
   engine: involuntary_12m.n
   definition: People who left (involuntary) in the last 12 month(s).
 - id: involuntary_rate_12m
+  api: {query: overview, field: involuntary_12m.rate}
   label: Involuntary attrition 12M
   kind: ratio
   unit: pct
@@ -184,6 +207,7 @@ metrics:
   denominator: avg_hc_12m
   definition: Involuntary separations over the average active headcount, as it stands.
 - id: total_sep_1m
+  api: {query: overview, field: total_1m.n}
   label: Total separations 1M
   kind: derived
   unit: fte
@@ -192,6 +216,7 @@ metrics:
   formula: voluntary + involuntary separations
   definition: People who left (total) in the last 1 month(s).
 - id: total_rate_1m
+  api: {query: overview, field: total_1m.rate}
   label: Total attrition 1M
   kind: ratio
   unit: pct
@@ -202,6 +227,7 @@ metrics:
   denominator: avg_hc_1m
   definition: Total separations over the average active headcount, annualised.
 - id: total_sep_3m
+  api: {query: overview, field: total_3m.n}
   label: Total separations 3M
   kind: derived
   unit: fte
@@ -210,6 +236,7 @@ metrics:
   formula: voluntary + involuntary separations
   definition: People who left (total) in the last 3 month(s).
 - id: total_rate_3m
+  api: {query: overview, field: total_3m.rate}
   label: Total attrition 3M
   kind: ratio
   unit: pct
@@ -220,6 +247,7 @@ metrics:
   denominator: avg_hc_3m
   definition: Total separations over the average active headcount, annualised.
 - id: total_sep_12m
+  api: {query: overview, field: total_12m.n}
   label: Total separations 12M
   kind: derived
   unit: fte
@@ -228,6 +256,7 @@ metrics:
   formula: voluntary + involuntary separations
   definition: People who left (total) in the last 12 month(s).
 - id: total_rate_12m
+  api: {query: overview, field: total_12m.rate}
   label: Total attrition 12M
   kind: ratio
   unit: pct

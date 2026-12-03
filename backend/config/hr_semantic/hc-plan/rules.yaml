@@ -22,13 +22,21 @@ rules:
     text: "Units in hidden_units.yaml are not listed but count in the total of their level or country."
   - id: unknown-names
     text: "A name that is not in the data (for example below Org Unit L3) is refused saying what is missing, never ignored."
+materiality:
+  min_base: 50
+  base_metric: avg_fte
+  scope: comparison
+  text: "Una tasa solo se compara entre unidades desde 50 FTE de media (inicio y fin); las unidades por debajo se dejan fuera de la comparación y se dice."
 no_source:
   - topic: commitment
+    route_to: none
     synonyms: [commitment, proposal, compromiso]
     answer: "No source: the ATP export has no commitment or proposal variances."
   - topic: demand
     synonyms: [demand, candidates, hires details]
+    route_to: talent-acquisition
     answer: "No source in HC Plan: open demand and candidates are in Talent Acquisition."
   - topic: confirmed-exits
+    route_to: none
     synonyms: [exit details, confirmed exits]
     answer: "No source: the export has no confirmed exits."

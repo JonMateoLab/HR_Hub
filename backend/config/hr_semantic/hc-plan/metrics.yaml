@@ -4,25 +4,25 @@
 version: 1
 area: hc-plan
 metrics:
-  - {id: beg, label: "Beginning FTE", kind: sum, unit: fte, additive: false, engine: beg, definition: "Stock at the start of the first period of the selection (a stock is never added across periods)."}
-  - {id: end, label: "Ending FTE", kind: sum, unit: fte, additive: false, engine: end, definition: "Stock at the end of the last period of the selection."}
-  - {id: hc, label: Headcount, kind: label, unit: fte, additive: false, engine: end, definition: "Ending FTE: what Ask calls headcount."}
-  - {id: net, label: "Net change", kind: derived, unit: fte, additive: false, engine: net, formula: "ending FTE - beginning FTE", definition: "Change of the stock over the period."}
-  - {id: org_j, label: "Organic joiners", kind: sum, unit: fte, additive: true, engine: org_j, definition: "Organic Joiners of the export."}
-  - {id: inorg_j, label: "Joiners from V&A (inorganic)", kind: sum, unit: fte, additive: true, engine: inorg_j, definition: "Inorganic Joiners of the export (V&A = Ventures & Acquisitions); the «V&A Joiners» metric has no data in FY27."}
-  - {id: tot_j, label: Joiners, kind: derived, unit: fte, additive: true, engine: tot_j, formula: "organic + inorganic joiners", definition: "All joiners."}
-  - {id: vol_a, label: "Voluntary exits", kind: sum, unit: fte, additive: true, engine: vol_a, definition: "Voluntary Attrition of the export."}
-  - {id: inv_a, label: "Involuntary exits", kind: sum, unit: fte, additive: true, engine: inv_a, definition: "Involuntary Attrition of the export."}
-  - {id: tot_a, label: Exits, kind: derived, unit: fte, additive: true, engine: tot_a, formula: "voluntary + involuntary exits", definition: "Non-regular exits do not count."}
-  - {id: promos, label: "Promotions in", kind: sum, unit: fte, additive: true, engine: promos, definition: "Promotions In of the export."}
-  - {id: promos_out, label: "Promotions out", kind: sum, unit: fte, additive: true, engine: promos_out, definition: "Promotions Out of the export."}
-  - {id: mov_in, label: "Movements in", kind: sum, unit: fte, additive: true, engine: mov_in, definition: "Movements In (transfers and organisation changes)."}
-  - {id: mov_out, label: "Movements out", kind: sum, unit: fte, additive: true, engine: mov_out, definition: "Movements Out (transfers and organisation changes)."}
-  - {id: avg_fte, label: "Average FTE", kind: derived, unit: fte, additive: false, formula: "(beginning FTE + ending FTE) / 2", definition: "Denominator of every exit rate."}
-  - {id: pct_org, label: "Organic growth", kind: ratio, unit: pct, additive: false, numerator: org_j, denominator: beg, engine: pct_org, formula: "(organic joiners - exits) / beginning FTE", definition: "Organic growth of the headcount."}
-  - {id: pct_net, label: "Net change (% Org.)", kind: derived, unit: pct, additive: false, engine: pct_net, formula: "(joiners - exits) / beginning FTE", definition: "Net change of the headcount as a percentage of the organisation: the «% Org.» column of the Current sheet (organic and inorganic joiners)."}
-  - {id: pct_inorg, label: "Inorganic growth", kind: ratio, unit: pct, additive: false, numerator: inorg_j, denominator: beg, engine: pct_inorg, formula: "inorganic joiners / beginning FTE", definition: "Growth that comes from V&A."}
-  - {id: attr_rate, label: "Attrition rate", kind: ratio, unit: pct, additive: false, numerator: tot_a, denominator: avg_fte, engine: attr_rate, formula: "exits / average FTE", definition: "Rates are over the average of beginning and ending FTE; Ask compares a rate between units only from 50 FTE."}
-  - {id: vol_rate, label: "Voluntary rate", kind: ratio, unit: pct, additive: false, numerator: vol_a, denominator: avg_fte, engine: vol_rate, formula: "voluntary exits / average FTE", definition: "Voluntary exits over the average FTE."}
-  - {id: inv_rate, label: "Involuntary rate", kind: ratio, unit: pct, additive: false, numerator: inv_a, denominator: avg_fte, engine: inv_rate, formula: "involuntary exits / average FTE", definition: "Involuntary exits over the average FTE."}
-  - {id: promo_rate, label: "Promotion rate", kind: ratio, unit: pct, additive: false, numerator: promos, denominator: beg, engine: promo_rate, formula: "promotions in / beginning FTE", definition: "Promotions in over the beginning FTE."}
+  - {id: beg, label: "Beginning FTE", kind: sum, unit: fte, additive: false, engine: beg, definition: "Stock at the start of the first period of the selection (a stock is never added across periods).", api: {query: segments, field: beg}}
+  - {id: end, label: "Ending FTE", kind: sum, unit: fte, additive: false, engine: end, definition: "Stock at the end of the last period of the selection.", api: {query: segments, field: end}}
+  - {id: hc, label: Headcount, kind: label, unit: fte, additive: false, engine: end, definition: "Ending FTE: what Ask calls headcount.", api: {query: segments, field: end}}
+  - {id: net, label: "Net change", kind: derived, unit: fte, additive: false, engine: net, formula: "ending FTE - beginning FTE", definition: "Change of the stock over the period.", api: {query: evolution, field: net}}
+  - {id: org_j, label: "Organic joiners", kind: sum, unit: fte, additive: true, engine: org_j, definition: "Organic Joiners of the export.", api: {query: segments, field: org_j}}
+  - {id: inorg_j, label: "Joiners from V&A (inorganic)", kind: sum, unit: fte, additive: true, engine: inorg_j, definition: "Inorganic Joiners of the export (V&A = Ventures & Acquisitions); the «V&A Joiners» metric has no data in FY27.", api: {query: segments, field: inorg_j}}
+  - {id: tot_j, label: Joiners, kind: derived, unit: fte, additive: true, engine: tot_j, formula: "organic + inorganic joiners", definition: "All joiners.", api: {query: segments, field: tot_j}}
+  - {id: vol_a, label: "Voluntary exits", kind: sum, unit: fte, additive: true, engine: vol_a, definition: "Voluntary Attrition of the export.", api: {query: segments, field: vol_a}}
+  - {id: inv_a, label: "Involuntary exits", kind: sum, unit: fte, additive: true, engine: inv_a, definition: "Involuntary Attrition of the export.", api: {query: segments, field: inv_a}}
+  - {id: tot_a, label: Exits, kind: derived, unit: fte, additive: true, engine: tot_a, formula: "voluntary + involuntary exits", definition: "Non-regular exits do not count.", api: {query: segments, field: tot_a}}
+  - {id: promos, label: "Promotions in", kind: sum, unit: fte, additive: true, engine: promos, definition: "Promotions In of the export.", api: {query: segments, field: promos}}
+  - {id: promos_out, label: "Promotions out", kind: sum, unit: fte, additive: true, engine: promos_out, definition: "Promotions Out of the export.", api: {query: segments, field: promos_out}}
+  - {id: mov_in, label: "Movements in", kind: sum, unit: fte, additive: true, engine: mov_in, definition: "Movements In (transfers and organisation changes).", api: {query: segments, field: mov_in}}
+  - {id: mov_out, label: "Movements out", kind: sum, unit: fte, additive: true, engine: mov_out, definition: "Movements Out (transfers and organisation changes).", api: {query: segments, field: mov_out}}
+  - {id: avg_fte, label: "Average FTE", kind: derived, unit: fte, additive: false, formula: "(beginning FTE + ending FTE) / 2", definition: "Denominator of every exit rate.", api: {internal: "Solo es el denominador de las tasas de salida; no se sirve como campo."}}
+  - {id: pct_org, label: "Organic growth", kind: ratio, unit: pct, additive: false, numerator: org_j, denominator: beg, engine: pct_org, formula: "(organic joiners - exits) / beginning FTE", definition: "Organic growth of the headcount.", api: {query: segments, field: pct_org}}
+  - {id: pct_net, label: "Net change (% Org.)", kind: derived, unit: pct, additive: false, engine: pct_net, formula: "(joiners - exits) / beginning FTE", definition: "Net change of the headcount as a percentage of the organisation: the «% Org.» column of the Current sheet (organic and inorganic joiners).", api: {query: segments, field: pct_net}}
+  - {id: pct_inorg, label: "Inorganic growth", kind: ratio, unit: pct, additive: false, numerator: inorg_j, denominator: beg, engine: pct_inorg, formula: "inorganic joiners / beginning FTE", definition: "Growth that comes from V&A.", api: {query: segments, field: pct_inorg}}
+  - {id: attr_rate, label: "Attrition rate", kind: ratio, unit: pct, additive: false, numerator: tot_a, denominator: avg_fte, engine: attr_rate, formula: "exits / average FTE", definition: "Rates are over the average of beginning and ending FTE; Ask compares a rate between units only from 50 FTE.", api: {query: segments, field: attr_rate}}
+  - {id: vol_rate, label: "Voluntary rate", kind: ratio, unit: pct, additive: false, numerator: vol_a, denominator: avg_fte, engine: vol_rate, formula: "voluntary exits / average FTE", definition: "Voluntary exits over the average FTE.", api: {query: segments, field: vol_rate}}
+  - {id: inv_rate, label: "Involuntary rate", kind: ratio, unit: pct, additive: false, numerator: inv_a, denominator: avg_fte, engine: inv_rate, formula: "involuntary exits / average FTE", definition: "Involuntary exits over the average FTE.", api: {query: segments, field: inv_rate}}
+  - {id: promo_rate, label: "Promotion rate", kind: ratio, unit: pct, additive: false, numerator: promos, denominator: beg, engine: promo_rate, formula: "promotions in / beginning FTE", definition: "Promotions in over the beginning FTE.", api: {query: segments, field: promo_rate}}

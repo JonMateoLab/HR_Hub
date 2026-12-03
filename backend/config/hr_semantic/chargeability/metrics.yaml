@@ -11,6 +11,7 @@ version: 1
 area: chargeability
 metrics:
   - id: fte
+    api: {query: summary, field: fte}
     label: FTE
     kind: sum
     unit: fte
@@ -18,6 +19,7 @@ metrics:
     engine: fte
     definition: "Full-time equivalents of the selection in the cut."
   - id: std_hrs
+    api: {query: summary, field: std_hrs}
     label: Available hours
     kind: sum
     unit: hours
@@ -25,6 +27,7 @@ metrics:
     engine: std_hrs
     definition: "Standard available hours (denominator of every chargeability and category share)."
   - id: chg_hrs
+    api: {query: summary, field: chg_hrs}
     label: Chargeable hours
     kind: sum
     unit: hours
@@ -32,6 +35,7 @@ metrics:
     engine: chg_hrs
     definition: "Hours charged to clients."
   - id: chargeability
+    api: {query: summary, field: chg}
     label: Chargeability
     kind: ratio
     unit: pct
@@ -42,6 +46,7 @@ metrics:
     engine: chg
     definition: "Chargeable hours over available hours of the selection, recalculated from the hours; percentages are never averaged."
   - id: official_target
+    api: {internal: "Nunca sale como campo propio: entra en `goal` y `goal_source` dice si es el oficial."}
     label: Official target
     kind: label
     unit: pct
@@ -49,6 +54,7 @@ metrics:
     engine: official_target
     definition: "Target reported by the source only on service totals (Org Unit L3) and on the root."
   - id: dynamic_goal
+    api: {internal: "Nunca sale como campo propio: entra en `goal` cuando no hay objetivo oficial."}
     label: Dynamic goal
     kind: ratio
     unit: pct
@@ -57,6 +63,7 @@ metrics:
     engine: dynamic_goal
     definition: "An estimate on aggregates: the source's own weighting is unknown."
   - id: goal
+    api: {query: summary, field: goal}
     label: Target
     kind: derived
     unit: pct
@@ -65,6 +72,7 @@ metrics:
     engine: goal
     definition: "Effective target; goal_source (official | dynamic | none) always travels with the number. The official target exists for Iberia and for each Org Unit L3; any other cut (country, level, deeper units) uses the dynamic goal and is marked «~»."
   - id: var_goal_pp
+    api: {query: summary, field: var_pp}
     label: Gap to target
     kind: derived
     unit: pp
@@ -74,6 +82,7 @@ metrics:
     display_engine: var_goal_pp_display
     definition: "Percentage points against the effective target. The portal prints the difference of the two figures already rounded to 1 decimal (the official report's convention); alerts and thresholds use the exact value."
   - id: prev_chg
+    api: {query: summary, field: prev_chg}
     label: Previous chargeability
     kind: ratio
     unit: pct
@@ -81,6 +90,7 @@ metrics:
     engine: prev_chg
     definition: "The source's own value on service totals and the root; elsewhere an hours-weighted estimate (prev_is_estimate)."
   - id: var_prev_pp
+    api: {query: summary, field: var_prev_pp}
     label: Change vs previous cut
     kind: derived
     unit: pp
@@ -89,6 +99,7 @@ metrics:
     engine: var_prev_pp
     definition: "Percentage points against the previous period; an estimate wherever the previous value is."
   - id: deficit_hours
+    api: {query: summary, field: deficit_h}
     label: Deficit in hours
     kind: derived
     unit: hours
@@ -97,6 +108,7 @@ metrics:
     engine: deficit_h
     definition: "Hours missing (negative) or in excess (positive) against the target."
   - id: impact_pp
+    api: {query: by_service, field: impact_pp}
     label: Impact on Iberia
     kind: derived
     unit: pp
@@ -105,6 +117,7 @@ metrics:
     engine: impact_pp
     definition: "What this row costs the chargeability of the whole cut, in percentage points. The denominator is FIXED (every leaf of the cut, whatever the filters), so a filter narrows the numerator only and the rows add up to their total and the services add up to Iberia. It is not the gap of the row against its own target (var_goal_pp), which divides by the row's own hours and cannot be added up."
   - id: mon_var_kusd
+    api: {query: summary, field: mon_var_kusd}
     label: Monetized variance
     kind: sum
     unit: kusd
@@ -112,6 +125,7 @@ metrics:
     engine: mon_var_kusd
     definition: "Source value against the DYNAMIC goal, in thousands of USD; it is only summed, never recomputed."
   - id: absence_hrs
+    api: {query: hours, field: hours, with: {cat: Absence}}
     label: Absence and non-standard hours
     kind: sum
     unit: hours
@@ -119,6 +133,7 @@ metrics:
     engine: absence_hrs
     definition: "Outside the available-hours base; not part of any category share."
   - id: bd_hrs
+    api: {query: hours, field: hours, with: {cat: BD}}
     label: BD hours
     kind: sum
     unit: hours
@@ -127,6 +142,7 @@ metrics:
     category: BD
     definition: "Business development."
   - id: mdi_hrs
+    api: {query: hours, field: hours, with: {cat: "MD&I"}}
     label: MD&I hours
     kind: sum
     unit: hours
@@ -135,6 +151,7 @@ metrics:
     category: MD&I
     definition: "Marketing, development and innovation."
   - id: mo_hrs
+    api: {query: hours, field: hours, with: {cat: "M&O"}}
     label: M&O hours
     kind: sum
     unit: hours
@@ -143,6 +160,7 @@ metrics:
     category: M&O
     definition: "Management and operations."
   - id: susp_hrs
+    api: {query: hours, field: hours, with: {cat: "S&U"}}
     label: S&U hours
     kind: sum
     unit: hours
@@ -151,6 +169,7 @@ metrics:
     category: S&U
     definition: "Suspended and unassigned («Susp and Unassign» in the source)."
   - id: pdr_hrs
+    api: {query: hours, field: hours, with: {cat: "PD&R"}}
     label: PD&R hours
     kind: sum
     unit: hours
@@ -159,6 +178,7 @@ metrics:
     category: PD&R
     definition: "Professional development and recruiting."
   - id: category_share
+    api: {query: hours, field: share, with: {cat: BD}}
     label: Category share
     kind: ratio
     unit: pct

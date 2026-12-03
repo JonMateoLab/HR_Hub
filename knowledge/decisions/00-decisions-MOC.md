@@ -66,6 +66,7 @@ POR QUÉ: un ADR por decisión relevante.
 - [[adr-0056-una-sola-cascada-de-filtros]] — ADR-0056 Una sola cascada para los filtros de las cinco áreas: la regla se declara al lado de las claves, no se recuerda en cada select
 - [[adr-0057-impacto-con-denominador-fijo]] — ADR-0057 El impacto se mide contra el corte entero: una cifra por fila que sí se suma, y el resto que dejan los objetivos se publica
 - [[adr-0058-del-fichero-a-la-cifra-publicada]] — ADR-0058 Del fichero a la cifra publicada: el recuento va antes de las exclusiones y cada exclusión dice qué quita
+- [[adr-0059-ask-transversal-hr-hub]] — ADR-0059 Ask transversal del HR Hub: el modelo encamina, el motor calcula y el código escribe las cifras (accepted; etapa 0 hecha)
 
 ## Up
 

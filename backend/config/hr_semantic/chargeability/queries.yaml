@@ -1,0 +1,67 @@
+# Consultas de Chargeability: de la métrica a la petición que la devuelve (ADR-0059, etapa 0).
+# Sin esto `engine: chg` nombra un campo interno y nadie sabe qué llamar para obtenerlo. Describe, no calcula:
+# el agente llama a lo mismo que llama la pantalla y nunca recalcula.
+#   id        clave que referencia `api.query` en metrics.yaml
+#   path      ruta de la API; method siempre GET salvo que se diga
+#   params    por parámetro: required, values (lista cerrada) o from (de dónde sale), example (lo usa la prueba puerta)
+#   returns   dónde viven los campos de métrica en la respuesta: object: <ruta> o rows: <ruta>; "." es la raíz
+version: 1
+area: chargeability
+as_of:
+  query: summary
+  field: as_of
+  grain: fortnightly
+  text: "Un corte por quincena (día 15 y fin de mes); la fecha es la del nombre del fichero y viaja en toda respuesta."
+queries:
+- id: summary
+  path: /api/cargable/summary
+  params:
+    period: {required: true, values: [PTD, QTD], example: PTD}
+    as_of: {required: false, from: cut}
+  returns: {object: total}
+  also: {categories: "categories.<CATEGORY>.pct, la parte de cada categoría no cargable sobre las horas disponibles"}
+  note: "El total de Iberia del corte. Es la única consulta que lleva el objetivo OFICIAL de la raíz."
+- id: by_service
+  path: /api/cargable/views/service
+  params:
+    period: {required: true, values: [PTD, QTD], example: PTD}
+    as_of: {required: false, from: cut}
+  returns: {rows: rows}
+  note: "Una fila por Org Unit L3, más `total`. Las filas de servicio llevan objetivo oficial; nada por debajo de L3 lo lleva."
+- id: by_level
+  path: /api/cargable/views/level
+  params:
+    period: {required: true, values: [PTD, QTD], example: PTD}
+    as_of: {required: false, from: cut}
+  returns: {rows: rows}
+  note: "Una fila por Management Level Group, en orden de senioridad. Objetivo dinámico («~»)."
+- id: by_dimension
+  path: /api/cargable/views/dimension
+  params:
+    dim: {required: true, values: [country, mgmt_level, job_family, industry, org], example: country}
+    period: {required: true, values: [PTD, QTD], example: PTD}
+    path: {required: false, from: node}
+    as_of: {required: false, from: cut}
+  returns: {rows: rows}
+  note: "El desglose «por X». País, Management Level, Job Family Group e Industria vienen vacíos para parte de la población (dimensions.yaml: detail_only) y nunca llevan objetivo oficial."
+- id: hours
+  path: /api/cargable/hours
+  params:
+    cat: {required: true, values: [BD, "MD&I", "M&O", "S&U", "PD&R", Absence], example: BD}
+    period: {required: true, values: [PTD, QTD], example: PTD}
+    as_of: {required: false, from: cut}
+  returns: {object: "."}
+  note: "Las horas de UNA categoría no cargable. Absence queda fuera de la base de horas disponibles."
+- id: cuts
+  path: /api/cargable/cuts
+  params: {}
+  returns: {rows: cuts}
+  note: "Los cortes guardados. Es de dónde sale la lista de fechas que se pueden pedir."
+- id: alerts
+  path: /api/cargable/alerts
+  params:
+    period: {required: true, values: [PTD, QTD], example: PTD}
+    as_of: {required: false, from: cut}
+  returns: {object: "."}
+  metrics: false
+  note: "Las alertas del corte. No devuelve métricas del diccionario: es la entrada de las preguntas de anomalía."

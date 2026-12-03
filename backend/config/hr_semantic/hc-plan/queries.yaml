@@ -1,0 +1,45 @@
+# Consultas de HC Plan: de la métrica a la petición que la devuelve (ADR-0059, etapa 0). Campos como en
+# chargeability/queries.yaml. El motor calcula; esto solo dice a qué se llama y dónde aparece la cifra.
+version: 1
+area: hc-plan
+as_of:
+  query: meta
+  field: as_of
+  grain: monthly
+  text: "La fecha del NOMBRE del export ATP más reciente; el plan llega por periodos (un mes, o un trimestre sin meses)."
+queries:
+- id: meta
+  path: /api/hcplan/meta
+  params: {}
+  returns: {object: "."}
+  metrics: false
+  note: "Fichero, fecha, año fiscal, hasta qué periodo hay reales y la lista de periodos. Es de dónde sale el corte."
+- id: segments
+  path: /api/hcplan/segments
+  params:
+    segment: {required: false, values: [Total, MU, ATC_ES, ATC_PT, GO_ES, GO_PT, BOSLAN]}
+    country: {required: false, from: options}
+    l2: {required: false, from: options}
+    l3: {required: false, from: options}
+    mlg: {required: false, from: options}
+  returns: {rows: rows, under: cur}
+  note: "Año fiscal completo por segmento (o por Org Unit L3 cuando se elige SPP/MU). Cada fila trae `cur` (el año en curso) y `prior` (el anterior): las métricas viven bajo `cur`. Total = la suma de los cinco segmentos, no todo el fichero; ACN Construct (Boslan) se muestra y NO suma."
+- id: evolution
+  path: /api/hcplan/evolution
+  params:
+    segment: {required: false, values: [Total, MU, ATC_ES, ATC_PT, GO_ES, GO_PT, BOSLAN]}
+    l3: {required: false, from: options}
+  returns: {rows: points}
+  note: "Periodo a periodo, con el año anterior al lado en `prior_points`. Es la única consulta que trae `net`."
+- id: dimension
+  path: /api/hcplan/dimension
+  params:
+    by: {required: true, values: [level, country, unit], example: level}
+  returns: {rows: rows, under: cur}
+  note: "El MU abierto por level group, país u Org Unit L3. Las unidades ocultas no se listan pero cuentan en el total."
+- id: org_options
+  path: /api/hcplan/org-options
+  params: {}
+  returns: {object: "."}
+  metrics: false
+  note: "Qué ofrece cada filtro. El agente valida contra esto antes de llamar: un nombre que no esté se rechaza, nunca se ignora."

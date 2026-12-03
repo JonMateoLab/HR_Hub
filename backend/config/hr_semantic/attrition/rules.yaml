@@ -32,13 +32,21 @@ rules:
     text: "A rate is compared between units only from 50 people of average active headcount; smaller units are named as not compared."
   - id: window-default
     text: "Ask answers with the 12-month window and the total attrition when the question names neither."
+materiality:
+  min_base: 50
+  base_metric: avg_hc_12m
+  scope: comparison
+  text: "Una tasa solo se compara entre unidades desde 50 personas de plantilla media activa; las menores se nombran como no comparadas."
 no_source:
   - topic: reasons
+    route_to: none
     synonyms: [reasons, motivos, razones, why do people leave]
     answer: "No source: the HC & Attrition file has no leaving reasons."
   - topic: people
+    route_to: none
     synonyms: [who left, names, quien se fue]
     answer: "No source: names of people are never kept."
   - topic: below-org5
+    route_to: none
     synonyms: [team, equipo]
     answer: "No source: the file stops at Org Unit 5."

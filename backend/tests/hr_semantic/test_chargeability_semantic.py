@@ -147,9 +147,9 @@ def test_the_api_serves_the_layer():
     app = FastAPI()
     app.include_router(api.create_router())
     c = TestClient(app)
-    assert c.get("/api/semantic/hr").json() == {
-        "areas": ["attrition", "chargeability", "hc-plan", "talent-acquisition"]
-    }
+    index = c.get("/api/semantic/hr").json()
+    assert index["areas"] == ["attrition", "chargeability", "hc-plan", "talent-acquisition"]
     body = c.get("/api/semantic/hr/chargeability").json()
     assert {m["id"] for m in body["metrics"]} >= {"chargeability", "chg_hrs", "std_hrs", "goal"}
-    assert "vocabulary" not in body and c.get("/api/semantic/hr/nope").status_code == 404
+    # Since ADR-0059 the vocabulary IS served: «attrition» belongs to two areas and only it disambiguates them.
+    assert body["vocabulary"]["patterns"] and c.get("/api/semantic/hr/nope").status_code == 404

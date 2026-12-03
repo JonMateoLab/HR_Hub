@@ -1,0 +1,125 @@
+# Contrato ENTRE áreas del HR Hub (ADR-0059, etapa 0). Un solo sitio para todo lo transversal.
+#
+# Qué resuelve: las áreas vienen de cuatro ficheros distintos, con cuatro árboles de organización distintos,
+# cuatro relojes y dos palabras que significan dos cosas. Sin este fichero un agente cruzaría lo que no debe.
+# Describe, no calcula. Sin cifras. Lo valida `app/hr_semantic/catalog.py` y lo prueba `tests/hr_semantic/`.
+#
+# REGLA DE ORO de la versión 1: un cruce es NARRATIVO. Las dos cifras se muestran una al lado de la otra, cada una
+# con su fuente y su corte; se puede decir que coinciden, NO se puede dividir una entre otra. Un cruce aritmético
+# exige una métrica derivada declarada con definición y dueño funcional, y hoy no existe ninguna.
+version: 1
+
+# ---------------------------------------------------------------- qué áreas juegan
+areas:
+  in_scope: [chargeability, hc-plan, talent-acquisition, attrition]
+  out_of_scope:
+  - area: supply-demand
+    why: "No tiene diccionario en config/hr_semantic/ y el área está en pausa, sin pantallas ni rutas publicadas."
+    answer: "Supply & Demand está en construcción: todavía no tiene datos publicados, así que no puedo responder por ella."
+
+# ---------------------------------------------------------------- por qué NO se puede unir por organización
+org_trees:
+  joinable: false
+  why: "Cada área nombra la organización con su propio árbol y nada garantiza que un nivel de uno sea el mismo de otro. No existe tabla de equivalencias y no se puede deducir del dato: la tiene que escribir un dueño funcional."
+  trap: "HC Plan y Talent Acquisition usan los MISMOS nombres internos de columna (l1, l2, l3) para campos de origen distintos («Org. Unit Level 01-03» frente a «SUP.ORG1-3»). Un cruce entre esas dos parecería trivialmente correcto en el código y sería falso en el dato."
+  trees:
+    chargeability: {columns: [l3, l4, l5, l6, l7], source: "Org Unit Level 3-7", root_depth: 3}
+    hc-plan: {columns: [l1, l2, l3], source: "Org. Unit Level 01-03", root_depth: 1}
+    talent-acquisition: {columns: [l1, l2, l3], source: "SUP.ORG1-3", root_depth: 1}
+    attrition: {columns: [org2, org3, org4, org5], source: "Org 2-5", root_depth: 2}
+  answer: "No puedo cruzar por unidad organizativa: cada área usa un árbol distinto y no hay tabla de equivalencias firmada."
+
+# ---------------------------------------------------------------- los cruces que SÍ se sostienen
+joins:
+- id: by-country
+  kind: narrative
+  on: country
+  areas: [chargeability, hc-plan, talent-acquisition, attrition]
+  dimension_of: {chargeability: country, hc-plan: country, talent-acquisition: country, attrition: country}
+  caveats:
+  - "En Chargeability el país solo viene desplegado para parte de la población (dimensions.yaml: detail_only), así que un corte por país tiene menos horas que el total."
+  - "Un corte por país NUNCA lleva objetivo oficial en Chargeability: el desvío va contra el objetivo dinámico («~»)."
+  - "Los cortes no coinciden: hay que enseñar la fecha de cada área por separado."
+  text: "Se pueden poner las cifras de dos áreas por país una al lado de la otra. No se combinan."
+
+- id: by-level-group
+  kind: narrative
+  on: level_group
+  areas: [chargeability, attrition, hc-plan]
+  dimension_of: {chargeability: level, attrition: level, hc-plan: level}
+  canonical: [Accenture Leadership, Senior Manager, Manager, Consultant, Analyst, Associate]
+  # Chargeability y Attrition usan EXACTAMENTE estos seis (ingest.LEVEL_ORDER == engine.LEVELS); HC Plan parte el
+  # primero en dos y añade un «NA». tests/hr_semantic/test_crosswalk.py lo comprueba contra los motores.
+  mapping:
+    hc-plan:
+      Senior Managing Director: Accenture Leadership
+      Managing Director: Accenture Leadership
+      NA: null   # sin equivalencia: queda fuera del cruce y se dice
+  excluded:
+  - area: talent-acquisition
+    why: "Talent Acquisition no tiene grupo de nivel, solo el Management Level fino («11-Analyst»); no hay tabla CL↔grupo y escribirla sería inventar una clasificación."
+  caveats:
+  - "En HC Plan hay que sumar Senior Managing Director y Managing Director para obtener Accenture Leadership; decirlo en la respuesta."
+  - "Las filas «NA» de HC Plan no entran en el cruce y se nombran como excluidas."
+  - "Un corte por nivel no lleva objetivo oficial en Chargeability."
+  text: "Chargeability y Attrition comparten los seis grupos tal cual; HC Plan entra con la equivalencia de arriba."
+
+# ---------------------------------------------------------------- misma palabra, cosas distintas
+homonyms:
+- term: headcount
+  es: plantilla
+  why: "Tres ficheros, tres poblaciones y tres fechas. No son la misma cifra y no se comparan sin decirlo."
+  readings:
+  - {area: hc-plan, metric: end, text: "Ending FTE del export ATP, al final del periodo elegido."}
+  - {area: attrition, metric: hc_end, text: "Plantilla activa a fin de mes, del export del BI."}
+  - {area: chargeability, metric: fte, text: "FTE del extracto de horas del corte."}
+  rule: "Elegir una lectura, decir cuál, y no mezclarlas nunca en la misma cifra."
+
+- term: attrition
+  es: rotación
+  why: "Distinto origen y, sobre todo, DISTINTO DENOMINADOR. Dan números distintos y los dos son correctos."
+  readings:
+  - {area: attrition, metric: total_rate_12m, text: "Bajas / plantilla activa media (12 meses), del export del BI. Es la lectura por defecto."}
+  - {area: hc-plan, metric: attr_rate, text: "Salidas / media de FTE inicial y final del periodo, del export ATP."}
+  default: {area: attrition, metric: total_rate_12m}
+  rule: "Decir siempre de qué área sale la tasa. Comparar las dos entre sí es comparar dos definiciones, no dos realidades: se rechaza."
+
+- term: joiners
+  es: altas
+  why: "Un candidato que acepta una oferta no es un alta en plantilla: ni la misma población ni la misma fecha."
+  readings:
+  - {area: hc-plan, metric: tot_j, text: "Altas de plantilla del export ATP (orgánicas + V&A)."}
+  - {area: talent-acquisition, metric: joiners, text: "Candidatos en estado Joiners del fichero de Recruiting."}
+  rule: "No se suman ni se restan entre sí."
+
+# ---------------------------------------------------------------- lo que se rechaza, y con qué palabras
+forbidden:
+- id: vacancy-rate
+  pairs: [[talent-acquisition, hc-plan], [talent-acquisition, attrition]]
+  asks: "posiciones abiertas sobre plantilla, «tasa de vacantes»"
+  why: ["Dos árboles de organización distintos", "Dos fechas distintas", "Una posición no es un FTE"]
+  answer: "No puedo calcular una tasa de vacantes: las posiciones abiertas y la plantilla vienen de ficheros distintos, con árboles de organización y fechas distintas, y una posición no es un FTE. Puedo darte las dos cifras por separado."
+
+- id: two-attritions
+  pairs: [[hc-plan, attrition]]
+  asks: "comparar la rotación de HC Plan con la de Attrition"
+  why: ["Distinto origen", "Distinto denominador: media de FTE del periodo frente a plantilla activa media"]
+  answer: "Esas dos tasas de rotación no son comparables: miden lo mismo con denominadores distintos y salen de ficheros distintos. Dime cuál quieres y te la doy con su definición."
+
+- id: hires-from-deficit
+  pairs: [[chargeability, talent-acquisition], [chargeability, hc-plan]]
+  asks: "convertir el déficit de horas cargables en contrataciones necesarias"
+  why: ["No hay ningún vínculo en el dato entre horas cargables y demanda abierta", "El puente sería Supply & Demand, que está en pausa"]
+  answer: "No puedo convertir horas de déficit en contrataciones: no hay ningún dato que una las horas cargables con la demanda abierta. El puente sería Supply & Demand, que está en construcción."
+
+- id: hires-vs-joiners
+  pairs: [[talent-acquisition, hc-plan]]
+  asks: "contrataciones de Talent frente a altas orgánicas de HC Plan"
+  why: ["Poblaciones distintas", "Fechas distintas", "«Candidato que acepta» no es «alta en plantilla»"]
+  answer: "No puedo cruzar esas dos: un candidato que acepta no es todavía un alta en plantilla, y las dos cifras son de fechas distintas. Te las doy por separado."
+
+- id: anything-with-supply
+  pairs: [[supply-demand, chargeability], [supply-demand, hc-plan], [supply-demand, talent-acquisition], [supply-demand, attrition]]
+  asks: "cualquier cosa que toque Supply & Demand"
+  why: ["Sin diccionario de métricas", "Sin rutas publicadas", "El área está en pausa"]
+  answer: "Supply & Demand está en construcción: todavía no tiene datos publicados, así que no puedo cruzarla con nada."

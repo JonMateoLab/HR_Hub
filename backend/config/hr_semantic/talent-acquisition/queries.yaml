@@ -1,0 +1,41 @@
+# Consultas de Talent Acquisition: de la métrica a la petición que la devuelve (ADR-0059, etapa 0).
+# Campos como en chargeability/queries.yaml.
+version: 1
+area: talent-acquisition
+as_of:
+  query: recruiting
+  field: as_of
+  grain: monthly
+  text: "El último día del mes del último cambio de estado de un candidato; ese mes es la clave del fichero."
+queries:
+- id: meta
+  path: /api/talent/meta
+  params: {}
+  returns: {object: "."}
+  metrics: false
+  note: "Los meses que hay y cuál es el último. El corte NO se lee de aquí: se lee de `recruiting.as_of`."
+- id: recruiting
+  path: /api/talent/recruiting
+  params:
+    month: {required: false, from: meta}
+    l1: {required: false, from: options}
+    l2: {required: false, from: options}
+    l3: {required: false, from: options}
+    country: {required: false, from: options}
+    level: {required: false, from: options}
+    skill: {required: false, from: options}
+  returns: {object: kpi}
+  also:
+    pipeline: "pipeline.kpi.<id>, el embudo de candidatos (las métricas cand_* viven ahí)"
+    tables: "dims[] por Org Unit L3, Skill, Management level y City; cand_tables[] para candidatos"
+    trend: "trend[], un punto por fichero mensual"
+  note: "La hoja Recruiting entera. «SPP» es todo el portal, nunca un filtro de L2."
+- id: options
+  path: /api/talent/options
+  params:
+    month: {required: false, from: meta}
+    l1: {required: false, from: options}
+    l2: {required: false, from: options}
+  returns: {object: "."}
+  metrics: false
+  note: "Qué ofrece cada filtro, en cascada L1 > L2 > L3. El agente valida contra esto: un nombre que no esté se rechaza."

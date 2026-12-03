@@ -28,13 +28,21 @@ rules:
     text: "Tables by Org Unit L3, Skill, Management level and City show the top 10 plus «Remaining»; hidden units are not listed but count in the total."
   - id: unknown-names
     text: "A name that is not in the data is refused, never ignored."
+materiality:
+  min_base: null
+  base_metric: null
+  scope: none
+  text: "Talent Acquisition no declara un mínimo: sus cifras son recuentos de posiciones y de candidatos, no tasas sobre una población. Un porcentaje sobre pocas posiciones se muestra con su base."
 no_source:
   - topic: attrition
     synonyms: [attrition, exits, bajas, rotacion, turnover]
-    answer: "No source in Talent Acquisition: the Attrition area is not built yet."
+    route_to: attrition
+    answer: "No source in Talent Acquisition: exits are in the Attrition area."
   - topic: headcount
     synonyms: [headcount, plantilla, fte]
+    route_to: hc-plan
     answer: "No source in Talent Acquisition: headcount is in HC Plan."
   - topic: chargeability
     synonyms: [chargeability, cargable, utilization]
+    route_to: chargeability
     answer: "No source in Talent Acquisition: chargeability is in its own area."

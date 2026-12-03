@@ -27,13 +27,22 @@ rules:
     text: "A leaf has a real Org Unit L3 and Management Level Group and no Total in any identifier; leaves add up to the root in every cut."
   - id: answers-in-english
     text: "Ask understands English, Spanish and Portuguese and always answers in English, only with figures the views and alerts computed."
+materiality:
+  min_base: 30
+  base_metric: fte
+  scope: analysis
+  headline_min_base: 10
+  text: "Los nodos de menos de 30 FTE quedan fuera del Análisis (un par de ausencias mueve varios puntos ahí), y una fila de menos de 10 FTE no encabeza una conclusión. Chargeability no declara un mínimo para comparar porcentajes entre unidades: el que compare, que lo diga."
 no_source:
   - topic: demand
     synonyms: [demand, "open positions", vacantes, vagas]
+    route_to: talent-acquisition
     answer: "No source in Chargeability: open demand is in Talent Acquisition."
   - topic: candidates
     synonyms: [candidates, candidatos, recruiting, hiring]
+    route_to: talent-acquisition
     answer: "No source in Chargeability: candidates are in Talent Acquisition."
   - topic: exits
     synonyms: [attrition, exits, bajas, rotacion, turnover]
-    answer: "No source in Chargeability: the Attrition area is not built yet."
+    route_to: attrition
+    answer: "No source in Chargeability: exits are in the Attrition area."

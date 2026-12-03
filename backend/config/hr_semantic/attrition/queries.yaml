@@ -1,0 +1,40 @@
+# Consultas de Attrition: de la métrica a la petición que la devuelve (ADR-0059, etapa 0).
+# Campos como en chargeability/queries.yaml.
+version: 1
+area: attrition
+as_of:
+  query: meta
+  field: as_of
+  grain: monthly
+  text: "El mes sale del texto de filtros que imprime la herramienta de BI bajo los datos; si no está, del nombre del fichero. No hay histórico: solo el último export."
+queries:
+- id: meta
+  path: /api/attrition/meta
+  params: {}
+  returns: {object: "."}
+  metrics: false
+  note: "Mes, etiqueta del mes, corte y países. Es de dónde sale el corte."
+- id: overview
+  path: /api/attrition/overview
+  params:
+    country: {required: false, from: options}
+    org2: {required: false, from: options}
+    org3: {required: false, from: options}
+    org4: {required: false, from: options}
+    org5: {required: false, from: options}
+    level: {required: false, from: options}
+  returns: {object: kpi}
+  also:
+    estimated: "kpi.estimated: con un nivel elegido, la plantilla media se reparte y la tasa queda marcada como estimación"
+    tables: "`units` y `countries`, las tablas que bajan un nivel de Org Unit"
+  note: "Sin nivel, las cifras son las filas de total que trae el propio fichero; con nivel, la suma de las hojas, y la tasa va marcada como estimada."
+- id: options
+  path: /api/attrition/options
+  params:
+    country: {required: false, from: options}
+    org2: {required: false, from: options}
+    org3: {required: false, from: options}
+    org4: {required: false, from: options}
+  returns: {object: "."}
+  metrics: false
+  note: "Qué ofrece cada filtro. Cada nivel de Org Unit exige el de arriba. Un nombre que no esté se rechaza."

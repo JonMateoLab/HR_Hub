@@ -5,6 +5,7 @@ import { AreaShell } from "@/components/shell/AreaShell";
 import { ChargeabilityFilters } from "@/components/shell/ChargeabilityFilters";
 import { SelectionBar } from "@/components/shell/Selection";
 import { Segmented } from "@/components/ui/Controls";
+import { SNAPSHOT } from "@/lib/api";
 import { useCut } from "@/lib/cut";
 import { longDate } from "@/lib/format";
 import type { Cuts, Period } from "@/lib/types";
@@ -37,14 +38,16 @@ function Controls() {
           { value: "YTD", label: "YTD", title: "Year to date: the fiscal year, chained by this portal from the stored cuts" },
         ]}
       />
+      {/* A frozen copy holds one cut: offering the other four would promise figures that are not in it. */}
       <label className="flex flex-col gap-1 text-caption text-muted">
         Cut
         <select
           aria-label="Data cut"
           value={asOf ?? ""}
           onChange={(e) => update({ as_of: e.target.value || null })}
-          disabled={list.length === 0}
-          className="h-9 w-full rounded-md border border-border bg-surface px-2 text-body text-ink"
+          disabled={SNAPSHOT || list.length === 0}
+          title={SNAPSHOT ? "This frozen copy holds one cut" : undefined}
+          className="h-9 w-full rounded-md border border-border bg-surface px-2 text-body text-ink disabled:opacity-60"
         >
           <option value="">{latest ? `Latest · ${longDate(latest)}` : "Latest"}</option>
           {list.map((c) => (

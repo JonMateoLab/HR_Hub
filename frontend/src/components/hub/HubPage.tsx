@@ -14,6 +14,7 @@ import {
 import type { AttritionView } from "@/lib/attrition";
 import type { RecruitingView } from "@/lib/talent";
 import type { EvolutionView, Summary } from "@/lib/types";
+import { SnapshotNotice } from "@/components/ui/SnapshotNotice";
 import { useApi } from "@/lib/use-api";
 
 function Sparkline({
@@ -646,6 +647,7 @@ export function HubPage() {
       </header>
 
       <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 pb-10 md:px-6">
+        <SnapshotNotice />
         <h1 className="mb-5 mt-2 text-[1.625rem] font-semibold leading-tight tracking-tight text-ink md:text-[2rem]">
           Every HR number of Iberia,{" "}
           <span className="text-accent">in one place.</span>

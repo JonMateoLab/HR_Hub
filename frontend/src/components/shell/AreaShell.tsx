@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { ModuleGlyph } from "@/components/hub/icons";
 import { ScrollX } from "@/components/ui/ScrollX";
+import { SnapshotNotice } from "@/components/ui/SnapshotNotice";
 import { Wordmark } from "@/components/shell/Wordmark";
 import { useCut } from "@/lib/cut";
 import type { ModuleIcon } from "@/lib/modules";
@@ -132,6 +133,7 @@ export function AreaShell({
           <div className="order-3 border-t border-hairline px-4 py-3 lg:px-5 lg:py-4">{methodology}</div>
         </aside>
         <main id="contenido" className="min-w-0 flex-1 px-4 py-6 md:px-6 lg:px-8">
+          <SnapshotNotice />
           {children}
         </main>
       </div>

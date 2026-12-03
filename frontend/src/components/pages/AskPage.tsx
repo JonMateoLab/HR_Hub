@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, SNAPSHOT, SNAPSHOT_NO_ENGINE_MESSAGE } from "@/lib/api";
 import { useCut } from "@/lib/cut";
 import type {
   Answer,
@@ -297,6 +297,15 @@ export function AskPage({ config = CHARGEABILITY_ASK }: { config?: AskConfig }) 
     e.preventDefault();
     void ask(input);
   };
+
+  // A frozen copy answers from recorded files; a question has no recorded answer, so say it instead of offering a box that fails.
+  if (SNAPSHOT)
+    return (
+      <div>
+        <PageHeader title={config.title} subtitle={config.subtitle} />
+        <p className="rounded-md border border-accent/30 bg-accent-soft px-3 py-2.5 text-body text-ink">{SNAPSHOT_NO_ENGINE_MESSAGE}</p>
+      </div>
+    );
 
   return (
     <div>

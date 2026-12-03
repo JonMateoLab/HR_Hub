@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import type { Query } from "./api";
 import { FILTER_KEYS } from "./filters";
+import { snapshotReplaceQuery } from "./snapshotnav";
 import type { Period } from "./types";
 
 type Extra = Record<string, string | null | undefined>;
@@ -58,6 +59,8 @@ export function useCut(): CutState {
         if (v) p.set(k, v);
         else p.delete(k);
       }
+      // en la copia congelada no navega el router: recarga la pantalla con la query nueva (ver `snapshotnav`)
+      if (snapshotReplaceQuery(p.toString())) return;
       router.replace(`${pathname}?${p.toString()}`, { scroll: false });
     },
     [router, pathname, search],

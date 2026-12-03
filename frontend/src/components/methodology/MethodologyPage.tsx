@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Async } from "@/components/ui/Async";
 import { fte, longDate } from "@/lib/format";
 import { AREAS, PRINCIPLES, UPDATE_RULE, type MethodArea } from "@/lib/methodology";
+import { SnapshotNotice } from "@/components/ui/SnapshotNotice";
 import { useApi } from "@/lib/use-api";
 
 type CheckStatus = "ok" | "warn" | "fail" | "info";
@@ -132,6 +133,7 @@ export function MethodologyPage() {
           </nav>
         </aside>
         <main id="contenido" className="min-w-0 flex-1 px-4 py-6 md:px-6 lg:px-8">
+          <SnapshotNotice />
           <h1 className="text-title font-semibold tracking-tight text-ink">Methodology &amp; data quality</h1>
           <p className="mt-1 max-w-[70ch] text-body text-muted">
             What each area reads, how each figure is defined and what it cannot say. The file lists and the data quality checks are calculated now, from the files the portal has loaded.

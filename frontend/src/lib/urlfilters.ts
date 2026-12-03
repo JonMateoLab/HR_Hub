@@ -3,6 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
+import { snapshotReplaceQuery } from "./snapshotnav";
+
 /**
  * Los filtros de un área viven en la URL, y esto es lo único que sabe moverlos: leerlos, cambiarlos y, al cambiar uno,
  * soltar lo que solo existía dentro de él.
@@ -59,6 +61,8 @@ export function useUrlFilters<K extends string>(keys: readonly K[], cascade?: Ca
   const set = useCallback(
     (changes: Partial<Record<K, string | null>>) => {
       const q = applyFilters(new URLSearchParams(search.toString()), changes, cascade).toString();
+      // en la copia congelada no navega el router: recarga la pantalla con la query nueva (ver `snapshotnav`)
+      if (snapshotReplaceQuery(q)) return;
       router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
     },
     [router, pathname, search, cascade],

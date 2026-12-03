@@ -8,6 +8,7 @@ import { Async } from "@/components/ui/Async";
 import { COLORS } from "@/components/ui/CategoryBar";
 import { ScrollX } from "@/components/ui/ScrollX";
 import { PageHeader, Section } from "@/components/ui/PageHeader";
+import { PeriodNote } from "@/components/ui/PeriodNote";
 import { useCut } from "@/lib/cut";
 import { rowFilterHref, useFilters } from "@/lib/filters";
 import { fte, hours, longDate, pct, PERIOD_LABEL, shortDate } from "@/lib/format";
@@ -62,6 +63,7 @@ export function HoursPage() {
                 </Link>
               }
             />
+            <PeriodNote basis={d.period_basis} />
 
             <nav aria-label="Category" className="mb-6 flex flex-wrap items-center gap-2">
               <span className="eyebrow mr-1">Category</span>

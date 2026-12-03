@@ -16,20 +16,23 @@ export const COLORS: Record<string, string> = {
 export function CategoryBar({
   categories,
   reference,
-  scaleMax = 1,
+  scaleMax,
   hrefFor,
 }: {
   categories: Categories;
   reference?: Partial<Categories>;
+  /** Share of the available hours the FULL bar stands for. Left out, it is the selection's own non-chargeable total, so
+   *  the bar always comes out full and the small segments are read at their largest; the caption says what it is worth. */
   scaleMax?: number;
   /** When given, every category (its bar segment, its name and its figure) links to the page where its hours are. */
   hrefFor?: (key: string) => string;
 }) {
   const parts = CATEGORY_KEYS.map((k) => ({ key: k, value: categories[k] ?? 0 }));
   const total = parts.reduce((a, p) => a + p.value, 0);
-  // The full bar stands for `scale` of the available hours: 100 % by default, a smaller scale (0.2 = 20 %) magnifies small
-  // segments. It never clips: a selection with more non-chargeable time than the scale stretches the scale to fit.
-  const scale = Math.min(Math.max(scaleMax, total), 1);
+  // The full bar stands for `scale` of the available hours. Without `scaleMax` that is the total itself: the bar fits the
+  // selection instead of a fixed 20 % that left it two thirds empty. A given `scaleMax` is a floor, never a ceiling: a
+  // selection with more non-chargeable time than the scale stretches it to fit, so the bar never clips (ADR-0053).
+  const scale = Math.min(Math.max(scaleMax ?? 0, total), 1) || 1;
   const summary = parts.map((p) => `${p.key} ${pct(p.value).text}`).join(", ");
   return (
     <div data-testid="category-bar">
@@ -50,7 +53,8 @@ export function CategoryBar({
       </div>
       {scale < 1 ? (
         <p data-testid="category-bar-scale" className="mt-1 text-caption text-muted">
-          Magnified scale: the full bar represents {pct(scale).text} of the available hours.
+          Scale fitted to this selection: the full bar is {pct(scale).text} of the available hours, which is all the time it does not
+          charge.
         </p>
       ) : null}
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-caption sm:grid-cols-5">

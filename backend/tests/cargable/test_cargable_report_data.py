@@ -128,7 +128,9 @@ def test_real_nodes_with_nothing_below_show_their_siblings(cur, loads):
     f = cur.fact[cur.fact["l3"].notna() & ~cur.fact["l3"].isin(views.hidden_units())]
     f = f[f["period_type"] == "PTD"].dropna(subset=["l5"])
     nodes = f.groupby(["l3", "l4", "l5"])["l6"].agg(lambda s: s.dropna().nunique())
-    leaves = [k for k, n in nodes.items() if n == 0]
+    # un nodo sin nadie ya no se ofrece ni se lista (ADR-0053): aqui se mira la FORMA del arbol, no el vacio
+    people = f.groupby(["l3", "l4", "l5"])["fte"].sum(min_count=1)
+    leaves = [k for k, n in nodes.items() if n == 0 and (people.get(k) or 0) > 0]
     assert len(leaves) > 50
     for l3, l4, l5 in leaves[:20]:
         r = report.report(cur, loads, "PTD", l3=l3, l4=l4, l5=l5)
@@ -142,7 +144,7 @@ def test_real_nodes_with_nothing_below_show_their_siblings(cur, loads):
 def test_real_l5_and_l6_list_the_next_level_with_or_without_an_l3(cur, loads):
     f = cur.fact[cur.fact["l3"].notna() & ~cur.fact["l3"].isin(views.hidden_units())]
     f = f[f["period_type"] == "PTD"]
-    with_l6 = f.dropna(subset=["l6"]).iloc[0]
+    with_l6 = f[f["l6"].notna() & (f["fte"].fillna(0) > 0)].iloc[0]  # con gente: un L6 vacio no se lista (ADR-0053)
     for kw in ({"l3": with_l6.l3, "l4": with_l6.l4, "l5": with_l6.l5}, {"l4": with_l6.l4, "l5": with_l6.l5}):
         r = report.report(cur, loads, "PTD", **kw)
         assert r["main"]["kind"] == "l6" and not r["main"].get("leaf"), kw

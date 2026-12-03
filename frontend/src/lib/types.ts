@@ -1,6 +1,20 @@
 /** Shapes served by the chargeability API (backend/app/cargable/views.py, alerts.py, quality.py). */
 
-export type Period = "PTD" | "QTD";
+/** The two blocks of columns the extract brings. */
+export type SourcePeriod = "PTD" | "QTD";
+/** What a sheet can be read in: the two of the extract plus the year to date, chained from the cuts (ADR-0052). */
+export type Period = SourcePeriod | "YTD";
+
+/** Where a period that is not in the extract comes from; only the year to date carries one. */
+export interface PeriodBasis {
+  period: string;
+  fiscal_year: number;
+  /** The cuts whose hours were chained, oldest first. */
+  chained_from: string[];
+  /** False when a closed quarter has no closing cut stored: the figure is short by those hours. */
+  complete: boolean;
+  note: string;
+}
 export type GoalSource = "official" | "dynamic" | "none";
 export type Severity = "ALERTA" | "REVISAR" | "INFO";
 
@@ -239,7 +253,10 @@ export interface ReportPoint {
 export interface ReportStatement {
   kind: "position" | "below" | "above";
   title: string;
+  /** The lead sentence; empty when the statement is only its points. */
   text: string;
+  /** One point per idea (the money, the previous cut, each highlighted row): the server already splits them. */
+  points: string[];
 }
 
 export interface ReportView {
@@ -257,7 +274,10 @@ export interface ReportView {
     options: { countries: string[]; l3: string[]; l4: string[]; l5: string[]; l6: string[]; levels: string[] };
   };
   label: string;
-  headline: Record<Period, Row>;
+  /** The two periods of the extract (both are shown as tiles) plus the chained one when it is what is being read. */
+  headline: Record<SourcePeriod, Row> & Partial<Record<Period, Row>>;
+  /** The period being read, so no screen has to pick it out of `headline`. */
+  head: Row;
   /** The level the table lists: L3 (services) with no filter, or the one below the deepest filter (L4 under an L3, ... L7 under an L6). */
   main: ReportTable & {
     kind: "l3" | "l4" | "l5" | "l6" | "l7";
@@ -272,6 +292,7 @@ export interface ReportView {
   trend: { period: Period; points: ReportPoint[] };
   summary: ReportStatement[];
   category_labels: string[];
+  period_basis?: PeriodBasis | null;
 }
 
 /** GET /api/cargable/focus: one selection as a meeting reads it. */
@@ -297,6 +318,7 @@ export interface FocusView {
   table: { kind: string; title: string; rows: FocusRow[]; total: FocusRow; leaf?: boolean; selected?: string; below?: string };
   levels: { rows: FocusRow[]; total: FocusRow };
   tabs: { key: string; label: string }[];
+  period_basis?: PeriodBasis | null;
 }
 
 /** GET /api/cargable/hours: where the hours of one non-chargeable category are. */
@@ -325,6 +347,7 @@ export interface HoursView {
   trend: { as_of: string; hours: number | null; share: number | null }[];
   tables: { key: string; title: string; kind: string; rows: HoursRow[] }[];
   categories: { key: HoursCat; name: string }[];
+  period_basis?: PeriodBasis | null;
 }
 
 /** GET /api/cargable/analysis: what a single photo does not say, over every published cut. */
@@ -388,4 +411,5 @@ export interface AnalysisView {
       worst: { label: string; gap_pp: number | null; deficit_h: number | null; fte: number } | null;
     }[];
   };
+  period_basis?: PeriodBasis | null;
 }

@@ -16,10 +16,10 @@
   --rgb-muted: 102 102 111; /* #66666F: 5.4:1 on sunken, 5.9:1 on canvas */
   --rgb-faint: 134 134 142; /* disabled / decorative only, 3:1 on canvas */
 
-  /* the one accent: desaturated indigo-violet (HSL sat ~44%) */
-  --rgb-accent: 94 70 180;       /* #5E46B4 */
-  --rgb-accent-bright: 108 84 196; /* hover, one step */
-  --rgb-accent-soft: 243 241 250;  /* barely-there tint (active nav) */
+  /* the one accent: the house purple (ADR-0052). 5.3:1 on white, so it carries text, not only fills */
+  --rgb-accent: 161 0 255;         /* #A100FF */
+  --rgb-accent-bright: 181 51 255; /* hover, one step */
+  --rgb-accent-soft: 247 238 255;  /* barely-there tint (active nav) */
   --rgb-on-accent: 250 250 249;
 
   /* money: P&L only */

@@ -101,7 +101,7 @@ def test_unknown_node_and_period(syn):
     with pytest.raises(views.UnknownNode):
         views.tree(syn, "PTD", "A > Nope")
     with pytest.raises(ValueError):
-        views.summary(syn, "YTD")
+        views.summary(syn, "MTD")  # YTD ya es un periodo de pantalla (ADR-0052); MTD no existe en ninguna parte
 
 
 def test_bridge_sums_to_total_and_orders_worst_first(syn):

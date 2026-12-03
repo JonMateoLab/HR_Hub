@@ -7,6 +7,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Delta, GoalBadge } from "@/components/ui/Delta";
 import { KpiTile } from "@/components/ui/KpiTile";
 import { PageHeader, Section } from "@/components/ui/PageHeader";
+import { PeriodNote } from "@/components/ui/PeriodNote";
 import { useCut } from "@/lib/cut";
 import { useFilters } from "@/lib/filters";
 import { CATEGORY_LABEL, fte, hours, longDate, pct, pp, PERIOD_LABEL, shortDate, signed } from "@/lib/format";
@@ -137,6 +138,7 @@ export function AnalysisPage() {
               title="Analysis"
               subtitle={`${PERIOD_LABEL[d.period]}. What a single photo does not say: whether the problem is chronic, whether the improvement is real or a matter of composition, what a healthy aggregate hides, and whom to review first.`}
             />
+            <PeriodNote basis={d.period_basis} />
             <p className="mb-2 max-w-[90ch] text-caption text-muted">
               Reading <strong className="font-medium text-ink">{d.label === "Iberia" ? "all Iberia" : d.label}</strong> over the <strong className="font-medium text-ink">{d.cuts.length} published cuts</strong> ({first ? longDate(first) : "—"} → {last ? longDate(last) : "—"}),
               so it follows the period and the filters, not the cut chosen above. Every figure comes from the same engine as the rest of the portal; each node links to Focus, where you can check where each number comes from.

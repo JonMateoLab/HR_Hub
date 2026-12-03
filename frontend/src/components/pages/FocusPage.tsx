@@ -10,6 +10,7 @@ import { CategoryBar } from "@/components/ui/CategoryBar";
 import { Tabs } from "@/components/ui/Controls";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { PageHeader, Section } from "@/components/ui/PageHeader";
+import { PeriodNote } from "@/components/ui/PeriodNote";
 import { useCut } from "@/lib/cut";
 import { isLadder, rowFilterHref, useFilters } from "@/lib/filters";
 import { fte, hours, kusd, longDate, pct, pp, PERIOD_LABEL } from "@/lib/format";
@@ -89,13 +90,14 @@ export function FocusPage() {
               subtitle={`Focus · ${PERIOD_LABEL[period]} · cut of ${longDate(d.as_of)}. Choose a unit, go down to the level and the detail without losing the filters.`}
               actions={<SheetLinks />}
             />
+            <PeriodNote basis={d.period_basis} />
 
             <Section title="Where the hours go" flush>
               <div className="rounded-2xl border border-hairline bg-surface p-5 shadow-card">
                 <p className="mb-3 max-w-[80ch] text-body text-muted">
                   The non-chargeable time of this selection over its available hours. Two units with the same gap can need opposite decisions.
                 </p>
-                {d.hours.categories ? <CategoryBar categories={d.hours.categories} scaleMax={0.2} hrefFor={hoursHref} /> : null}
+                {d.hours.categories ? <CategoryBar categories={d.hours.categories} hrefFor={hoursHref} /> : null}
                 <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                   <Fact
                     label="Unassigned capacity"

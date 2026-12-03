@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ModuleGlyph } from "@/components/hub/icons";
+import { Wordmark } from "@/components/shell/Wordmark";
 import { MODULES, LIVE_COUNT, type HrModule } from "@/lib/modules";
 import { longDate, pct, pp } from "@/lib/format";
 import {
@@ -621,8 +622,14 @@ export function HubPage() {
               <path d="M16 14c2.8 0 5 1.9 5 4.5" />
             </svg>
           </span>
-          <span className="text-body font-semibold tracking-tight text-ink">
-            HR Hub · Iberia
+          <span className="flex items-baseline gap-2">
+            <Wordmark />
+            <span aria-hidden="true" className="text-hairline">
+              |
+            </span>
+            <span className="text-body font-semibold tracking-tight text-ink">
+              HR Hub · Iberia
+            </span>
           </span>
         </span>
         <span className="text-caption text-muted">
@@ -668,6 +675,7 @@ export function HubPage() {
             Methodology &amp; data quality
           </Link>
         </p>
+        <p className="mx-auto mt-1 max-w-[1180px] text-faint">Accenture internal use only.</p>
       </footer>
     </div>
   );

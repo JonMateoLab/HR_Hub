@@ -14,7 +14,11 @@ rules:
   - id: gap-display
     text: "The gap is shown as the difference of the two rounded percentages (official report convention); alerts use the exact gap."
   - id: periods
-    text: "PTD is period to date and QTD quarter to date; YTD does not exist yet (FY27 started on 1 September, it would equal QTD)."
+    text: "PTD is period to date and QTD quarter to date: both come as columns of the extract."
+  - id: ytd-is-chained
+    text: "YTD is not in the extract: this portal chains it from the QTD of the last cut of each closed quarter of the fiscal year plus the QTD of the cut on screen. The fiscal year starts in September, so while every cut is in Q1 the year to date equals the quarter to date. Headcount is not accumulated (it is the photo of the cut) and the previous period is left empty; a closed quarter with no closing cut stored is said on screen, because the figure is then short by those hours."
+  - id: ytd-is-not-everywhere
+    text: "The chained year to date is a reading period, not a source one: Summary, Focus, Hours and Analysis take it; alerts, data quality and Ask work on PTD and QTD only."
   - id: hidden-units
     text: "Units in hidden_units.yaml are never listed or named, and their hours stay inside every total."
   - id: leaves

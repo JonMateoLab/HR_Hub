@@ -56,7 +56,12 @@ def test_every_alert_is_well_formed(real_stored, period):
         if a["kind"] == "unit":
             assert " > " in a["label"]  # ambiguous names ("AI and Data") always carry their parent
     json.loads(json.dumps(r, allow_nan=False))
-    assert r["summary"]["skipped"]["no_goal"] > 0  # the 'Sin objetivo' leaves are counted, never invented
+    # Un nodo sin nadie ya no entra en el recorrido (ADR-0053): los 15 «Sin objetivo» de este corte eran unidades
+    # vacias, asi que ese contador baja a 0 sin que cambie NADA mas (21 alertas y 121 nodos evaluados, antes y
+    # despues). Lo que se sigue comprobando es que el motor no inventa un objetivo: cada salto tiene su contador, y
+    # ninguna alerta sale con goal_source 'none' (arriba).
+    assert set(r["summary"]["skipped"]) == {"no_goal", "small", "below_min_abs", "no_previous_value"}
+    assert r["summary"]["evaluated"] > 0 and r["summary"]["skipped"]["small"] > 0
 
 
 # ---------- against the previous cut (rule chg-vs-prev-cut), every consecutive pair of real cuts

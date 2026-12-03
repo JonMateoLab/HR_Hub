@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { ModuleGlyph } from "@/components/hub/icons";
 import { ScrollX } from "@/components/ui/ScrollX";
+import { Wordmark } from "@/components/shell/Wordmark";
 import { useCut } from "@/lib/cut";
 import type { ModuleIcon } from "@/lib/modules";
 
@@ -87,6 +88,9 @@ export function AreaShell({
       <header className="border-b border-hairline bg-surface">
         <div className={`mx-auto flex ${wide} flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 md:px-6`}>
           <div className="flex items-center gap-4">
+            <Link href="/" title="Back to all HR areas" className="hidden lg:block">
+              <Wordmark />
+            </Link>
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-caption font-medium text-muted hover:border-accent/40 hover:text-ink"
@@ -152,6 +156,7 @@ export function AreaShell({
       )}
       <footer className="border-t border-hairline px-4 py-4 text-caption text-muted md:px-6">
         <p className={`mx-auto ${wide}`}>{footer}</p>
+        <p className={`mx-auto ${wide} mt-1 text-faint`}>Accenture internal use only.</p>
       </footer>
     </div>
   );

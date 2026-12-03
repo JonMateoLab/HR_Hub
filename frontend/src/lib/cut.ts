@@ -21,7 +21,7 @@ export interface CutState {
 }
 
 export function parsePeriod(v: string | null): Period {
-  return v === "QTD" ? "QTD" : "PTD";
+  return v === "QTD" || v === "YTD" ? v : "PTD";
 }
 
 /** Period and cut live in the URL, so every view is shareable and the browser's back button works. */

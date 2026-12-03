@@ -59,6 +59,8 @@ POR QUÉ: un ADR por decisión relevante.
 - [[adr-0046-cargable-hours-split]] — ADR-0046 Dónde están esas horas: dos medidas por fila (volumen y peso) y la industria como última parada
 - [[adr-0049-portal-como-area-de-un-hub]] — ADR-0049 El portal es un área de un hub: la raíz es un menú de áreas y las pantallas cuelgan de /chargeability
 - [[adr-0051-integracion-paquete-hr-hub]] — ADR-0051 La línea principal pasa a ser el paquete del equipo (HR Hub): una base, no una fusión
+- [[adr-0052-ytd-encadenado]] — ADR-0052 El ejercicio (YTD) no viene en el extracto: se encadena con los cortes guardados y se dice en pantalla
+- [[adr-0053-la-pantalla-dice-que-estas-mirando]] — ADR-0053 La pantalla dice qué estás mirando: perímetro arriba, escalafón con salida, barra a su escala, conclusiones en puntos
 
 ## Up
 

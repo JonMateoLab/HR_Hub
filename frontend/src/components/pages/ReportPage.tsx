@@ -13,6 +13,7 @@ import { Delta, GoalBadge } from "@/components/ui/Delta";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { KpiHero, KpiTile, Line } from "@/components/ui/KpiTile";
 import { PageHeader, Section } from "@/components/ui/PageHeader";
+import { PeriodNote } from "@/components/ui/PeriodNote";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { useCut } from "@/lib/cut";
 import { filterHref, useFilters, type OrgKey } from "@/lib/filters";
@@ -63,6 +64,8 @@ export function ReportPage() {
         }
       />
 
+      <PeriodNote basis={data?.period_basis} />
+
       {noData || !data ? (
         <EmptyState
           title="No data for this combination of filters"
@@ -74,16 +77,23 @@ export function ReportPage() {
 
           <Section title={`Non-chargeable time (${period}) · ${data.label}`}>
             <div className="rounded-2xl border border-hairline bg-surface p-5 shadow-card">
-              <CategoryBar categories={data.headline[period].categories} scaleMax={0.2} />
+              <CategoryBar categories={data.head.categories} />
             </div>
           </Section>
 
           <Section title="Conclusions">
-            <ul className="space-y-3" data-testid="report-summary">
+            <ul className="grid gap-3 md:grid-cols-3" data-testid="report-summary">
               {data.summary.map((s) => (
                 <li key={s.kind} className="rounded-2xl border border-hairline bg-surface px-5 py-4 shadow-card">
                   <p className="eyebrow">{s.title}</p>
-                  <p className="mt-1 max-w-[80ch] text-body text-ink">{s.text}</p>
+                  {s.text ? <p className="mt-1 max-w-[80ch] text-body text-ink">{s.text}</p> : null}
+                  {s.points.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5">
+                      {s.points.map((point) => (
+                        <Bullet key={point}>{point}</Bullet>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -95,7 +105,7 @@ export function ReportPage() {
           <Section title={`${data.main.title} · ${PERIOD_LABEL[period]}`}>
             {data.main.leaf ? (
               <p className="mb-3 text-body text-muted">
-                {data.main.selected} has no {LEVEL_NAME[data.main.below as keyof typeof LEVEL_NAME]} below it: its {fte(data.headline[period].fte).text} people are assigned to it directly. The table
+                {data.main.selected} has no {LEVEL_NAME[data.main.below as keyof typeof LEVEL_NAME]} below it: its {fte(data.head.fte).text} people are assigned to it directly. The table
                 shows it (highlighted) among the other {LEVEL_NAME[data.main.kind]} of the same parent; click one to filter by it.
               </p>
             ) : deepest && data.main.kind === "l3" ? (
@@ -132,6 +142,10 @@ export function ReportPage() {
           </Section>
 
           <Section title={`Management Level Group · ${PERIOD_LABEL[period]}`}>
+            <p className="mb-3 text-body text-muted">
+              Click a level group to open it in Focus: where its hours go, who is worst by which measure and its break-down by Management Level
+              (the career level of the data itself), with the rest of the selection kept.
+            </p>
             <LevelProfile rows={data.levels.rows} />
             <DataTable
               caption="Level group"
@@ -142,7 +156,15 @@ export function ReportPage() {
               columns={rowColumns({
                 firstHeader: "Management Level Group",
                 period,
-                first: (r) => <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>,
+                first: (r) =>
+                  isTotal(r) || r.label.startsWith("(") ? (
+                    <span className={isTotal(r) ? "font-semibold" : undefined}>{r.label}</span>
+                  ) : (
+                    // el escalafón no se queda en una fila muerta: lleva a Foco con ese nivel puesto (el filtro viaja)
+                    <FilterLink href={cut.href("/chargeability/focus", { level: r.label })} title={`Open ${r.label} in Focus`}>
+                      {r.label}
+                    </FilterLink>
+                  ),
               })}
             />
           </Section>
@@ -182,6 +204,22 @@ export function ReportPage() {
   );
 }
 
+/** A point of a conclusion. What comes before the first colon is the subject (a row, a measure): it goes in ink, the
+ *  figures after it stay quieter, so the three cards are read by scanning the left edge. */
+function Bullet({ children }: { children: string }) {
+  const cut = children.indexOf(": ");
+  const [head, rest] = cut > 0 ? [children.slice(0, cut), children.slice(cut + 2)] : [null, children];
+  return (
+    <li className="flex gap-2 text-body text-muted">
+      <span aria-hidden="true" className="mt-[0.45rem] size-1 shrink-0 rounded-full bg-accent" />
+      <span>
+        {head ? <span className="font-medium text-ink">{head}: </span> : null}
+        {rest}
+      </span>
+    </li>
+  );
+}
+
 function FilterLink({ href, title, children }: { href: string; title: string; children: ReactNode }) {
   return (
     <Link href={href} title={title} className="underline decoration-hairline underline-offset-4 hover:decoration-ink">
@@ -191,34 +229,33 @@ function FilterLink({ href, title, children }: { href: string; title: string; ch
 }
 
 function Headline({ data, period }: { data: ReportView; period: Period }) {
-  const ptd = data.headline.PTD;
-  const qtd = data.headline.QTD;
-  const head = data.headline[period];
+  const head = data.head;
+  // the tiles: the two periods of the extract and, when it is what is being read, the chained year to date
+  const shown = (["PTD", "QTD", "YTD"] as const).filter((p): p is Period => Boolean(data.headline[p]));
   const split = data.filters.country ? null : data.countries.rows.filter((r) => (r.fte_share ?? 0) >= 0.0005 && !r.label.startsWith("("));
-  // the country table follows the chosen period: the other period's rows come from the same report asked for that period
-  const cut = useCut();
-  const { values } = useFilters();
-  const otherPeriod: Period = period === "PTD" ? "QTD" : "PTD";
-  const other = useApi<ReportView>("/api/cargable/report", { ...cut.query, ...values, period: otherPeriod });
-  const countryRows = (p: Period): Row[] | null => {
-    const rows = p === period ? data.countries.rows : other.data?.countries.rows;
-    return rows ? rows.filter((r) => !isTotal(r) && !r.label.startsWith("(") && (r.fte_share ?? 0) >= 0.0005) : null;
-  };
+  // the country break-down belongs to the period being read: it is the one the rest of the page is about
+  const countries = data.countries.rows.filter((r) => !isTotal(r) && !r.label.startsWith("(") && (r.fte_share ?? 0) >= 0.0005);
+  const others = shown.filter((p) => p !== period);
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <HeroFor row={ptd} period="PTD" active={period === "PTD"} countries={countryRows("PTD")} />
-      <HeroFor row={qtd} period="QTD" active={period === "QTD"} countries={countryRows("QTD")} />
-      <KpiTile
-        label="FTE"
-        value={fte(head.fte).text}
-        sub={split && split.length > 1 ? split.map((r) => `${r.label} ${pct(r.fte_share).text}`).join(" · ") : "headcount of the cut"}
-      />
-      <KpiTile
-        label="Monetized variance PTD"
-        value={kusd(ptd.mon_var_kusd).text}
-        tone={ptd.mon_var_kusd !== null && ptd.mon_var_kusd < 0 ? "negative" : "positive"}
-        sub={<>QTD cumulative: {kusd(qtd.mon_var_kusd).text}</>}
-      />
+    <div className="space-y-4">
+      <div className={`grid grid-cols-1 gap-4 md:grid-cols-2${shown.length > 2 ? " xl:grid-cols-3" : ""}`}>
+        {shown.map((p) => (
+          <HeroFor key={p} row={data.headline[p] as Row} period={p} active={p === period} countries={p === period ? countries : null} />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <KpiTile
+          label="FTE"
+          value={fte(head.fte).text}
+          sub={split && split.length > 1 ? split.map((r) => `${r.label} ${pct(r.fte_share).text}`).join(" · ") : "headcount of the cut"}
+        />
+        <KpiTile
+          label={`Monetized variance ${period}`}
+          value={kusd(head.mon_var_kusd).text}
+          tone={head.mon_var_kusd !== null && head.mon_var_kusd < 0 ? "negative" : "positive"}
+          sub={others.map((p) => `${p}: ${kusd((data.headline[p] as Row).mon_var_kusd).text}`).join(" · ")}
+        />
+      </div>
     </div>
   );
 }
@@ -231,9 +268,11 @@ function HeroFor({ row, period, active, countries }: { row: Row; period: Period;
         <Line label="vs target">
           <Delta value={row.var_pp} />
         </Line>
-        <Line label={period === "PTD" ? "vs previous period" : "vs close of the previous quarter"}>
-          <Delta value={row.var_prev_pp} estimate={row.prev_is_estimate} />
-        </Line>
+        {row.var_prev_pp === null && period === "YTD" ? null : (
+          <Line label={period === "PTD" ? "vs previous period" : period === "QTD" ? "vs close of the previous quarter" : "vs the previous year"}>
+            <Delta value={row.var_prev_pp} estimate={row.prev_is_estimate} />
+          </Line>
+        )}
         {countries && countries.length > 1 ? (
           <div className="mt-3 space-y-1.5 border-t border-hairline pt-3">
             {countries.map((c) => (

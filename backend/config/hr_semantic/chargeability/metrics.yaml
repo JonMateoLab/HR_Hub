@@ -6,7 +6,7 @@
 #   formula   texto legible; numerator/denominator para los ratios (ids de este fichero)
 #   additive  true si se puede sumar entre filas; los ratios y diferencias nunca
 #   engine    columna del resultado de kpis.aggregate (o campo de fila de views/report) que lo calcula
-#   periods   PTD (period to date) y/o QTD (quarter to date); YTD no existe aún
+#   periods   PTD (period to date) y/o QTD (quarter to date), los dos del extracto; el YTD se encadena aquí (ADR-0052)
 version: 1
 area: chargeability
 metrics:

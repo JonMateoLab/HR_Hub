@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { AreaShell } from "@/components/shell/AreaShell";
 import { ChargeabilityFilters } from "@/components/shell/ChargeabilityFilters";
+import { SelectionBar } from "@/components/shell/Selection";
 import { Segmented } from "@/components/ui/Controls";
 import { useCut } from "@/lib/cut";
 import { longDate } from "@/lib/format";
@@ -32,6 +33,8 @@ function Controls() {
         options={[
           { value: "PTD", label: "PTD", title: "Period to date: the current period, between cuts" },
           { value: "QTD", label: "QTD", title: "Quarter to date: the accumulated quarter" },
+          // el ejercicio no viene en el extracto: se encadena con los cortes guardados y cada pantalla lo dice (ADR-0052)
+          { value: "YTD", label: "YTD", title: "Year to date: the fiscal year, chained by this portal from the stored cuts" },
         ]}
       />
       <label className="flex flex-col gap-1 text-caption text-muted">
@@ -73,6 +76,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
       footer="Local data: it does not leave this machine. Every figure is calculated by the engine; alert thresholds are provisional."
     >
+      {/* what you are looking at goes above the sheet's own title, the same on every sheet */}
+      <SelectionBar />
       {children}
     </AreaShell>
   );

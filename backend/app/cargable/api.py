@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from app import methodology
 from app.attrition import api as attrition_api
 from app.attrition.store import AttritionStore
-from app.cargable import alerts, ask, quality, report, views
+from app.cargable import alerts, ask, quality, report, views, ytd
 from app.cargable.repo import CargableRepository, RepositoryError, StoredLoad
 from app.hcplan import api as hcplan_api
 from app.hcplan.store import PlanStore
@@ -31,6 +31,9 @@ from app.talent.store import TalentStore
 
 ALLOWED_ORIGINS = ["http://localhost:3000", "http://localhost:3001"]
 Period = Annotated[str, Query(pattern="^(PTD|QTD)$", description="PTD or QTD")]
+# Las pantallas que leen una seleccion admiten ademas el ejercicio, que no viene en el extracto y se encadena con
+# los cortes guardados (``ytd``, ADR-0052). Las alertas, la calidad y Consulta siguen con los dos del fichero.
+ViewPeriod = Annotated[str, Query(pattern="^(PTD|QTD|YTD)$", description="PTD, QTD or YTD (chained)")]
 Dim = Annotated[
     str, Query(pattern="^(country|mgmt_level|job_family|industry)$", description="dimension to cut by")
 ]
@@ -115,6 +118,10 @@ def create_app(
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )
+
+    def _with_basis(body: dict, basis: dict | None) -> dict:
+        """Una respuesta con el aviso de donde sale el periodo, cuando el periodo no viene del extracto."""
+        return {**body, "period_basis": basis} if basis else body
 
     def load_of(request: Request, load_id: str | None = None, as_of: str | None = None) -> StoredLoad:
         try:
@@ -212,7 +219,7 @@ def create_app(
     @app.get("/api/cargable/report")
     def report_(
         request: Request,
-        period: Period = "PTD",
+        period: ViewPeriod = "PTD",
         country: Annotated[str | None, Query(max_length=80)] = None,
         l3: Annotated[str | None, Query(max_length=120)] = None,
         l4: Annotated[str | None, Query(max_length=120)] = None,
@@ -226,15 +233,16 @@ def create_app(
         repo_ = request.app.state.repo
         cur = load_of(request, load_id, as_of)
         loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
+        cur, loads, basis = ytd.prepare(cur, loads, period)
         try:
-            return report.report(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None)
+            return _with_basis(report.report(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None), basis)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 
     @app.get("/api/cargable/focus")
     def focus_(
         request: Request,
-        period: Period = "PTD",
+        period: ViewPeriod = "PTD",
         country: Annotated[str | None, Query(max_length=80)] = None,
         l3: Annotated[str | None, Query(max_length=120)] = None,
         l4: Annotated[str | None, Query(max_length=120)] = None,
@@ -249,8 +257,9 @@ def create_app(
         repo_ = request.app.state.repo
         cur = load_of(request, load_id, as_of)
         loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
+        cur, loads, basis = ytd.prepare(cur, loads, period)
         try:
-            return report.focus(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, by)
+            return _with_basis(report.focus(cur, loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None, by), basis)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 
@@ -258,7 +267,7 @@ def create_app(
     def hours_(
         request: Request,
         cat: Annotated[str, Query(pattern="^(BD|MD&I|M&O|S&U|PD&R|Absence)$", description="non-chargeable category")],
-        period: Period = "PTD",
+        period: ViewPeriod = "PTD",
         country: Annotated[str | None, Query(max_length=80)] = None,
         l3: Annotated[str | None, Query(max_length=120)] = None,
         l4: Annotated[str | None, Query(max_length=120)] = None,
@@ -272,15 +281,16 @@ def create_app(
         repo_ = request.app.state.repo
         cur = load_of(request, load_id, as_of)
         loads = [cur if c["load_id"] == cur.load_id else repo_.get(c["load_id"]) for c in repo_.cuts()]
+        cur, loads, basis = ytd.prepare(cur, loads, period)
         try:
-            return report.hours(cur, loads, period, cat, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None)
+            return _with_basis(report.hours(cur, loads, period, cat, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None), basis)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 
     @app.get("/api/cargable/analysis")
     def analysis_(
         request: Request,
-        period: Period = "PTD",
+        period: ViewPeriod = "PTD",
         country: Annotated[str | None, Query(max_length=80)] = None,
         l3: Annotated[str | None, Query(max_length=120)] = None,
         l4: Annotated[str | None, Query(max_length=120)] = None,
@@ -292,7 +302,8 @@ def create_app(
         repo_ = request.app.state.repo
         try:
             loads = [repo_.get(c["load_id"]) for c in repo_.cuts()]
-            return report.analysis(loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None)
+            _, loads, basis = ytd.prepare(loads[-1], loads, period)
+            return _with_basis(report.analysis(loads, period, country or None, l3 or None, l4 or None, l5 or None, l6 or None, level or None), basis)
         except views.UnknownNode as e:
             raise HTTPException(404, str(e)) from e
 

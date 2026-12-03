@@ -75,8 +75,10 @@ def _total(sub: pd.DataFrame, goals: pd.DataFrame, period: str, scope: str, labe
     return views._row(label, r, float(r["fte"]) if pd.notna(r["fte"]) else None)
 
 
-def _table(sub: pd.DataFrame, goals: pd.DataFrame, period: str, by: str, node_fte: float, *, official: bool = False) -> list[dict[str, Any]]:
-    """Rows of ``sub`` grouped by one column, biggest first. ``official`` lets a row per service use its official target."""
+def _table(sub: pd.DataFrame, goals: pd.DataFrame, period: str, by: str, node_fte: float, *, official: bool = False,
+           keep: str | None = None) -> list[dict[str, Any]]:
+    """Rows of ``sub`` grouped by one column, biggest first. ``official`` lets a row per service use its official target;
+    ``keep`` is the row that is never dropped for being empty (the selected one)."""
     d = sub
     if by in ("l4", "l5", "l6", "l7"):  # people attached to the node itself have no child at this level
         d = d.assign(**{by: d[by].where(d[by].notna(), views.DIRECT)})
@@ -93,7 +95,8 @@ def _table(sub: pd.DataFrame, goals: pd.DataFrame, period: str, by: str, node_ft
         if by == "l3" and r["l3"] in hidden:
             continue
         rows.append(views._row(str(r[by]), r, node_fte, **{by: str(r[by])}))
-    return views.sort_rows(rows, by)  # un escalafon va por senioridad, lo demas por tamano (ADR-0045)
+    # un escalafon va por senioridad, lo demas por tamano (ADR-0045); las filas vacias no llegan a la pantalla
+    return views.sort_rows(views.drop_empty(rows, keep), by)
 
 
 def _trend(loads: list[StoredLoad], period: str, country: str | None, org: dict[str, str], level: str | None = None) -> list[dict[str, Any]]:
@@ -129,36 +132,46 @@ def _highlight(rows: list[dict[str, Any]], sign: int) -> list[dict[str, Any]]:
     return sorted(ok, key=lambda r: (r["mon_var_kusd"] or 0) * sign * -1)[:TOP_N]
 
 
-def _names(rows: list[dict[str, Any]]) -> str:
-    return "; ".join(f"{r['label']} ({num(r['fte'], 0)} FTE): {pp(r['var_pp'])}, {kusd(r['mon_var_kusd'])}" for r in rows)
+def _names(rows: list[dict[str, Any]]) -> list[str]:
+    """Una fila destacada por punto, no las tres seguidas en un renglon: el ojo busca un nombre, no lee una frase."""
+    return [f"{r['label']} ({num(r['fte'], 0)} FTE): {pp(r['var_pp'])}, {kusd(r['mon_var_kusd'])}" for r in rows]
 
 
 def _summary(label: str, period: str, head: dict[str, Any], rows: list[dict[str, Any]], points: list[dict[str, Any]],
-             load_id: str) -> list[dict[str, str]]:
-    """Three short statements (position, below goal, above goal) built only from figures already on the page."""
-    out: list[dict[str, str]] = []
+             load_id: str) -> list[dict[str, Any]]:
+    """Three short statements (position, below goal, above goal) built only from figures already on the page.
+
+    Each one is a lead sentence (``text``) and its own points (``points``): the position used to be a single run-on
+    line with the target, the money, the previous cut and the record all glued together, and the two lists of rows
+    were three names separated by semicolons. Nothing is calculated here that is not already in a table above.
+    """
+    out: list[dict[str, Any]] = []
     chg, goal, var = head["chg"], head["goal"], head["var_pp"]
     if chg is None:
-        return [{"kind": "position", "title": "Overall position", "text": f"{label}: there are no available hours for this selection."}]
+        return [{"kind": "position", "title": "Overall position", "points": [],
+                 "text": f"{label}: there are no available hours for this selection."}]
     rel = "no target to compare with"
     if var is not None and goal is not None:
         estimate = ", estimate" if head["goal_source"] == "dynamic" else ""  # only the dynamic goal is an estimate
         rel = ("in line with the target" if var == 0 else f"{num(abs(var))} pp {'below' if var < 0 else 'above'} the target")
         rel += f" ({pct(goal)}{estimate})"
-    text = f"{label}: the {period} chargeability is {pct(chg)}, {rel}. Monetized impact: {kusd(head['mon_var_kusd'])}."
+    text = f"{label}: the {period} chargeability is {pct(chg)}, {rel}."
+    bullets = [f"Monetized impact: {kusd(head['mon_var_kusd'])}."]
     idx = next((i for i, p in enumerate(points) if p["load_id"] == load_id), None)
     if idx is not None and points[idx]["var_vs_prev_cut_pp"] is not None:
-        text += f" Against the previous cut: {pp(points[idx]['var_vs_prev_cut_pp'])}."
+        bullets.append(f"Against the previous cut: {pp(points[idx]['var_vs_prev_cut_pp'])}.")
     valid = [p["chg"] for p in points if p["chg"] is not None]
     if idx is not None and points[idx]["chg"] is not None and len(valid) >= 3:
         if points[idx]["chg"] == max(valid):
-            text += " It is the best reading of the available cuts."
+            bullets.append(f"It is the best reading of the {len(valid)} cuts available.")
         elif points[idx]["chg"] == min(valid):
-            text += " It is the worst reading of the available cuts."
-    out.append({"kind": "position", "title": "Overall position", "text": text})
+            bullets.append(f"It is the worst reading of the {len(valid)} cuts available.")
+    out.append({"kind": "position", "title": "Overall position", "text": text, "points": bullets})
     below, above = _highlight(rows, -1), _highlight(rows, +1)
-    out.append({"kind": "below", "title": "Below target", "text": _names(below) + "." if below else "No highlighted row is below its target."})
-    out.append({"kind": "above", "title": "Above target", "text": _names(above) + "." if above else "No highlighted row is above its target."})
+    out.append({"kind": "below", "title": "Below target",
+                "text": "" if below else "No highlighted row is below its target.", "points": _names(below)})
+    out.append({"kind": "above", "title": "Above target",
+                "text": "" if above else "No highlighted row is above its target.", "points": _names(above)})
     return out
 
 
@@ -173,7 +186,8 @@ def _siblings(load: StoredLoad, period: str, country: str | None, org: dict[str,
         return None
     parent_label = _label(country, parent, level)
     total = _total(sub, goals, period, _scope(country, parent, level), f"Total {parent_label}")
-    rows = _table(sub, goals, period, deepest, total["fte"] or 0.0, official=deepest == "l3" and not country and not parent and not level)
+    rows = _table(sub, goals, period, deepest, total["fte"] or 0.0,
+                  official=deepest == "l3" and not country and not parent and not level, keep=org[deepest])
     title = f"Org Unit {deepest.upper()} of {_path(parent)}" if parent else "Org Unit L3 (services)"
     return {"kind": deepest, "title": title, "rows": rows, "total": total, "leaf": True, "selected": org[deepest], "below": below}
 
@@ -184,7 +198,9 @@ def options(load: StoredLoad, org: dict[str, str] | None = None) -> dict[str, li
     offers nothing, except L4, which can be chosen on its own."""
     org = org or {}
     hidden = views.hidden_units()
+    # un nodo sin nadie y sin horas en NINGUN periodo no se ofrece: elegirlo solo lleva a una pantalla en blanco (ADR-0053)
     f = load.fact
+    f = f[f[["fte", "std_hrs", "chg_hrs"]].fillna(0).ne(0).any(axis=1)]
     visible = f[f["l3"].notna() & ~f["l3"].isin(hidden)]
 
     def names(frame: pd.DataFrame, col: str) -> list[str]:
@@ -231,7 +247,9 @@ def report(load: StoredLoad, loads: list[StoredLoad], period: str, country: str 
     scope, label = _scope(country, org, level), _label(country, org, level)
     goals = load.goals
 
-    headline = {p: _total(sub, goals, p, scope, f"Total {label}") for p in views.PERIODS}  # «Total Iberia» like every table's total row
+    # «Total Iberia» like every table's total row. The two periods of the source are always there (the page shows both
+    # as headline tiles) plus, when the year to date is what is being read, its own (ADR-0052).
+    headline = {p: _total(sub, goals, p, scope, f"Total {label}") for p in dict.fromkeys([*views.PERIODS, period])}
     head = headline[period]
     node_fte = head["fte"] or 0.0
     if not org:
@@ -260,6 +278,7 @@ def report(load: StoredLoad, loads: list[StoredLoad], period: str, country: str 
         "filters": {"country": country, "l3": l3, "l4": l4, "l5": l5, "l6": l6, "level": level, "options": opts},
         "label": label,
         "headline": headline,
+        "head": head,  # the period being read, so no screen has to pick it out of `headline` itself
         "main": main,
         "levels": {"title": "Level group", "rows": levels, "total": levels_total},
         "countries": {"title": "Country", "rows": countries, "total": country_total},
@@ -424,7 +443,8 @@ def _hours_rows(d: pd.DataFrame, key: str, col: str, total_cat: float, *, fill: 
          "weight": float(r["h"]) / float(r["std"]) if r["std"] > 0 else None}
         for k, r in g.iterrows() if str(k) not in skip
     ]
-    return views.sort_rows(rows, key, key="hours")  # un escalafon va por senioridad, lo demas por volumen (ADR-0045)
+    # un escalafon va por senioridad, lo demas por volumen (ADR-0045)
+    return views.sort_rows(views.drop_empty(rows), key, key="hours")
 
 
 def hours(load: StoredLoad, loads: list[StoredLoad], period: str, cat: str, country: str | None = None, l3: str | None = None,

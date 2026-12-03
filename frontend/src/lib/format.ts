@@ -73,8 +73,8 @@ export function shortDate(iso: string): string {
   return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" }).format(d).replace(/\./g, "");
 }
 
-export const PERIOD_LABEL = { PTD: "Period to date (PTD)", QTD: "Quarter to date (QTD)" } as const;
-export const PERIOD_SHORT = { PTD: "PTD", QTD: "QTD" } as const;
+export const PERIOD_LABEL = { PTD: "Period to date (PTD)", QTD: "Quarter to date (QTD)", YTD: "Year to date (YTD)" } as const;
+export const PERIOD_SHORT = { PTD: "PTD", QTD: "QTD", YTD: "YTD" } as const;
 
 export const GOAL_SOURCE_LABEL: Record<GoalSource, string> = {
   official: "official",

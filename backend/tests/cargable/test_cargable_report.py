@@ -131,8 +131,21 @@ def views_pct(x):
     return pct(x)
 
 
+def said(summary):
+    """Everything a conclusion says: its lead sentence and its points (ADR-0053: one row per point, not a run-on line)."""
+    return " ".join(" ".join([s["text"], *s["points"]]) for s in summary)
+
+
+def test_the_conclusions_are_points_and_not_one_run_on_line(syn):
+    r = run(syn)
+    position, below = r["summary"][0], r["summary"][1]
+    assert "Monetized impact" not in position["text"]  # the money is its own point, not glued to the position
+    assert any(p.startswith("Monetized impact:") for p in position["points"])
+    assert all(";" not in p for p in below["points"])  # one highlighted row per point
+
+
 def test_small_rows_are_not_headlines(syn):
-    text = " ".join(s["text"] for s in run(syn, l3="A")["summary"])
+    text = said(run(syn, l3="A")["summary"])
     assert "X (17 FTE)" in text or "Ninguna fila" in text
     assert "Y (" not in text  # 2 FTE: in the table, not in the headlines
 
@@ -159,7 +172,9 @@ def test_report_endpoint_filters_and_errors(syn_repo):
         assert c.get("/api/cargable/report").status_code == 200  # all defaults
         assert c.get("/api/cargable/report", params={"l3": "Nope"}).status_code == 404
         assert c.get("/api/cargable/report", params={"country": "Narnia"}).status_code == 404
-        assert c.get("/api/cargable/report", params={"period": "YTD"}).status_code == 422  # YTD does not exist in the source
+        assert c.get("/api/cargable/report", params={"period": "MTD"}).status_code == 422  # a period that is nowhere
+        ytd = c.get("/api/cargable/report", params={"period": "YTD"})  # chained here, and it says so (ADR-0052)
+        assert ytd.status_code == 200 and ytd.json()["period_basis"]["chained_from"]
         assert c.get("/api/cargable/report", params={"as_of": "2001-01-01"}).status_code == 404
 
 

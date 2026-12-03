@@ -22,7 +22,10 @@ from app.cargable.paths import CONFIG_DIR
 from app.cargable.repo import StoredLoad
 
 HIDDEN_UNITS_PATH = CONFIG_DIR / "hidden_units.yaml"
-PERIODS = ("PTD", "QTD")
+PERIODS = ("PTD", "QTD")  # los DOS bloques que trae el extracto
+# Lo que una pantalla puede pedir: los dos del extracto y el ejercicio, que no viene en el fichero y se encadena a
+# partir de los cortes guardados (``ytd.chain``, ADR-0052). Las alertas y la calidad siguen leyendo solo PERIODS.
+VIEW_PERIODS = (*PERIODS, "YTD")
 DIRECT = "(direct)"  # people attached to the node itself, so a node always equals the sum of its children
 NO_DATA = "(no data)"  # leaves where a fine field (country, job family...) is empty
 DIMENSIONS = {"country": "Country", "mgmt_level": "Management Level", "job_family": "Job Family Group",
@@ -32,6 +35,23 @@ SEP = " > "
 
 class UnknownNode(LookupError):
     pass
+
+
+# Lo que hace que una fila tenga algo que leer: gente, horas disponibles o horas cargadas. En las tablas de horas la
+# columna se llama distinta, asi que se miran todas y basta con que una traiga numero.
+_NOT_EMPTY = ("fte", "std_hrs", "chg_hrs", "hours")
+
+
+def drop_empty(rows: list[dict[str, Any]], keep: str | None = None) -> list[dict[str, Any]]:
+    """Quita las filas que no tienen a NADIE ni nada que ensenar: 0 FTE, ninguna hora disponible y ninguna cargada (ADR-0053).
+
+    Un corte arrastra unidades que existen en el arbol pero que ese mes no tienen gente -una L4 recien creada, un pais
+    sin nadie de ese nivel-: salian con un guion en todas las columnas y sin objetivo con el que compararlas, ocupando
+    sitio sin decir nada. No cambia ninguna cifra, porque lo que se quita suma cero y los totales siguen cuadrando.
+    Una fila CON gente pero sin objetivo se queda: ahi si hay algo que mirar. Y ``keep`` nombra la fila que NUNCA se
+    quita -la que esta seleccionada-: si eliges un nodo vacio, la pantalla tiene que ensenartelo vacio, no en blanco.
+    """
+    return [r for r in rows if r["label"] == keep or any(r.get(k) for k in _NOT_EMPTY)]
 
 
 def sort_rows(rows: list[dict[str, Any]], dim: str | None = None, key: str = "fte") -> list[dict[str, Any]]:
@@ -98,8 +118,8 @@ def clean(obj: Any) -> Any:
 
 
 def _check_period(period: str) -> str:
-    if period not in PERIODS:
-        raise ValueError(f"period must be one of {PERIODS}")
+    if period not in VIEW_PERIODS:
+        raise ValueError(f"period must be one of {VIEW_PERIODS}")
     return period
 
 
@@ -169,7 +189,7 @@ def _grouped(load: StoredLoad, period: str, by: list[str]) -> list[dict[str, Any
             continue
         label = SEP.join(str(r[k]) for k in by)
         rows.append(_row(label, r, total_fte, **{k: r[k] for k in by}))
-    return sort_rows(rows, by[0] if len(by) == 1 else None)
+    return sort_rows(drop_empty(rows), by[0] if len(by) == 1 else None)
 
 
 def by_service(load: StoredLoad, period: str) -> dict[str, Any]:
@@ -235,9 +255,9 @@ def tree(load: StoredLoad, period: str, path: str | None = None) -> dict[str, An
         r = _scoped(g, load.goals, period, scope)
         has_children = bool((g["node_path"].str.startswith(child_path + SEP)).any()) if label != DIRECT else False
         rows.append(_row(label, r, node_fte, path=child_path, has_children=has_children, direct=label == DIRECT))
-    rows.sort(key=lambda x: -(x["fte"] or 0))
+    # el arbol ensena las mismas filas que las tablas: una subunidad sin nadie y sin horas no es un hijo que mirar (ADR-0053)
     return clean({**_meta(load, period), "path": prefix, "node": _row(prefix or "Total Iberia", node, node_fte),
-                  "children": rows})
+                  "children": sort_rows(drop_empty(rows))})
 
 
 def by_dimension(load: StoredLoad, period: str, dim: str, path: str | None = None) -> dict[str, Any]:
@@ -255,7 +275,7 @@ def by_dimension(load: StoredLoad, period: str, dim: str, path: str | None = Non
     agg = with_effective_goal(aggregate(sub, period, [dim]), load.goals, period, [dim])
     node_fte = float(node["fte"])
     rows = [_row(str(r[dim]), r, node_fte, **{dim: r[dim]}) for _, r in agg.iterrows()]
-    rows = sort_rows(rows, dim)
+    rows = sort_rows(drop_empty(rows), dim)
     return clean({**_meta(load, period), "dimension": dim, "dimension_label": DIMENSIONS[dim], "path": prefix,
                   "node": _row(prefix or "Total Iberia", node, node_fte), "rows": rows})
 

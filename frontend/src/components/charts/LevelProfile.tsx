@@ -2,13 +2,6 @@ import Link from "next/link";
 import { fte, pct, pp } from "@/lib/format";
 import type { Row } from "@/lib/types";
 
-/** Management Level Groups from the most senior down: the order the profile is read in (the table below sorts by FTE). */
-export const LEVEL_GROUP_ORDER = ["Accenture Leadership", "Senior Managing Director", "Managing Director", "Senior Manager", "Manager", "Consultant", "Analyst", "Associate"];
-const rank = (label: string) => {
-  const i = LEVEL_GROUP_ORDER.indexOf(label);
-  return i < 0 ? LEVEL_GROUP_ORDER.length : i;
-};
-
 /**
  * Chargeability by Management Level Group at a glance: per level its chargeability next to the name, how the FTE are distributed
  * (bar = share of the biggest level) and how far it is from its target in pp (bars share one scale, red to the left, green to the
@@ -18,9 +11,9 @@ const rank = (label: string) => {
  * it opens, never be a picture you click on in vain (ADR-0055).
  */
 export function LevelProfile({ rows, hrefFor, linkTitle = (label) => `Open ${label}` }: { rows: Row[]; hrefFor?: (label: string) => string | null; linkTitle?: (label: string) => string }) {
-  const items = rows
-    .filter((r) => !r.label.startsWith("(") && !r.label.startsWith("Total ") && (r.fte ?? 0) > 0)
-    .sort((a, b) => rank(a.label) - rank(b.label) || a.label.localeCompare(b.label));
+  // el escalafon llega del servidor por senioridad (`views.sort_rows`, ADR-0045) y aqui no se reordena: una tabla de
+  // niveles escrita en el cliente es una clasificacion inventada que acaba discrepando de la del dato
+  const items = rows.filter((r) => !r.label.startsWith("(") && !r.label.startsWith("Total ") && (r.fte ?? 0) > 0);
   if (items.length === 0) return null;
   const maxFte = Math.max(...items.map((r) => r.fte));
   const devs = items.map((r) => (r.var_pp === null ? 0 : Math.abs(r.var_pp)));

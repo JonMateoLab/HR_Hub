@@ -74,7 +74,6 @@ export function shortDate(iso: string): string {
 }
 
 export const PERIOD_LABEL = { PTD: "Period to date (PTD)", QTD: "Quarter to date (QTD)", YTD: "Year to date (YTD)" } as const;
-export const PERIOD_SHORT = { PTD: "PTD", QTD: "QTD", YTD: "YTD" } as const;
 
 export const GOAL_SOURCE_LABEL: Record<GoalSource, string> = {
   official: "official",
@@ -90,12 +89,6 @@ export const GOAL_SOURCE_HELP: Record<GoalSource, string> = {
 };
 
 export const SEVERITY_LABEL: Record<Severity, string> = { ALERTA: "ALERT", REVISAR: "REVIEW", INFO: "INFO" };
-
-/** English list with "and": ["a","b","c"] -> "a, b and c" */
-export function listEn(items: string[]): string {
-  if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
 
 /** Label of a non-chargeable category, as the report calls it. */
 export const CATEGORY_LABEL: Record<string, string> = {

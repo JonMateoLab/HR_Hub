@@ -157,4 +157,4 @@ metrics:
     additive: false
     formula: "category hours / available hours (one of BD, MD&I, M&O, S&U, PD&R)"
     engine: "pct_<category>"
-    definition: "Each non-chargeable category as a share of the available hours, with absence outside that base. The bar uses a magnified scale (the full bar is 20 % of the hours)."
+    definition: "Each non-chargeable category as a share of the available hours, with absence outside that base. The bar is fitted to the selection: the whole bar is its own non-chargeable total, and the note under it says what that is worth in available hours."

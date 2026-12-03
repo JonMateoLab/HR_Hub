@@ -135,7 +135,7 @@ export function AnalysisPage() {
         return (
           <>
             <PageHeader
-              title="Analysis"
+              title={`${d.label} analysis`}
               subtitle={`${PERIOD_LABEL[d.period]}. What a single photo does not say: whether the problem is chronic, whether the improvement is real or a matter of composition, what a healthy aggregate hides, and whom to review first.`}
             />
             <PeriodNote basis={d.period_basis} />

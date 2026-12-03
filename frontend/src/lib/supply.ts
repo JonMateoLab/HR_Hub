@@ -1,8 +1,7 @@
 /** Types of the Supply & Demand API (``/api/supply/*``) and the filters kept in the URL. */
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { useUrlFilters } from "./urlfilters";
 
 export interface SupplyRow {
   label: string;
@@ -101,32 +100,14 @@ export const SD_FILTER_KEYS = ["month", "unit", "country", "level"] as const;
 export type SdFilterKey = (typeof SD_FILTER_KEYS)[number];
 
 export function useSdFilters() {
-  const search = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const values = {
-    month: search.get("month"),
-    unit: search.get("unit"),
-    country: search.get("country"),
-    level: search.get("level"),
-  };
-  const set = useCallback(
-    (changes: Partial<Record<SdFilterKey, string | null>>) => {
-      const p = new URLSearchParams(search.toString());
-      for (const [k, v] of Object.entries(changes)) {
-        if (v) p.set(k, v);
-        else p.delete(k);
-      }
-      const q = p.toString();
-      router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
-    },
-    [router, pathname, search],
-  );
+  const { values, set, clear } = useUrlFilters(SD_FILTER_KEYS);
   return {
     values,
     /** What the API takes. */
     query: { month: values.month, l3: values.unit, country: values.country, level: values.level },
-    anyCut: !!(values.unit || values.country || values.level),
+    /** El mes no es un recorte de la poblacion: es que fichero se mira, asi que no cuenta como filtro puesto. */
+    any: !!(values.unit || values.country || values.level),
     set,
+    clear,
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { isNotANode, isTotal } from "./rows";
+import { applyFilters, nested, useUrlFilters, type Cascade } from "./urlfilters";
 
 /** The filters of the Chargeability sheets. They live in the URL, so every sheet reads the same selection and every link keeps it. */
 export const ORG = ["l3", "l4", "l5", "l6"] as const;
@@ -22,42 +22,22 @@ export interface Filters {
   l6: string | null;
 }
 
-/** The levels below an Org Unit filter: choosing one clears them (their options depend on it). */
-export const deeperThan = (key: OrgKey) => ORG.slice(ORG.indexOf(key) + 1);
+const deeper = nested<FilterKey>(ORG);
 /** What a filter DRAGS with it when it changes: an Org Unit takes the ones below it, and the level group takes the
  *  career level, whose options only exist inside a group. One rule, so the left column, a row click and the chips of
  *  the selection bar can never disagree about what a change clears. */
-export const clearedBy = (key: FilterKey): readonly string[] =>
-  key === "level" ? ["mgmt_level"] : ORG.includes(key as OrgKey) ? deeperThan(key as OrgKey) : [];
-/** What to pass to `cut.update` to remove every filter. */
-export const NO_FILTERS: Record<FilterKey, null> = { country: null, level: null, mgmt_level: null, l3: null, l4: null, l5: null, l6: null };
-
-export function readFilters(search: { get: (k: string) => string | null }): Filters {
-  return {
-    country: search.get("country"),
-    level: search.get("level"),
-    mgmt_level: search.get("mgmt_level"),
-    l3: search.get("l3"),
-    l4: search.get("l4"),
-    l5: search.get("l5"),
-    l6: search.get("l6"),
-  };
-}
+export const clearedBy: Cascade<FilterKey> = (key) => (key === "level" ? ["mgmt_level"] : deeper(key));
 
 /** The selection of the URL, as values and as the query the API takes. */
-export function useFilters(): { values: Filters; query: Filters; any: boolean } {
-  const search = useSearchParams();
-  const values = readFilters(search);
-  return { values, query: values, any: FILTER_KEYS.some((k) => values[k]) };
+export function useFilters(): { values: Filters; query: Filters; any: boolean; set: (changes: Partial<Filters>) => void; clear: () => void } {
+  const { values, any, set, clear } = useUrlFilters(FILTER_KEYS, clearedBy);
+  return { values, query: values, any, set, clear };
 }
 
 /** URL of `pathname` with one filter changed. Org filters clear the ones below them unless `keepDeeper` (a service chosen from an
  *  L4 that was picked on its own keeps that L4). Period, cut and the other filters stay. */
 export function filterHref(pathname: string, search: URLSearchParams | { toString: () => string }, key: FilterKey, value: string | null, keepDeeper = false): string {
-  const p = new URLSearchParams(search.toString());
-  if (value) p.set(key, value);
-  else p.delete(key);
-  if (!keepDeeper) for (const k of clearedBy(key)) p.delete(k);
+  const p = applyFilters(new URLSearchParams(search.toString()), { [key]: value } as Partial<Filters>, keepDeeper ? undefined : clearedBy);
   return `${pathname}?${p.toString()}`;
 }
 

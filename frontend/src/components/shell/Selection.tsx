@@ -1,8 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCut } from "@/lib/cut";
-import { clearedBy, FILTER_KEYS, NO_FILTERS, useFilters, type FilterKey } from "@/lib/filters";
+import { FILTER_KEYS, useFilters, type FilterKey } from "@/lib/filters";
 
 /** What each filter is called when it is said out loud, at the top of the sheet. */
 export const FILTER_LABEL: Record<FilterKey, string> = {
@@ -27,12 +26,11 @@ const INACTIVE = ["/chargeability/ask"];
  * reading when there is no filter at all («Total Iberia»).
  */
 export function SelectionBar() {
-  const cut = useCut();
   const pathname = usePathname();
-  const { values, any } = useFilters();
+  const { values, any, set, clear } = useFilters();
   if (INACTIVE.some((p) => pathname.startsWith(p))) return null;
   // taking one off takes with it what only exists inside it (the Org Units below, the career level of a group)
-  const remove = (key: FilterKey) => cut.update({ [key]: null, ...Object.fromEntries(clearedBy(key).map((k) => [k, null])) });
+  const remove = (key: FilterKey) => set({ [key]: null });
   return (
     <nav aria-label="Current selection" data-testid="selection-bar" className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
       <span className="eyebrow">You are looking at</span>
@@ -53,7 +51,7 @@ export function SelectionBar() {
               </span>
             </button>
           ))}
-          <button type="button" onClick={() => cut.update({ ...NO_FILTERS })} className="text-caption text-muted underline-offset-4 hover:text-ink hover:underline">
+          <button type="button" onClick={clear} className="text-caption text-muted underline-offset-4 hover:text-ink hover:underline">
             Clear all
           </button>
         </>

@@ -1,8 +1,7 @@
 /** Types of the Talent Acquisition API (``/api/talent/*``) and the filters kept in the URL. */
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { nested, useUrlFilters } from "./urlfilters";
 
 export interface PosRow {
   label: string;
@@ -150,35 +149,18 @@ export interface TaOptions {
 export const TA_FILTER_KEYS = ["l1", "l2", "unit", "country", "level"] as const;
 export type TaFilterKey = (typeof TA_FILTER_KEYS)[number];
 
+/** Org Unit L1 > L2 > L3: cada uno se eligio dentro del de arriba, asi que cambiar el de arriba lo suelta. */
+const TA_CASCADE = nested<TaFilterKey>(["l1", "l2", "unit"]);
+
 export function useTaFilters() {
-  const search = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const values = {
-    l1: search.get("l1"),
-    l2: search.get("l2"),
-    unit: search.get("unit"),
-    country: search.get("country"),
-    level: search.get("level"),
-  };
-  const set = useCallback(
-    (changes: Partial<Record<TaFilterKey, string | null>>) => {
-      const p = new URLSearchParams(search.toString());
-      for (const [k, v] of Object.entries(changes)) {
-        if (v) p.set(k, v);
-        else p.delete(k);
-      }
-      const q = p.toString();
-      router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
-    },
-    [router, pathname, search],
-  );
+  const { values, any, set, clear } = useUrlFilters(TA_FILTER_KEYS, TA_CASCADE);
   return {
     values,
     /** What the API takes. */
     query: { l1: values.l1, l2: values.l2, l3: values.unit, country: values.country, level: values.level },
-    anyCut: !!(values.l1 || values.l2 || values.unit || values.country || values.level),
+    any,
     set,
+    clear,
   };
 }
 

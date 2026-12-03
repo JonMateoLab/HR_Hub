@@ -2,9 +2,10 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useCut } from "@/lib/cut";
-import { clearedBy, NO_FILTERS, useFilters, type FilterKey } from "@/lib/filters";
+import { ASK_NOTE, FilterPanel } from "@/components/shell/FilterPanel";
 import { FilterSelect } from "@/components/ui/FilterSelect";
+import { useCut } from "@/lib/cut";
+import { useFilters, type FilterKey } from "@/lib/filters";
 import { useApi } from "@/lib/use-api";
 
 interface Options {
@@ -28,21 +29,19 @@ const INACTIVE = ["/chargeability/ask"];
 export function ChargeabilityFilters() {
   const cut = useCut();
   const pathname = usePathname();
-  const { values, any } = useFilters();
+  const { values, any, set, clear } = useFilters();
   // el career level se ofrece DENTRO del grupo elegido: con «Manager» puesto, el unico CL que queda es el 7
   const state = useApi<Options>("/api/cargable/filter-options", { as_of: cut.asOf, l3: values.l3, l4: values.l4, l5: values.l5, level: values.level });
-  // keep the last list while a new one loads, so a select never blanks under the user's hand
+  // la ultima lista se queda mientras carga la siguiente, para que un select no se vacie bajo la mano
   const [kept, setKept] = useState<Options>(NO_OPTIONS);
   useEffect(() => {
     if (state.data) setKept(state.data);
   }, [state.data]);
-  const inactive = INACTIVE.some((p) => pathname.startsWith(p));
-  const change = (key: FilterKey, v: string | null) =>
-    cut.update({ [key]: v, ...Object.fromEntries(clearedBy(key).map((k) => [k, null])) });
-  const off = inactive;
+  const off = INACTIVE.some((p) => pathname.startsWith(p));
+  // cambiar un filtro suelta lo que solo existia dentro de el: lo decide `clearedBy`, no esta llamada
+  const change = (key: FilterKey, v: string | null) => set({ [key]: v });
   return (
-    <div role="group" aria-label="Filters" className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-      <p className="eyebrow col-span-full">Filters</p>
+    <FilterPanel onClear={any && !off ? clear : null} note={off ? ASK_NOTE : null}>
       <FilterSelect label="Country" allLabel="All countries" value={values.country} options={kept.countries} off={off} onChange={(v) => change("country", v)} />
       <FilterSelect label="Org Unit L3" allLabel="All services" value={values.l3} options={kept.l3} off={off} onChange={(v) => change("l3", v)} />
       <FilterSelect label="Org Unit L4" allLabel="All Org Unit L4" value={values.l4} options={kept.l4} off={off} onChange={(v) => change("l4", v)} />
@@ -57,20 +56,6 @@ export function ChargeabilityFilters() {
         off={off}
         onChange={(v) => change("mgmt_level", v)}
       />
-      {any && !off ? (
-        <button
-          type="button"
-          onClick={() => cut.update({ ...NO_FILTERS })}
-          className="col-span-full inline-flex h-9 items-center justify-center rounded-md border border-border bg-surface px-3 text-body font-medium text-ink hover:bg-sunken"
-        >
-          Clear filters
-        </button>
-      ) : null}
-      {off ? (
-        <p role="note" className="col-span-full text-caption text-muted">
-          Ask answers each question on its own, so these filters do not apply here. They are kept for the other sheets.
-        </p>
-      ) : null}
-    </div>
+    </FilterPanel>
   );
 }

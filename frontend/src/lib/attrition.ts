@@ -1,8 +1,7 @@
 /** Types of the Attrition API (``/api/attrition/*``) and the filters kept in the URL. */
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { nested, useUrlFilters } from "./urlfilters";
 
 export interface Window {
   /** Number of people who left. */
@@ -77,33 +76,17 @@ export const AT_ORG_KEYS = ["org2", "org3", "org4", "org5"] as const;
 export const AT_FILTER_KEYS = ["country", ...AT_ORG_KEYS, "level"] as const;
 export type AtFilterKey = (typeof AT_FILTER_KEYS)[number];
 
+/** changing an Org Unit level clears the ones below it, which were chosen inside it */
+const AT_CASCADE = nested<AtFilterKey>(AT_ORG_KEYS);
+
 export function useAtFilters() {
-  const search = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const values = Object.fromEntries(AT_FILTER_KEYS.map((k) => [k, search.get(k)])) as unknown as AtFilterValues;
-  const set = useCallback(
-    (changes: Partial<Record<AtFilterKey, string | null>>) => {
-      const p = new URLSearchParams(search.toString());
-      for (const [k, v] of Object.entries(changes)) {
-        if (v) p.set(k, v);
-        else p.delete(k);
-      }
-      // changing an Org Unit level clears the ones below it, which were chosen inside it
-      for (const k of Object.keys(changes)) {
-        const i = (AT_ORG_KEYS as readonly string[]).indexOf(k);
-        if (i >= 0) for (const lower of AT_ORG_KEYS.slice(i + 1)) if (!(lower in changes)) p.delete(lower);
-      }
-      const q = p.toString();
-      router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false });
-    },
-    [router, pathname, search],
-  );
+  const { values, any, set, clear } = useUrlFilters(AT_FILTER_KEYS, AT_CASCADE);
   return {
-    values,
+    values: values as AtFilterValues,
     /** What the API takes. */
     query: { ...values } as Record<string, string | null>,
-    anyCut: AT_FILTER_KEYS.some((k) => !!values[k]),
+    any,
     set,
+    clear,
   };
 }

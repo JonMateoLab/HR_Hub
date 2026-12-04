@@ -206,6 +206,54 @@ ya muestra (`MethodologyPage` pinta `rules.rules`, que no se ha tocado). Añadir
 producto, y la sesión principal está congelando el portal en estos momentos: se deja para la etapa 1, con la
 fecha `reviewed` movida entonces.
 
+---
+
+**Etapa 1 — hecha (4/12/2026).** El ejecutor determinista está construido y se mueve con planes escritos a mano.
+**Sigue sin haber ni un modelo, ni una llamada de red, ni un dato real.**
+
+| Qué | Dónde |
+|---|---|
+| El esquema del plan | `app/hub_agent/plan.py`: pydantic `extra="forbid"`, `frozen=True`. Un plan **no tiene dónde poner un número**: intención, pasos (área, métricas, desglose, filtros, periodo, `ref`) y cruce, todo identificadores del catálogo |
+| El modelo de Hecho | `app/hub_agent/facts.py`: valor, unidad, área, métrica, fila, petición, parámetros y corte. `display` se deriva de la **unidad que declara el catálogo**, nunca del valor |
+| El ejecutor | `app/hub_agent/execute.py`: elige la consulta desde `api`, construye los parámetros desde los filtros declarados, llama y lee el campo. No suma, no promedia, no convierte y no busca una segunda ruta si la declarada falla |
+| Fuentes, corte y límites | `app/hub_agent/sources.py`: cada línea de «límites» está porque **algo de este turno** la puso (una negativa del motor, una cifra marcada como reparto, una fila bajo la base mínima, el aviso de un cruce) |
+| El sobre | `app/hub_agent/answer.py`: el sobre que ya pinta el portal, más los hechos y el bloque. Y `fill()`, la sustitución de huecos: **una prosa con un dígito no se publica** |
+| Puerta | `tests/hub_agent/test_execute.py`: **26 planes a mano**, y para cada uno la petición de la pantalla escrita A MANO en el test. Las dos rutas son independientes a propósito. `test_plan.py` cubre las negativas. 79 pruebas en verde |
+
+**Dos cosas que encontró la puerta de la etapa 1, las dos de fondo:**
+
+1. **Ninguna consulta de Chargeability aceptaba filtros.** La etapa 0 había enlazado las métricas de cabecera a
+   `/api/cargable/summary`, que solo toma periodo. Con eso el agente no podía responder «¿cómo va España?» en
+   absoluto: tendría que haber pedido el total y recortarlo él, que es exactamente lo que no debe hacer. Las
+   métricas de cabecera pasan a `/api/cargable/report`, **que es lo que llama la pantalla Summary**, y el caso
+   `cg-state` del test las contrasta contra `summary` para comprobar que sin filtros siguen coincidiendo.
+2. **`forbidden` no es una lista de parejas de áreas prohibidas, y tratarlo así se contradecía con sus propias
+   palabras.** Cada negativa termina ofreciendo «te doy las dos cifras por separado», y con la prohibición por
+   pareja **cinco de las seis parejas del cruce declarado `by-country` quedaban inservibles**. Ahora cada negativa
+   nombra las **métricas** de las dos caras del cálculo que no vale: la plantilla de HC Plan junto a la de
+   Attrition es una lectura legítima; **las dos tasas de rotación** siguen siendo la pregunta que se rechaza.
+
+**Decisiones nuevas de esta etapa:**
+
+- **D-11. Un filtro lleva UN valor por dimensión, no una lista** (el §3.2 del diseño decía lista). Toda consulta
+  declarada admite un valor por parámetro, así que una lista serían varias peticiones disfrazadas de una lectura.
+  Varios valores son varios pasos.
+- **D-12. Un desglose lee OTRA consulta, y el ejecutor comprueba en vez de suponer.** `by_dimension` devuelve los
+  mismos campos de fila que `report`, pero el catálogo no lo promete: el campo se busca en la primera fila y una
+  métrica que no está se rechaza **por su nombre**, nunca vuelve vacía.
+- **D-13. Un parámetro obligatorio que nadie ha rellenado es un error de plan, no un valor por defecto.** La única
+  excepción está declarada, no inventada: el corte se lee con el `example` que escribe el propio contrato, porque
+  qué periodo pidas no cambia qué corte contesta.
+
+**Límite conocido, dicho y no tapado:** Attrition y Talent Acquisition **no declaran ninguna consulta desglosada**
+(sus tablas viven dentro de la respuesta principal, en otro sitio del objeto). Un plan que pida «attrition por
+país» se rechaza con su razón —«ninguna petición de esa área lo devuelve, y yo no agrupo cifras»— en vez de
+devolver nada. Declararlas es trabajo de la etapa 2.
+
+**Sigue pendiente, igual que en la etapa 0:** `frontend/src/lib/methodology.ts` no se ha tocado. El portal sigue
+congelándose en la sesión principal y nada de esta etapa cambia una cifra ni una pantalla.
+
+
 ## Up
 
 [[00-decisions-MOC]]

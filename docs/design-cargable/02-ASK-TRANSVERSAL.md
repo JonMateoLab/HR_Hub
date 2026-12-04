@@ -472,13 +472,20 @@ y el fichero de cruces escritos y validados al arrancar; el catálogo entero ser
 verde sin modelo, sin red y sin datos reales. El detalle, y las dos cosas que la prueba puerta encontró y el
 diseño no había visto, están en el ADR-0059 («Estado de ejecución»).
 
-### Etapa 1 — El ejecutor determinista, todavía sin modelo
+### Etapa 1 — El ejecutor determinista, todavía sin modelo — ✅ HECHA (4/12/2026)
 
 El esquema del plan, el ejecutor, el modelo de Hecho, el bloque de fuentes/corte/límites y el sobre de
 respuesta. Se mueve con planes escritos a mano.
 
 **Ya funciona cuando:** unos 20 planes escritos a mano producen respuestas cuya **cada cifra coincide con la
 de la pantalla correspondiente**, y el bloque de corte muestra las fechas correctas de cada área. Cero modelos.
+
+**Resultado:** `backend/app/hub_agent/` (plan, hechos, ejecutor, fuentes, sobre) y **26 planes a mano** que
+contrastan cada cifra contra la petición que hace la pantalla, escrita a mano en el propio test para que las dos
+rutas sean independientes. 79 pruebas en verde, sin modelo, sin red y sin datos reales. La puerta encontró dos
+cosas de fondo: **ninguna consulta de Chargeability aceptaba filtros** (las métricas de cabecera pasan a
+`/api/cargable/report`, que es lo que llama la pantalla) y **la tabla de cruces prohibidos no era una lista de
+parejas de áreas** sino de preguntas, que es muy distinto. El detalle está en el ADR-0059 («Estado de ejecución»).
 
 ### Etapa 2 — Primera versión de prueba: datos sintéticos + proveedor simulado
 

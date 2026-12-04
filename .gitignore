@@ -7,8 +7,9 @@ reports/*.json
 .venv/
 node_modules/
 .next/
-.next-snapshot/
+.next-*/
 frontend/out/
+frontend/public/snapshot/
 *.xlsx
 *.parquet
 *.sqlite

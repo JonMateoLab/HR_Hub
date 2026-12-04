@@ -11,7 +11,7 @@ version: 1
 area: chargeability
 metrics:
   - id: fte
-    api: {query: summary, field: fte}
+    api: {query: report, field: fte}
     label: FTE
     kind: sum
     unit: fte
@@ -19,7 +19,7 @@ metrics:
     engine: fte
     definition: "Full-time equivalents of the selection in the cut."
   - id: std_hrs
-    api: {query: summary, field: std_hrs}
+    api: {query: report, field: std_hrs}
     label: Available hours
     kind: sum
     unit: hours
@@ -27,7 +27,7 @@ metrics:
     engine: std_hrs
     definition: "Standard available hours (denominator of every chargeability and category share)."
   - id: chg_hrs
-    api: {query: summary, field: chg_hrs}
+    api: {query: report, field: chg_hrs}
     label: Chargeable hours
     kind: sum
     unit: hours
@@ -35,7 +35,7 @@ metrics:
     engine: chg_hrs
     definition: "Hours charged to clients."
   - id: chargeability
-    api: {query: summary, field: chg}
+    api: {query: report, field: chg}
     label: Chargeability
     kind: ratio
     unit: pct
@@ -63,7 +63,7 @@ metrics:
     engine: dynamic_goal
     definition: "An estimate on aggregates: the source's own weighting is unknown."
   - id: goal
-    api: {query: summary, field: goal}
+    api: {query: report, field: goal}
     label: Target
     kind: derived
     unit: pct
@@ -72,7 +72,7 @@ metrics:
     engine: goal
     definition: "Effective target; goal_source (official | dynamic | none) always travels with the number. The official target exists for Iberia and for each Org Unit L3; any other cut (country, level, deeper units) uses the dynamic goal and is marked «~»."
   - id: var_goal_pp
-    api: {query: summary, field: var_pp}
+    api: {query: report, field: var_pp}
     label: Gap to target
     kind: derived
     unit: pp
@@ -82,7 +82,7 @@ metrics:
     display_engine: var_goal_pp_display
     definition: "Percentage points against the effective target. The portal prints the difference of the two figures already rounded to 1 decimal (the official report's convention); alerts and thresholds use the exact value."
   - id: prev_chg
-    api: {query: summary, field: prev_chg}
+    api: {query: report, field: prev_chg}
     label: Previous chargeability
     kind: ratio
     unit: pct
@@ -90,7 +90,7 @@ metrics:
     engine: prev_chg
     definition: "The source's own value on service totals and the root; elsewhere an hours-weighted estimate (prev_is_estimate)."
   - id: var_prev_pp
-    api: {query: summary, field: var_prev_pp}
+    api: {query: report, field: var_prev_pp}
     label: Change vs previous cut
     kind: derived
     unit: pp
@@ -99,7 +99,7 @@ metrics:
     engine: var_prev_pp
     definition: "Percentage points against the previous period; an estimate wherever the previous value is."
   - id: deficit_hours
-    api: {query: summary, field: deficit_h}
+    api: {query: report, field: deficit_h}
     label: Deficit in hours
     kind: derived
     unit: hours
@@ -108,7 +108,7 @@ metrics:
     engine: deficit_h
     definition: "Hours missing (negative) or in excess (positive) against the target."
   - id: impact_pp
-    api: {query: by_service, field: impact_pp}
+    api: {query: report, field: impact_pp}
     label: Impact on Iberia
     kind: derived
     unit: pp
@@ -117,7 +117,7 @@ metrics:
     engine: impact_pp
     definition: "What this row costs the chargeability of the whole cut, in percentage points. The denominator is FIXED (every leaf of the cut, whatever the filters), so a filter narrows the numerator only and the rows add up to their total and the services add up to Iberia. It is not the gap of the row against its own target (var_goal_pp), which divides by the row's own hours and cannot be added up."
   - id: mon_var_kusd
-    api: {query: summary, field: mon_var_kusd}
+    api: {query: report, field: mon_var_kusd}
     label: Monetized variance
     kind: sum
     unit: kusd

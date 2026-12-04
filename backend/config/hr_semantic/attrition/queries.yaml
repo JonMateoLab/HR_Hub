@@ -23,6 +23,7 @@ queries:
     org4: {required: false, from: options}
     org5: {required: false, from: options}
     level: {required: false, from: options}
+  filters: {country: country, org2: org2, org3: org3, org4: org4, org5: org5, level: level}
   returns: {object: kpi}
   also:
     estimated: "kpi.estimated: con un nivel elegido, la plantilla media se reparte y la tasa queda marcada como estimación"

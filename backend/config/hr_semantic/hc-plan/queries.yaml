@@ -22,6 +22,7 @@ queries:
     l2: {required: false, from: options}
     l3: {required: false, from: options}
     mlg: {required: false, from: options}
+  filters: {country: country, l2: l2, l3: l3, level: mlg}
   returns: {rows: rows, under: cur}
   note: "Año fiscal completo por segmento (o por Org Unit L3 cuando se elige SPP/MU). Cada fila trae `cur` (el año en curso) y `prior` (el anterior): las métricas viven bajo `cur`. Total = la suma de los cinco segmentos, no todo el fichero; ACN Construct (Boslan) se muestra y NO suma."
 - id: evolution
@@ -29,12 +30,14 @@ queries:
   params:
     segment: {required: false, values: [Total, MU, ATC_ES, ATC_PT, GO_ES, GO_PT, BOSLAN]}
     l3: {required: false, from: options}
+  filters: {l3: l3}
   returns: {rows: points}
   note: "Periodo a periodo, con el año anterior al lado en `prior_points`. Es la única consulta que trae `net`."
 - id: dimension
   path: /api/hcplan/dimension
   params:
     by: {required: true, values: [level, country, unit], example: level}
+  by: {param: by, values: {level: level, country: country, l3: unit}}
   returns: {rows: rows, under: cur}
   note: "El MU abierto por level group, país u Org Unit L3. Las unidades ocultas no se listan pero cuentan en el total."
 - id: org_options

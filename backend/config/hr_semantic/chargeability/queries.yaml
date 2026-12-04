@@ -13,6 +13,22 @@ as_of:
   grain: fortnightly
   text: "Un corte por quincena (día 15 y fin de mes); la fecha es la del nombre del fichero y viaja en toda respuesta."
 queries:
+- id: report
+  path: /api/cargable/report
+  params:
+    period: {required: true, values: [PTD, QTD, YTD], example: PTD}
+    country: {required: false, from: options}
+    l3: {required: false, from: options}
+    l4: {required: false, from: options}
+    l5: {required: false, from: options}
+    l6: {required: false, from: options}
+    level: {required: false, from: options}
+    mgmt_level: {required: false, from: options}
+    as_of: {required: false, from: cut}
+  filters: {country: country, org_l3: l3, org_l4: l4, org_l5: l5, org_l6: l6, level: level, mgmt_level: mgmt_level}
+  returns: {object: head}
+  also: {tables: "main.rows (el nivel de Org Unit de debajo), levels.rows y countries.rows"}
+  note: "La hoja Summary: la MISMA selección que ve la pantalla, y la única consulta de Chargeability que acepta filtros. Sin ningún filtro su cabecera coincide exactamente con `summary`."
 - id: summary
   path: /api/cargable/summary
   params:
@@ -27,6 +43,7 @@ queries:
     period: {required: true, values: [PTD, QTD], example: PTD}
     as_of: {required: false, from: cut}
   returns: {rows: rows}
+  by: {values: {org_l3: ""}}
   note: "Una fila por Org Unit L3, más `total`. Las filas de servicio llevan objetivo oficial; nada por debajo de L3 lo lleva."
 - id: by_level
   path: /api/cargable/views/level
@@ -34,6 +51,7 @@ queries:
     period: {required: true, values: [PTD, QTD], example: PTD}
     as_of: {required: false, from: cut}
   returns: {rows: rows}
+  by: {values: {level: ""}}
   note: "Una fila por Management Level Group, en orden de senioridad. Objetivo dinámico («~»)."
 - id: by_dimension
   path: /api/cargable/views/dimension
@@ -43,13 +61,19 @@ queries:
     path: {required: false, from: node}
     as_of: {required: false, from: cut}
   returns: {rows: rows}
+  by: {param: dim, values: {country: country, mgmt_level: mgmt_level, job_family: job_family, industry: industry, org_l3: org}}
   note: "El desglose «por X». País, Management Level, Job Family Group e Industria vienen vacíos para parte de la población (dimensions.yaml: detail_only) y nunca llevan objetivo oficial."
 - id: hours
   path: /api/cargable/hours
   params:
     cat: {required: true, values: [BD, "MD&I", "M&O", "S&U", "PD&R", Absence], example: BD}
     period: {required: true, values: [PTD, QTD], example: PTD}
+    country: {required: false, from: options}
+    l3: {required: false, from: options}
+    level: {required: false, from: options}
+    mgmt_level: {required: false, from: options}
     as_of: {required: false, from: cut}
+  filters: {country: country, org_l3: l3, level: level, mgmt_level: mgmt_level}
   returns: {object: "."}
   note: "Las horas de UNA categoría no cargable. Absence queda fuera de la base de horas disponibles."
 - id: cuts

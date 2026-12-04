@@ -93,27 +93,34 @@ homonyms:
   rule: "No se suman ni se restan entre sí."
 
 # ---------------------------------------------------------------- lo que se rechaza, y con qué palabras
+# Cada entrada de `forbidden` describe una PREGUNTA, no una pareja de areas prohibida: sus propias
+# palabras dicen «te las doy por separado». `metrics` nombra las dos caras del cálculo que no vale, y el
+# agente solo se niega cuando el plan las compara; si solo las lee, las da y lo advierte (ADR-0059, etapa 1).
 forbidden:
 - id: vacancy-rate
   pairs: [[talent-acquisition, hc-plan], [talent-acquisition, attrition]]
+  metrics: {talent-acquisition: [open, open_reqs, total_positions], hc-plan: [beg, end, hc], attrition: [hc_begin, hc_end]}
   asks: "posiciones abiertas sobre plantilla, «tasa de vacantes»"
   why: ["Dos árboles de organización distintos", "Dos fechas distintas", "Una posición no es un FTE"]
   answer: "No puedo calcular una tasa de vacantes: las posiciones abiertas y la plantilla vienen de ficheros distintos, con árboles de organización y fechas distintas, y una posición no es un FTE. Puedo darte las dos cifras por separado."
 
 - id: two-attritions
   pairs: [[hc-plan, attrition]]
+  metrics: {hc-plan: [attr_rate, vol_rate, inv_rate], attrition: [total_rate_1m, total_rate_3m, total_rate_12m, voluntary_rate_1m, voluntary_rate_3m, voluntary_rate_12m, involuntary_rate_1m, involuntary_rate_3m, involuntary_rate_12m]}
   asks: "comparar la rotación de HC Plan con la de Attrition"
   why: ["Distinto origen", "Distinto denominador: media de FTE del periodo frente a plantilla activa media"]
   answer: "Esas dos tasas de rotación no son comparables: miden lo mismo con denominadores distintos y salen de ficheros distintos. Dime cuál quieres y te la doy con su definición."
 
 - id: hires-from-deficit
   pairs: [[chargeability, talent-acquisition], [chargeability, hc-plan]]
+  metrics: {chargeability: [deficit_hours, var_goal_pp, impact_pp], talent-acquisition: [open, filled, joiners], hc-plan: [org_j, tot_j]}
   asks: "convertir el déficit de horas cargables en contrataciones necesarias"
   why: ["No hay ningún vínculo en el dato entre horas cargables y demanda abierta", "El puente sería Supply & Demand, que está en pausa"]
   answer: "No puedo convertir horas de déficit en contrataciones: no hay ningún dato que una las horas cargables con la demanda abierta. El puente sería Supply & Demand, que está en construcción."
 
 - id: hires-vs-joiners
   pairs: [[talent-acquisition, hc-plan]]
+  metrics: {talent-acquisition: [joiners, filled, committed], hc-plan: [org_j, tot_j, inorg_j]}
   asks: "contrataciones de Talent frente a altas orgánicas de HC Plan"
   why: ["Poblaciones distintas", "Fechas distintas", "«Candidato que acepta» no es «alta en plantilla»"]
   answer: "No puedo cruzar esas dos: un candidato que acepta no es todavía un alta en plantilla, y las dos cifras son de fechas distintas. Te las doy por separado."

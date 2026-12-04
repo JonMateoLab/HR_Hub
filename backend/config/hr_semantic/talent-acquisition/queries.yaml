@@ -24,6 +24,7 @@ queries:
     country: {required: false, from: options}
     level: {required: false, from: options}
     skill: {required: false, from: options}
+  filters: {l1: l1, l2: l2, l3: l3, country: country, level: level, skill: skill}
   returns: {object: kpi}
   also:
     pipeline: "pipeline.kpi.<id>, el embudo de candidatos (las métricas cand_* viven ahí)"

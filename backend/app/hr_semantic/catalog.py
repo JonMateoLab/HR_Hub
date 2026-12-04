@@ -75,6 +75,23 @@ class Catalog:
         kind = "rows" if "rows" in r else "object"
         return (kind, r[kind], str(r.get("under") or ""))
 
+    def filters_of(self, qid: str) -> dict[str, str]:
+        """``{dimension id: query parameter}``: how this query is narrowed. Empty when it cannot be narrowed at all."""
+        return dict(self.queries[qid].get("filters") or {})
+
+    def breakdowns_of(self, qid: str) -> dict[str, tuple[str, str]]:
+        """``{dimension id: (parameter, value)}``: the breakdowns this query serves.
+
+        A query that always returns the same breakdown declares no parameter, and both strings are empty.
+        """
+        by = self.queries[qid].get("by") or {}
+        param = str(by.get("param") or "")
+        return {d: (param, str(v)) for d, v in (by.get("values") or {}).items()}
+
+    def query_for_breakdown(self, dim: str) -> str | None:
+        """Which query returns this area broken down by ``dim``; ``None`` when no declared query does."""
+        return next((qid for qid in self.queries if dim in self.breakdowns_of(qid)), None)
+
     def materiality(self) -> dict[str, Any]:
         return self.rules["materiality"]
 
@@ -159,6 +176,31 @@ def _validate_contract(cat: Catalog) -> None:
             raise CatalogError(f"{a}: query {qid}: returns has keys nobody reads: {sorted(set(r) - {'rows', 'object', 'under'})}")
         if "under" in r and "rows" not in r:
             raise CatalogError(f"{a}: query {qid}: `under` only makes sense inside rows")
+        params = q.get("params") or {}
+        for dim, param in (q.get("filters") or {}).items():
+            if dim not in cat.dimensions:
+                raise CatalogError(f"{a}: query {qid}: filter {dim!r} is not a dimension of the area")
+            if param not in params:
+                raise CatalogError(f"{a}: query {qid}: filter {dim!r} names parameter {param!r}, which the query has not")
+        by = q.get("by") or {}
+        if by:
+            values = by.get("values") or {}
+            if not values:
+                raise CatalogError(f"{a}: query {qid}: `by` with no values breaks down by nothing")
+            for dim in values:
+                if dim not in cat.dimensions:
+                    raise CatalogError(f"{a}: query {qid}: breakdown {dim!r} is not a dimension of the area")
+            if "param" in by:
+                if by["param"] not in params:
+                    raise CatalogError(f"{a}: query {qid}: `by` names parameter {by['param']!r}, which the query has not")
+                allowed = params[by["param"]].get("values")
+                unknown = {str(v) for v in values.values()} - set(map(str, allowed or ()))
+                if allowed and unknown:
+                    raise CatalogError(f"{a}: query {qid}: `by` values {sorted(unknown)} are not values of {by['param']!r}")
+            elif set(map(str, values.values())) != {""}:
+                raise CatalogError(f"{a}: query {qid}: `by` without a parameter takes exactly one breakdown and no value")
+            elif len(values) != 1:
+                raise CatalogError(f"{a}: query {qid}: `by` without a parameter takes exactly one breakdown and no value")
         for pid, p in (q.get("params") or {}).items():
             if p.get("required") and "example" not in p:
                 raise CatalogError(f"{a}: query {qid}: required param {pid} has no example to call it with")
@@ -260,6 +302,14 @@ def crosswalk(path: Path | None = None) -> dict[str, Any]:
     for f in doc["forbidden"]:
         if not str(f.get("answer", "")).strip():
             raise CatalogError(f"crosswalk: forbidden {f['id']}: needs the words the agent says")
+        for area, mids in (f.get("metrics") or {}).items():
+            if area not in cats:
+                raise CatalogError(f"crosswalk: forbidden {f['id']}: names {area!r}, which is not an area in scope")
+            unknown = set(mids) - set(cats[area].metrics)
+            if unknown:
+                raise CatalogError(f"crosswalk: forbidden {f['id']}: {area} has no metrics {sorted(unknown)}")
+        if f.get("metrics") and not all(set(f["metrics"]) & set(p) for p in f["pairs"]):
+            raise CatalogError(f"crosswalk: forbidden {f['id']}: a pair with no metric on either side never fires")
         for pair in f["pairs"]:
             if len(pair) != 2 or not set(pair) <= known:
                 raise CatalogError(f"crosswalk: forbidden {f['id']}: {pair} is not a pair of known areas")

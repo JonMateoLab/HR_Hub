@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chargeability · Iberia · piloto</title>
+<style>
+  :root {
+    --accent: #A100FF; --accent-soft: #F6E9FF;
+    --ink: #18181B; --muted: #71717A; --line: #E4E4E7; --bg: #FFFFFF; --panel: #FAFAFA;
+    --good: #15803D; --bad: #B91C1C;
+    --cat-bd: #2E2166; --cat-mdi: #7C6BC9; --cat-mo: #9A8CD6; --cat-su: #71717A; --cat-pdr: #A8A8B3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --accent: #C77DFF; --accent-soft: #2A1038;
+      --ink: #F4F4F5; --muted: #A1A1AA; --line: #3F3F46; --bg: #09090B; --panel: #141417;
+      --good: #4ADE80; --bad: #F87171;
+    }
+  }
+  :root[data-theme="dark"] {
+    --accent: #C77DFF; --accent-soft: #2A1038;
+    --ink: #F4F4F5; --muted: #A1A1AA; --line: #3F3F46; --bg: #09090B; --panel: #141417;
+    --good: #4ADE80; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 20px; }
+  h1 { font-size: 1.5rem; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .sig { font-size: 0.625rem; color: var(--muted); padding-left: 10px; }
+  .sig b { color: var(--ink); font-weight: 600; }
+  h2 { font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+       margin: 28px 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2::before { content: ""; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; }
+  .note { border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: var(--accent-soft);
+          border-radius: 6px; padding: 10px 12px; font-size: 0.8125rem; margin-bottom: 16px; }
+  .note b { color: var(--accent); }
+  #status { font-size: 0.8125rem; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line);
+            background: var(--panel); margin-bottom: 16px; }
+  #status[data-state="error"] { border-color: var(--bad); color: var(--bad); }
+  #status[data-state="ready"] { color: var(--muted); }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;
+              background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  label { display: block; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em;
+          color: var(--muted); margin-bottom: 4px; }
+  select { width: 100%; padding: 7px 8px; font: inherit; font-size: 0.875rem; color: var(--ink);
+           background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
+  select:disabled { opacity: 0.5; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 0.8125rem; padding: 6px 12px; border-radius: 5px;
+           border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.8125rem; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--bg); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 14px; background: var(--panel); }
+  .kpi .k { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kpi .v { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; margin: 4px 0 2px; }
+  .kpi .s { font-size: 0.8125rem; color: var(--muted); }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .catbar { display: flex; height: 26px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
+  .catbar span { display: block; }
+  .catlegend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 0.8125rem; }
+  .catlegend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  thead th { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+             font-weight: 600; }
+  tbody tr:hover { background: var(--panel); }
+  tfoot td { font-weight: 600; border-top: 2px solid var(--line); border-bottom: none; }
+  .tblwrap { overflow-x: auto; }
+  .muted { color: var(--muted); }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line);
+           font-size: 0.75rem; color: var(--muted); }
+  @media (max-width: 640px) { .wrap { padding: 16px; } h1 { font-size: 1.25rem; } .kpi .v { font-size: 1.5rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Chargeability · Iberia</h1>
+    <div class="sig"><b>accenture</b> &gt; &nbsp;SPP Iberia · piloto</div>
+  </header>
+
+  <div class="note">
+    <b>Piloto.</b> Esta página no lleva las cifras grabadas dentro: consulta la base de datos del tile y
+    suma al vuelo, así que cualquier combinación de filtros y cualquiera de los cortes tienen respuesta.
+    Las fórmulas son las del motor —la chargeability es horas cargadas entre horas disponibles, nunca una media
+    de porcentajes— y están contrastadas contra él cifra a cifra. Uso interno de Accenture.
+  </div>
+
+  <div id="status" role="status" aria-live="polite" data-state="checking">Comprobando la base de datos…</div>
+
+  <div class="controls" id="controls">
+    <div><label for="f-cut">Corte</label><select id="f-cut" disabled></select></div>
+    <div><label for="f-period">Periodo</label><select id="f-period" disabled>
+      <option value="PTD">PTD · del periodo</option>
+      <option value="QTD">QTD · del trimestre</option>
+    </select></div>
+    <div><label for="f-country">País</label><select id="f-country" disabled></select></div>
+    <div><label for="f-l3">Org Unit L3</label><select id="f-l3" disabled></select></div>
+    <div><label for="f-l4">Org Unit L4</label><select id="f-l4" disabled></select></div>
+    <div><label for="f-level">Management Level Group</label><select id="f-level" disabled></select></div>
+    <div><label for="f-mgmt">Management Level</label><select id="f-mgmt" disabled></select></div>
+  </div>
+  <div class="bar">
+    <button id="clear" disabled>Quitar filtros</button>
+    <button id="refresh" disabled>Volver a consultar</button>
+    <span class="pills" id="pills"></span>
+  </div>
+
+  <h2>Lo que estás mirando</h2>
+  <div class="kpis" id="kpis"><div class="kpi"><div class="k">Chargeability</div><div class="v muted">—</div><div class="s">Sin datos todavía</div></div></div>
+
+  <h2>Tiempo no cargable</h2>
+  <div id="cats"><p class="muted">Sin datos todavía.</p></div>
+
+  <h2>Por Org Unit</h2>
+  <div class="tblwrap" id="t-org"></div>
+
+  <h2>Por Management Level Group</h2>
+  <div class="tblwrap" id="t-level"></div>
+
+  <h2>Por país</h2>
+  <div class="tblwrap" id="t-country"></div>
+
+  <footer>
+    Piloto de Cargable sobre la base de datos de Tile. Los datos son los cortes guardados del motor, sin recalcular.
+    El objetivo marcado «~» es dinámico (estimado): el oficial solo existe para Iberia entera y para cada servicio.
+    Las unidades que el portal no muestra no se listan, pero siguen contando en los totales.
+  </footer>
+
+</div>
+
+<script src="/vendor/tile.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ---- Las reglas del motor, trasladadas tal cual -------------------------------------------------
+  // Redondeo a 1 decimal, medio hacia afuera, como Excel y el informe oficial (kpis._round1).
+  function round1(x) { return Math.floor(x * 10 + 0.5) / 10; }
+  // La variación que imprime el informe: diferencia de los dos porcentajes YA redondeados (kpis.display_var_pp).
+  function displayVarPp(chg, goal) {
+    if (chg == null || goal == null || !isFinite(chg) || !isFinite(goal)) return null;
+    return Math.round((round1(chg * 100) - round1(goal * 100)) * 10) / 10;
+  }
+  // El escalafón manda en el orden (ingest.LEVEL_ORDER / value_rank); lo que no está, al final.
+  var LEVEL_ORDER = ["Accenture Leadership", "Senior Manager", "Manager", "Consultant", "Analyst", "Associate"];
+  var MGMT_TOP = ["Senior Managing Director", "Managing Director"];
+  function valueRank(dim, value) {
+    if (dim === "mgmt_level") {
+      var t = MGMT_TOP.indexOf(value);
+      if (t >= 0) return t - MGMT_TOP.length;
+      var m = /^(\d{1,2})-/.exec(value);
+      return m ? parseInt(m[1], 10) : 99;
+    }
+    if (dim === "level") { var i = LEVEL_ORDER.indexOf(value); return i >= 0 ? i : 99; }
+    return 0;
+  }
+  var CATS = [
+    { col: "bd_hrs", label: "BD", css: "--cat-bd" },
+    { col: "mdi_hrs", label: "MD&I", css: "--cat-mdi" },
+    { col: "mo_hrs", label: "M&O", css: "--cat-mo" },
+    { col: "susp_hrs", label: "S&U", css: "--cat-su" },
+    { col: "pdr_hrs", label: "PD&R", css: "--cat-pdr" }
+  ];
+  var DIRECT = "(direct)", NO_DATA = "(no data)";
+  // Las unidades que el portal no lista (config/cargable/hidden_units.yaml). Siguen dentro de los totales.
+  var HIDDEN = ["Commercial", "Strategy & Consulting"];
+
+  // ---- Formato (el del portal: español) ------------------------------------------------------------
+  var nf0 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0, useGrouping: "always" });
+  var nf1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" });
+  // El portal escribe el menos con el signo de menos (−), no con un guion.
+  function minus(s) { return s.replace(/-/g, "−"); }
+  function pct(x) { return x == null || !isFinite(x) ? "—" : minus(nf1.format(round1(x * 100))) + " %"; }
+  function pp(x) { return x == null || !isFinite(x) ? "—" : (x > 0 ? "▲ +" : x < 0 ? "▼ " : "") + minus(nf1.format(x)) + " pp"; }
+  function num(x) { return x == null || !isFinite(x) ? "—" : minus(nf0.format(x)); }
+  function kusd(x) { return x == null || !isFinite(x) ? "—" : minus(nf1.format(x)) + " $K"; }
+  function cls(x) { return x == null ? "" : x > 0 ? "up" : x < 0 ? "down" : ""; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  // ---- Estado --------------------------------------------------------------------------------------
+  var el = function (id) { return document.getElementById(id); };
+  var S = { cut: null, period: "PTD", country: "", l3: "", l4: "", level: "", mgmt_level: "" };
+  var busy = false;
+
+  function setStatus(state, text) {
+    var n = el("status");
+    n.dataset.state = state;
+    n.textContent = text;
+  }
+  function enable(on) {
+    ["f-cut", "f-period", "f-country", "f-l3", "f-l4", "f-level", "f-mgmt", "clear", "refresh"]
+      .forEach(function (id) { el(id).disabled = !on; });
+  }
+
+  // ---- Acceso a la base de datos -------------------------------------------------------------------
+  function q(sql, args) {
+    return window.tile.sqlite.execute(sql, args || []).then(function (r) { return r.rows || []; });
+  }
+
+  // El perímetro elegido, en SQL, con la posibilidad de SOLTAR algún filtro: la tabla donde se escoge un
+  // valor no puede venir ya filtrada por él (report._but / _select con country=None).
+  // Un L4 elegido sin su L3 puede caer bajo una unidad oculta: esa gente nunca entra (report._select).
+  function sel(drop) {
+    drop = drop || [];
+    var on = function (k) { return drop.indexOf(k) < 0 ? S[k] : ""; };
+    var sql = " WHERE as_of = ? AND period_type = ?", args = [S.cut, S.period];
+    if (on("country")) { sql += " AND country = ?"; args.push(on("country")); }
+    if (on("level")) { sql += " AND level = ?"; args.push(on("level")); }
+    if (on("mgmt_level")) { sql += " AND mgmt_level = ?"; args.push(on("mgmt_level")); }
+    if (!on("l3") && on("l4")) {
+      sql += " AND l3 NOT IN (" + HIDDEN.map(function () { return "?"; }).join(",") + ")";
+      args = args.concat(HIDDEN);
+    }
+    if (on("l3")) { sql += " AND l3 = ?"; args.push(on("l3")); }
+    if (on("l4")) { sql += " AND l4 = ?"; args.push(on("l4")); }
+    return { sql: sql, args: args };
+  }
+  function where() { return sel([]); }
+
+  // Dónde puede aplicar un objetivo OFICIAL: la raíz, un servicio entero, o en ningún sitio (report._scope).
+  function scopeOf(drop) {
+    drop = drop || [];
+    var on = function (k) { return drop.indexOf(k) < 0 ? S[k] : ""; };
+    if (on("country") || on("level") || on("mgmt_level")) return "none";
+    if (!on("l3") && !on("l4")) return "total";
+    return (on("l3") && !on("l4")) ? "l3" : "none";
+  }
+
+  var SUMS =
+    "SUM(fte) AS fte, SUM(std_hrs) AS std_hrs, SUM(chg_hrs) AS chg_hrs, SUM(mon_var_kusd) AS mon_var_kusd, " +
+    "SUM(absence_hrs) AS absence_hrs, " +
+    CATS.map(function (c) { return "SUM(" + c.col + ") AS " + c.col; }).join(", ") + ", " +
+    // El objetivo dinámico y el periodo anterior se ponderan por horas, solo sobre las hojas que los traen
+    // (kpis._weighted_dynamic_goal / _weighted_prev): nunca se promedian porcentajes.
+    "SUM(CASE WHEN dynamic_goal IS NOT NULL AND std_hrs > 0 THEN dynamic_goal * std_hrs END) AS dg_num, " +
+    "SUM(CASE WHEN dynamic_goal IS NOT NULL AND std_hrs > 0 THEN std_hrs END) AS dg_den, " +
+    "SUM(CASE WHEN prev_chg IS NOT NULL AND std_hrs > 0 THEN prev_chg * std_hrs END) AS pv_num, " +
+    "SUM(CASE WHEN prev_chg IS NOT NULL AND std_hrs > 0 THEN std_hrs END) AS pv_den";
+
+  function shape(r, officialTarget, prevSource, baseHrs) {
+    var std = r.std_hrs, chg = (std > 0) ? r.chg_hrs / std : null;
+    var dyn = (r.dg_den > 0) ? r.dg_num / r.dg_den : null;
+    var prevEst = (r.pv_den > 0) ? r.pv_num / r.pv_den : null;
+    var prev = (prevSource != null) ? prevSource : prevEst;
+    var goal = (officialTarget != null) ? officialTarget : dyn;
+    var src = (officialTarget != null) ? "official" : (dyn != null ? "dynamic" : "none");
+    var deficit = (goal == null || std == null || r.chg_hrs == null) ? null : r.chg_hrs - goal * std;
+    return {
+      fte: r.fte, std_hrs: std, chg_hrs: r.chg_hrs, chg: chg, goal: goal, goal_source: src,
+      var_pp: displayVarPp(chg, goal), prev_chg: prev, var_prev_pp: displayVarPp(chg, prev),
+      prev_is_estimate: prevSource == null, mon_var_kusd: r.mon_var_kusd, absence_hrs: r.absence_hrs,
+      deficit_h: deficit,
+      impact_pp: (deficit == null || !baseHrs) ? null : deficit / baseHrs * 100,
+      categories: CATS.map(function (c) { return { label: c.label, css: c.css, pct: (std > 0) ? r[c.col] / std : null }; })
+    };
+  }
+
+  // ---- Consultas ------------------------------------------------------------------------------------
+  function loadOptions() {
+    var w = where();
+    // Cada desplegable ofrece lo que queda DENTRO del resto de la selección, menos él mismo.
+    function optionsFor(col, skip) {
+      var saved = {};
+      skip.forEach(function (k) { saved[k] = S[k]; S[k] = ""; });
+      var ww = where();
+      skip.forEach(function (k) { S[k] = saved[k]; });
+      var sql = "SELECT DISTINCT " + col + " AS v FROM fact" + ww.sql + " AND " + col + " IS NOT NULL ORDER BY v";
+      return q(sql, ww.args).then(function (rows) { return rows.map(function (r) { return r.v; }); });
+    }
+    return Promise.all([
+      optionsFor("country", ["country"]),
+      optionsFor("l3", ["l3", "l4"]),
+      optionsFor("l4", ["l4"]),
+      optionsFor("level", ["level", "mgmt_level"]),
+      optionsFor("mgmt_level", ["mgmt_level"])
+    ]).then(function (o) {
+      fillSelect("f-country", o[0], S.country, "Todos los países");
+      fillSelect("f-l3", o[1].filter(function (v) { return HIDDEN.indexOf(v) < 0; }), S.l3, "Todos los servicios");
+      fillSelect("f-l4", o[2], S.l4, "Todos los Org Unit L4");
+      fillSelect("f-level", o[3].sort(function (a, b) { return valueRank("level", a) - valueRank("level", b); }), S.level, "Todos los grupos");
+      fillSelect("f-mgmt", o[4].sort(function (a, b) { return valueRank("mgmt_level", a) - valueRank("mgmt_level", b); }), S.mgmt_level, "Todos los niveles");
+    });
+  }
+
+  function fillSelect(id, values, current, empty) {
+    var s = el(id), html = '<option value="">' + esc(empty) + "</option>";
+    values.forEach(function (v) {
+      html += '<option value="' + esc(v) + '"' + (v === current ? " selected" : "") + ">" + esc(v) + "</option>";
+    });
+    s.innerHTML = html;
+    if (current && values.indexOf(current) < 0) s.value = "";
+  }
+
+  function baseHours() {
+    return q("SELECT SUM(std_hrs) AS b FROM fact WHERE as_of = ? AND period_type = ?", [S.cut, S.period])
+      .then(function (r) { return (r[0] || {}).b || null; });
+  }
+
+  // La fila de total de una selección, soltando los filtros que se indiquen. Es la cabecera de su tabla
+  // (report._total), y cada tabla tiene la suya: la de niveles no está filtrada por nivel, y la de países
+  // no está filtrada por país, así que sus totales no son el mismo número.
+  function totalFor(drop, baseHrs) {
+    var w = sel(drop), sc = scopeOf(drop);
+    var on = function (k) { return (drop || []).indexOf(k) < 0 ? S[k] : ""; };
+    var agg = q("SELECT " + SUMS + " FROM fact" + w.sql, w.args);
+    var goal;
+    if (sc === "total") {
+      goal = q("SELECT official_target, prev_chg FROM goal WHERE as_of = ? AND period_type = ? AND scope = 'total'", [S.cut, S.period]);
+    } else if (sc === "l3") {
+      goal = q("SELECT official_target, prev_chg FROM goal WHERE as_of = ? AND period_type = ? AND scope = 'l3' AND l3 = ?", [S.cut, S.period, on("l3")]);
+    } else {
+      goal = Promise.resolve([]);
+    }
+    return Promise.all([agg, goal]).then(function (r) {
+      var a = r[0][0] || {}, g = r[1][0] || {};
+      var row = shape(a, g.official_target != null ? g.official_target : null,
+                      g.prev_chg != null ? g.prev_chg : null, baseHrs);
+      row.scope = sc;
+      return row;
+    });
+  }
+
+  // Una tabla agrupada por una columna. `official` solo cuando no hay ningún corte: entonces cada servicio
+  // lleva su objetivo oficial (report._table).
+  function table(by, drop, officialAllowed, baseHrs) {
+    var w = sel(drop);
+    var nullLabel = (by === "l4" || by === "l5" || by === "l6" || by === "l7") ? DIRECT : NO_DATA;
+    var sql = "SELECT COALESCE(" + by + ", ?) AS label, " + SUMS + " FROM fact" + w.sql + " GROUP BY COALESCE(" + by + ", ?)";
+    var args = [nullLabel].concat(w.args, [nullLabel]);
+    var goals = officialAllowed && by === "l3"
+      ? q("SELECT l3, official_target, prev_chg FROM goal WHERE as_of = ? AND period_type = ? AND scope = 'l3'", [S.cut, S.period])
+      : Promise.resolve([]);
+    return Promise.all([q(sql, args), goals]).then(function (r) {
+      var byL3 = {};
+      r[1].forEach(function (g) { byL3[g.l3] = g; });
+      var rows = [];
+      r[0].forEach(function (a) {
+        if (by === "l3" && HIDDEN.indexOf(a.label) >= 0) return;         // nunca se lista; sigue en el total
+        var g = (officialAllowed && by === "l3") ? (byL3[a.label] || {}) : {};
+        var row = shape(a, g.official_target != null ? g.official_target : null,
+                        g.prev_chg != null ? g.prev_chg : null, baseHrs);
+        row.label = a.label;
+        // drop_empty: sin gente, sin horas disponibles y sin horas cargadas no hay nada que leer
+        if (!row.fte && !row.std_hrs && !row.chg_hrs) return;
+        rows.push(row);
+      });
+      var ordered = (by === "level" || by === "mgmt_level")
+        ? rows.sort(function (a, b2) { return valueRank(by, a.label) - valueRank(by, b2.label) || (b2.fte || 0) - (a.fte || 0); })
+        : rows.sort(function (a, b2) { return (b2.fte || 0) - (a.fte || 0); });
+      return ordered;
+    });
+  }
+
+  // ---- Pintado ---------------------------------------------------------------------------------------
+  function renderKpis(r) {
+    var tilde = r.goal_source === "dynamic" ? "~" : "";
+    var sourceNote = r.goal_source === "official" ? "objetivo oficial"
+      : r.goal_source === "dynamic" ? "objetivo dinámico (estimado)" : "sin objetivo";
+    el("kpis").innerHTML = [
+      card("Chargeability " + S.period, pct(r.chg),
+           "Objetivo " + tilde + pct(r.goal) + " · " + sourceNote),
+      card("Frente al objetivo", pp(r.var_pp), sourceNote, cls(r.var_pp)),
+      card("Frente al periodo anterior", pp(r.var_prev_pp),
+           r.prev_is_estimate ? "estimado a partir de las hojas" : "valor de la fuente", cls(r.var_prev_pp)),
+      card("FTE", num(r.fte), "personas equivalentes en la selección"),
+      card("Variación monetizada", kusd(r.mon_var_kusd), "contra el objetivo dinámico"),
+      card("Impacto sobre Iberia", pp(r.impact_pp),
+           "lo que esta selección cuesta al corte entero", cls(r.impact_pp))
+    ].join("");
+  }
+  function card(k, v, s, klass) {
+    return '<div class="kpi"><div class="k">' + esc(k) + '</div><div class="v ' + (klass || "") + '">' +
+           esc(v) + '</div><div class="s">' + esc(s) + "</div></div>";
+  }
+
+  function renderCats(r) {
+    var tot = r.categories.reduce(function (s, c) { return s + (c.pct || 0); }, 0);
+    if (!tot) { el("cats").innerHTML = '<p class="muted">Sin horas en esta selección.</p>'; return; }
+    var bar = '<div class="catbar">' + r.categories.map(function (c) {
+      var w = (c.pct || 0) / tot * 100;
+      return '<span style="width:' + w.toFixed(3) + '%;background:var(' + c.css + ')" title="' + esc(c.label) + '"></span>';
+    }).join("") + "</div>";
+    var legend = '<div class="catlegend">' + r.categories.map(function (c) {
+      return '<span><i style="background:var(' + c.css + ')"></i>' + esc(c.label) + " " + pct(c.pct) + "</span>";
+    }).join("") + "</div>";
+    var absence = (r.std_hrs > 0 && r.absence_hrs != null) ? r.absence_hrs / r.std_hrs : null;
+    el("cats").innerHTML = bar + legend +
+      '<p class="muted" style="font-size:0.8125rem;margin:10px 0 0">La barra entera es el ' + pct(tot) +
+      ' de las horas disponibles de esta selección: todo el tiempo que no carga. Ausencia: ' + pct(absence) +
+      ' (va fuera de la base de horas).</p>';
+  }
+
+  function renderTable(id, rows, dimLabel, total) {
+    if (!rows.length) { el(id).innerHTML = '<p class="muted">Sin filas en esta selección.</p>'; return; }
+    var head = "<thead><tr><th>" + esc(dimLabel) + "</th><th>FTE</th><th>Chargeability</th><th>Objetivo</th>" +
+               "<th>vs objetivo</th><th>Impacto</th><th>Var. monetizada</th></tr></thead>";
+    var body = "<tbody>" + rows.map(function (r) {
+      var tilde = r.goal_source === "dynamic" ? "~" : "";
+      return "<tr><td>" + esc(r.label) + "</td><td>" + num(r.fte) + "</td><td>" + pct(r.chg) + "</td><td>" +
+        (r.goal == null ? "—" : tilde + pct(r.goal)) + '</td><td class="' + cls(r.var_pp) + '">' + pp(r.var_pp) +
+        '</td><td class="' + cls(r.impact_pp) + '">' + pp(r.impact_pp) + "</td><td>" + kusd(r.mon_var_kusd) + "</td></tr>";
+    }).join("") + "</tbody>";
+    var foot = total ? "<tfoot><tr><td>Total de la selección</td><td>" + num(total.fte) + "</td><td>" +
+      pct(total.chg) + "</td><td>" + (total.goal == null ? "—" : (total.goal_source === "dynamic" ? "~" : "") + pct(total.goal)) +
+      '</td><td class="' + cls(total.var_pp) + '">' + pp(total.var_pp) + '</td><td class="' + cls(total.impact_pp) + '">' +
+      pp(total.impact_pp) + "</td><td>" + kusd(total.mon_var_kusd) + "</td></tr></tfoot>" : "";
+    el(id).innerHTML = "<table>" + head + body + foot + "</table>";
+  }
+
+  function renderPills() {
+    var bits = [];
+    if (S.country) bits.push("País: " + S.country);
+    if (S.l3) bits.push("L3: " + S.l3);
+    if (S.l4) bits.push("L4: " + S.l4);
+    if (S.level) bits.push("Grupo: " + S.level);
+    if (S.mgmt_level) bits.push("Nivel: " + S.mgmt_level);
+    el("pills").innerHTML = bits.length
+      ? bits.map(function (b) { return '<span class="pill">' + esc(b) + "</span>"; }).join("")
+      : '<span class="pill">Total Iberia</span>';
+  }
+
+  // ---- Ciclo -----------------------------------------------------------------------------------------
+  function refresh() {
+    if (busy) return Promise.resolve();
+    busy = true;
+    enable(false);
+    setStatus("checking", "Consultando…");
+    renderPills();
+    var base = null;
+    return loadOptions()
+      .then(baseHours)
+      .then(function (b) { base = b; return totalFor([], base); })
+      .then(function (head) {
+        renderKpis(head);
+        renderCats(head);
+        var officialAllowed = !S.country && !S.l3 && !S.l4 && !S.level && !S.mgmt_level;
+        // Un L4 elegido SIN su L3 es la única vez que la tabla sube un nivel: lista los servicios que lo
+        // contienen, porque el mismo nombre de L4 puede estar en varios (report.report).
+        var orgBy = (S.l4 && !S.l3) ? "l3" : S.l4 ? "l5" : S.l3 ? "l4" : "l3";
+        var orgLabel = orgBy === "l3"
+          ? (S.l4 ? "Org Unit L3 que contienen " + S.l4 : "Org Unit L3")
+          : "Org Unit " + orgBy.toUpperCase();
+        return Promise.all([
+          table(orgBy, [], officialAllowed, base),
+          table("level", ["level"], false, base),
+          totalFor(["level"], base),
+          table("country", ["country"], false, base),
+          totalFor(["country"], base)
+        ]).then(function (t) {
+          renderTable("t-org", t[0], orgLabel, head);
+          renderTable("t-level", t[1], "Management Level Group", t[2]);
+          renderTable("t-country", t[3], "País", t[4]);
+          setStatus("ready", "Base de datos lista · corte " + S.cut + " · " + S.period +
+            " · consultado " + new Date().toLocaleTimeString("es-ES"));
+        });
+      })
+      .catch(function (e) {
+        setStatus("error", mensaje(e));
+      })
+      .then(function () { busy = false; enable(true); });
+  }
+
+  function mensaje(e) {
+    var s = e && e.status;
+    if (s === 404) return "La base de datos del tile está apagada. Un administrador la enciende en Manage → Services → Database (SQLite).";
+    if (s === 503) return "La base de datos no responde ahora mismo. Vuelve a intentarlo en unos segundos con «Volver a consultar».";
+    if (s === 400) return "La consulta ha sido rechazada: " + (e.message || "error de SQL") + ".";
+    return "No se ha podido consultar la base de datos: " + ((e && e.message) || e) + ". Las cifras de la pantalla pueden estar sin actualizar.";
+  }
+
+  function bind() {
+    el("f-cut").addEventListener("change", function () { S.cut = this.value; refresh(); });
+    el("f-period").addEventListener("change", function () { S.period = this.value; refresh(); });
+    [["f-country", "country"], ["f-l3", "l3"], ["f-l4", "l4"], ["f-level", "level"], ["f-mgmt", "mgmt_level"]]
+      .forEach(function (p) {
+        el(p[0]).addEventListener("change", function () {
+          S[p[1]] = this.value;
+          if (p[1] === "l3") S.l4 = "";                 // cambiar un nivel limpia el de debajo
+          if (p[1] === "level") S.mgmt_level = "";      // el career level vive dentro de su grupo
+          refresh();
+        });
+      });
+    el("clear").addEventListener("click", function () {
+      S.country = S.l3 = S.l4 = S.level = S.mgmt_level = "";
+      refresh();
+    });
+    el("refresh").addEventListener("click", function () { refresh(); });
+  }
+
+  function start() {
+    // En el editor de Tile la página no consulta nada: se queda con su texto, que es lo que se edita.
+    if (window.__PAGES_EDIT__) { setStatus("ready", "Modo edición: la página no consulta la base de datos."); return; }
+    if (!window.tile || !window.tile.sqlite) {
+      setStatus("error", "No se ha cargado el SDK de Tile, así que esta página no puede consultar nada. Recarga; si sigue igual, es que el tile no es privado.");
+      return;
+    }
+    setStatus("checking", "Comprobando la base de datos…");
+    // Una lectura de verdad es lo único que prueba que la base de datos está: el rol por sí solo no.
+    q("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('fact','goal','cut')")
+      .then(function (rows) {
+        var names = rows.map(function (r) { return r.name; });
+        if (names.indexOf("fact") < 0 || names.indexOf("goal") < 0 || names.indexOf("cut") < 0) {
+          throw new Error("la base de datos está vacía: falta subir pilot.sqlite en Manage → Services → Database (SQLite)");
+        }
+        return q("SELECT as_of FROM cut ORDER BY as_of");
+      })
+      .then(function (rows) {
+        if (!rows.length) throw new Error("no hay ningún corte en la base de datos");
+        var cuts = rows.map(function (r) { return r.as_of; });
+        S.cut = cuts[cuts.length - 1];
+        el("f-cut").innerHTML = cuts.slice().reverse().map(function (c) {
+          return '<option value="' + esc(c) + '"' + (c === S.cut ? " selected" : "") + ">" + esc(c) +
+                 (c === S.cut ? " · el más reciente" : "") + "</option>";
+        }).join("");
+        bind();
+        return refresh();
+      })
+      .catch(function (e) { setStatus("error", mensaje(e)); });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+</body>
+</html>

@@ -97,6 +97,26 @@ ejemplo) revientan con el mismo «Application error», sin que el producto tenga
 
 Y `export-marker.json` **no distingue nada**: lo escribe toda compilación de Next, también la normal.
 
+## Lo que la medición no vio (2026-12-15)
+
+Los 12 recorridos de arriba se hicieron con un simulador que **resuelve el índice de un directorio**. Tile no.
+Tile sirve FICHEROS: a `/view/<slug>/chargeability/` contesta «Not Found» aunque el paquete lleve dentro
+`chargeability/index.html`. Y como la copia congelada navega con cargas de página entera (`snapshotnav`), cada
+clic pedía un directorio.
+
+La portada tapó el fallo durante semanas: es el `index.html` de la raíz, **el único que Tile resuelve por su
+cuenta**, así que el tile se veía entero y se caía en el primer clic. Se descubrió publicando, no probando.
+
+Dos cosas, entonces:
+
+- `snapshotnav.toFile()` pide el fichero por su nombre: `…/chargeability/index.html`. La raíz del prefijo se
+  deja como está, que esa sí la sirve sola.
+- `scripts/serve-snapshot.mjs` sustituye al simulador amable: **no resuelve directorios**, mete el `<base href>`
+  y solo sirve bajo el prefijo. Con él, el fallo sale en el primer clic, en local, en un segundo.
+
+La lección general es la misma de este ADR, una vuelta más: **un banco de pruebas más amable que el host no
+prueba nada**. Primero fue servirla en la raíz; ahora, resolver directorios.
+
 ## Up
 
 [[00-decisions-MOC]]

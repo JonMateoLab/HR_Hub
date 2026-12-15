@@ -13,6 +13,15 @@ import { SNAPSHOT, snapshotRoot } from "./api";
  * prefijada, y cada cambio de filtro o de periodo es una recarga con la query nueva. Es más lento que el portal vivo
  * —no hay motor detrás, cada pantalla sale de ficheros— y a cambio funciona igual esté publicada donde esté.
  *
+ * Y como son cargas de página entera, la dirección tiene que ser la de un FICHERO. Tile sirve ficheros, no
+ * carpetas: pedirle «/view/<slug>/chargeability/» le devuelve «Not Found» aunque el paquete lleve dentro
+ * «chargeability/index.html». La portada engaña porque es el index.html de la raíz, el único que sirve sin que
+ * se lo pidan por su nombre, así que la copia parece entera y se cae en el primer clic. Comprobado en el tile
+ * real: «…/chargeability/» da Not Found y «…/chargeability/index.html» abre bien. Por eso `toFile`.
+ *
+ * Un servidor de prueba que resuelva el índice de un directorio por su cuenta NO ve este fallo (`serve-snapshot`
+ * no lo hace, a propósito).
+ *
  * Nada de esto se ejecuta en el portal vivo: `SNAPSHOT` es falso y los dos ayudantes devuelven `false`.
  */
 
@@ -23,6 +32,15 @@ function basePath(): string {
   } catch {
     return "/";
   }
+}
+
+/** La ruta del FICHERO que hay que pedir. Tile no resuelve el índice de una carpeta: «/x/» no existe para él y
+ *  «/x/index.html» sí. La raíz del tile se deja como está, que esa sí la sirve sola. */
+export function toFile(pathname: string): string {
+  if (pathname === basePath()) return pathname;
+  const last = pathname.slice(pathname.lastIndexOf("/") + 1);
+  if (last.includes(".")) return pathname; // ya apunta a un fichero
+  return pathname.endsWith("/") ? pathname + "index.html" : pathname + "/index.html";
 }
 
 /** Una ruta de la aplicación, puesta bajo el prefijo. Una que ya lo lleva se deja como está. */
@@ -39,6 +57,7 @@ export function snapshotHref(path: string): string {
 export function snapshotReplaceQuery(query: string): boolean {
   if (!SNAPSHOT || typeof window === "undefined") return false;
   const url = new URL(window.location.href);
+  url.pathname = toFile(url.pathname);
   url.search = query;
   window.location.assign(url.toString());
   return true;
@@ -57,6 +76,7 @@ export function installSnapshotLinks(): () => void {
       ? new URL(snapshotHref(raw), window.location.origin)
       : new URL(raw, document.baseURI);
     if (url.origin !== window.location.origin) return;
+    url.pathname = toFile(url.pathname);
     // antes de que el router de Next vea el clic
     e.preventDefault();
     e.stopPropagation();

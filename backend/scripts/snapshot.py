@@ -10,9 +10,14 @@ What is frozen, and what therefore is NOT:
 - One cut, the current one. The cut selector of a snapshot build is locked, because recording the five cuts
   would multiply every sheet by five for no added argument.
 - Every period (PTD, QTD, YTD), because the period switch sits at the top of every sheet.
-- No filter, and each filter value ON ITS OWN. Two filters at once are not recorded: the combinations are the
-  product of the columns and do not fit in a file. A screen asked for a combination that is not here says so
-  instead of inventing it.
+- No filter, and each filter value ON ITS OWN: country, Org Unit L3, Org Unit L4, Management Level Group and
+  Management Level. The career level goes in TWICE, once alone and once with its group, because picking «Manager»
+  and then «7-Manager» leaves both in the URL and is one choice to the eye. Nothing else: the combinations are the
+  product of the columns and do not fit in a file.
+- Whatever the home page asks, written exactly as it asks it. Its cards never touch the filter column — they ask
+  fixed questions of their own — and a card whose question is missing draws nothing at all.
+
+A screen asked for a selection that is not here says so, instead of inventing it or showing an empty table.
 
 The key of an answer is its path and its query, written exactly as the browser writes them, so that the portal
 can look up what it is about to ask for. `canonical()` here and `canonical()` in `api.ts` MUST agree.
@@ -21,6 +26,7 @@ can look up what it is about to ask for. `canonical()` here and `canonical()` in
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -79,9 +85,16 @@ def plan(client: Any) -> list[tuple[str, Query]]:
             "l4": cg.get("l4", []),
             "country": cg.get("countries", []),
             "level": cg.get("levels", []),
+            "mgmt_level": cg.get("mgmt_levels", []),
         },
-        ("l3", "l4", "country", "level"),
+        ("l3", "l4", "country", "level", "mgmt_level"),
     )
+    # The career level lives INSIDE its group: the column narrows `mgmt_levels` to the chosen group, so «Manager»
+    # then «7-Manager» leaves both in the URL. That pair is one choice on screen and must not read as a combination.
+    for lvl in cg.get("levels", []):
+        inside = client.get("/api/cargable/filter-options", params={"level": lvl}).json()
+        for cl in inside.get("mgmt_levels", []):
+            cg_sel.append({"level": lvl, "mgmt_level": cl})
     add("/api/cargable/cuts")
     add("/api/cargable/quality")
     for period in SHORT_PERIODS:
@@ -153,6 +166,16 @@ def plan(client: Any) -> list[tuple[str, Query]]:
     for area in ("chargeability", "hc-plan", "talent-acquisition", "attrition"):
         add(f"/api/semantic/hr/{area}")
 
+    # --- The home page -------------------------------------------------------
+    # The cards ask fixed questions of their own, so «each filter on its own» does not reach them. A card is
+    # all-or-nothing: HC Plan reads its year label and its headcount from `/api/hcplan/segments` with NO query at
+    # all, and without that one answer the whole card stays blank. `HubPage.tsx` is the authority for this list.
+    add("/api/hcplan/segments")
+    for home_country in ("Spain", "Portugal"):
+        add("/api/hcplan/evolution", {"segment": "MU", "country": home_country})
+        add("/api/talent/recruiting", {"l2": "SPP", "country": home_country})
+        add("/api/attrition/overview", {"org2": "SPP", "country": home_country})
+
     seen: set[str] = set()
     unique: list[tuple[str, Query]] = []
     for path, query in jobs:
@@ -191,13 +214,13 @@ def main() -> int:
         print(f"{len(jobs)} requests to record into {out}", flush=True)
 
         index: dict[str, str] = {}
+        files: dict[str, str] = {}  # answer digest -> file name
         refusals = 0
         broken: list[dict[str, Any]] = []
         started = time.monotonic()
         for i, (path, query) in enumerate(jobs, 1):
             key = canonical(path, query)
             res = client.get(path, params={k: str(v) for k, v in query.items() if v is not None and v != ""})
-            name = f"{len(index):05d}"
             if res.status_code == 200:
                 body: Any = res.json()
             else:
@@ -214,7 +237,16 @@ def main() -> int:
                     broken.append(
                         {"path": path, "query": query, "status": res.status_code, "body": res.text[:300]}
                     )
-            (out / f"{name}.json").write_text(json.dumps(body, ensure_ascii=False), encoding="utf8")
+            # Two selections with the same answer share one file. Not thrift for its own sake: a tile is a ZIP and
+            # a ZIP has a ceiling on how many files it may hold, and a career level answers the same alone as it
+            # does inside its group, so without this the copy would carry every one of those answers twice.
+            payload = json.dumps(body, ensure_ascii=False)
+            digest = hashlib.blake2b(payload.encode("utf8"), digest_size=16).hexdigest()
+            name = files.get(digest)
+            if name is None:
+                name = f"{len(files):05d}"
+                files[digest] = name
+                (out / f"{name}.json").write_text(payload, encoding="utf8")
             index[key] = name
             if i % 100 == 0 or i == len(jobs):
                 rate = i / max(time.monotonic() - started, 0.001)
@@ -237,7 +269,8 @@ def main() -> int:
 
     size = sum(f.stat().st_size for f in out.glob("*.json"))
     print(
-        f"\nwrote {len(index)} answers ({refusals} of them a refusal the engine itself gave), {size / 1_048_576:.1f} MiB, cut {meta['as_of']}"
+        f"\nwrote {len(index)} answers ({refusals} of them a refusal the engine itself gave) "
+        f"into {len(files)} files, {size / 1_048_576:.1f} MiB, cut {meta['as_of']}"
     )
     if broken:
         print(f"{len(broken)} requests failed with a server error — the engine, not the selection:")

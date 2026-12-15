@@ -13,12 +13,16 @@ export const ENGINE_DOWN_MESSAGE = "Engine unavailable — start the portal with
  * with NEXT_PUBLIC_SNAPSHOT=1 reads, instead of the network, the answers `backend/scripts/snapshot.py` recorded into
  * `snapshot/` beside the portal. Nothing else changes: the same screens, the same components, the same figures.
  *
- * The frozen copy holds one cut, every period, and each filter on its own — not two filters at once, and nothing that
- * needs the model. A screen that asks for anything else is told so plainly rather than shown an empty table.
+ * The frozen copy holds one cut, every period, each filter on its own (a career level also inside its group), and the
+ * questions the home page asks. A screen that asks for anything else is told so plainly rather than shown an empty table.
+ *
+ * The message does NOT name a reason. It used to say «one filter at a time, not combinations», which read as an
+ * accusation and was often wrong: a single filter can miss too, when it was never recorded. What is always true is
+ * that a published copy carries a fixed set of answers and this is not one of them, so that is what it says.
  */
 export const SNAPSHOT = process.env.NEXT_PUBLIC_SNAPSHOT === "1";
 export const SNAPSHOT_MISSING_MESSAGE =
-  "Not in this frozen copy — it holds one filter at a time, not combinations. Clear a filter, or open the live portal.";
+  "Not in this frozen copy — a published copy carries a fixed set of answers, and this selection is not one of them. Clear a filter, or open the live portal.";
 export const SNAPSHOT_NO_ENGINE_MESSAGE = "Not in this frozen copy — asking a question needs the engine, and a published copy has none.";
 
 export type ApiErrorKind = "network" | "http";

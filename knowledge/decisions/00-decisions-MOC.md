@@ -67,6 +67,7 @@ POR QUÉ: un ADR por decisión relevante.
 - [[adr-0057-impacto-con-denominador-fijo]] — ADR-0057 El impacto se mide contra el corte entero: una cifra por fila que sí se suma, y el resto que dejan los objetivos se publica
 - [[adr-0058-del-fichero-a-la-cifra-publicada]] — ADR-0058 Del fichero a la cifra publicada: el recuento va antes de las exclusiones y cada exclusión dice qué quita
 - [[adr-0059-ask-transversal-hr-hub]] — ADR-0059 Ask transversal del HR Hub: el modelo encamina, el motor calcula y el código escribe las cifras (accepted; etapa 0 hecha)
+- [[adr-0060-la-copia-congelada-pide-sus-ficheros-en-relativo]] — ADR-0060 La copia congelada pide sus ficheros en relativo: servida bajo un prefijo, lo que Next lleva dentro de su payload salía a la raíz y tiraba la pantalla
 
 ## Up
 

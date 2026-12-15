@@ -36,7 +36,7 @@ export function SnapshotNotice() {
       <span className="font-semibold text-accent">Frozen copy</span>
       <span className="text-ink">{asOf ? `Cut of ${longDate(asOf)}.` : "Cut unknown."}</span>
       <span className="text-muted">
-        No engine behind it: one filter at a time, a single cut, and no questions. The live portal recalculates; this does not.
+        No engine behind it: a single cut, a fixed set of selections, and no questions. The live portal recalculates; this does not.
       </span>
     </aside>
   );

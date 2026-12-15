@@ -36,7 +36,27 @@ Sin esos ficheros el portal arranca igual, y los tests marcados `data` se saltan
 
 ## Arrancarlo
 
-Requiere Python 3.12 y Node. En Windows, con un solo comando desde la carpeta que contiene el proyecto:
+Requiere Python 3.12 y Node.
+
+**Los dos lanzadores no están en este repositorio.** `preparar-entorno.ps1` y `arrancar-cargable.ps1` viven en la
+carpeta que CONTIENE al proyecto, junto a los ficheros de datos, por la misma razón que ellos. Clonar el repositorio
+no te los da: pídeselos a quien te dio acceso. La estructura que esperan es esta:
+
+```
+Cargable\                        <- aquí van los lanzadores y los Excel
+  preparar-entorno.ps1
+  arrancar-cargable.ps1
+  Detalle_Cargable_*.xlsx
+  cargable-monitor\              <- este repositorio
+```
+
+La primera vez, una sola vez (unos 10 minutos: entorno de Python, paquetes del portal y carga de los datos):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\preparar-entorno.ps1
+```
+
+Y a partir de ahí, cada día:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\arrancar-cargable.ps1
@@ -85,6 +105,6 @@ Dentro del portal, el enlace **Methodology & data quality** al final de la colum
 | Rama | Qué es |
 |---|---|
 | `evolucion-followup` | La línea de trabajo actual, y la que se ve al entrar aquí. |
-| `hub-hr` | El paquete del equipo del 30 de noviembre, base de lo anterior. |
+| `hub-hr` | La línea principal. Desde el 15/12/2026 está en el mismo punto que la anterior. |
 | `foco-deficit-evidencia` | Rama previa, conservada porque quedan piezas por portar desde ella. |
 | `master` | El punto del que salieron las dos anteriores. |
